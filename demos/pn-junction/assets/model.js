@@ -11,7 +11,7 @@ const EPSILON = 11.7 * 8.8541878128e-14;
 const THERMAL_VOLTAGE = 8.617333262145e-5 * 300;
 const NI = 1e10;
 
-export function junction({ logNa = 16, logNd = 16, bias = 0 } = {}) {
+function junction({ logNa = 16, logNd = 16, bias = 0 } = {}) {
   for (const [name, value] of Object.entries({ logNa, logNd })) {
     if (!Number.isFinite(value) || value < 14 || value > 18) {
       throw new RangeError(`${name} must be a number from 14 to 18.`);

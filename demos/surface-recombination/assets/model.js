@@ -17,7 +17,7 @@ function inRange(name, value, min, max) {
  * finite wafer, pulsed excitation, or injection-dependent recombination.
  * Source: EE 216, “261022 - Diffusion 2.pdf”, pp.4–5.
  */
-export function diffusion({ D = 12.4, tau = 1, S = 1e4 } = {}) {
+function diffusion({ D = 12.4, tau = 1, S = 1e4 } = {}) {
   inRange('D (cm²/s)', D, 0.01, 1000);
   inRange('tau (µs)', tau, 0.001, 10000);
   inRange('S (cm/s)', S, 0, 1e8);

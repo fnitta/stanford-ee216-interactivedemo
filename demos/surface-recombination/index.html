@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Surface Recombination | EE 216</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script defer src="./assets/model.js"></script>
+  <script defer src="./assets/description.js"></script>
+  <script defer src="./assets/demo.js"></script>
+  <script defer src="./assets/runtime.js"></script>
+</head>
+<body>
+  <main class="demo-content">
+    <header class="demo-heading">
+      <div>
+        <h1>Surface Recombination</h1>
+        <p class="demo-byline">by Frederick U. Nitta</p>
+      </div>
+      <button type="button" id="reset" class="reset-button">Reset demo</button>
+    </header>
+    <div class="workspace">
+      <aside class="controls" aria-label="Demo parameters">
+        <p class="eyebrow">THE INPUTS</p>
+        <div id="control-fields"></div>
+        <div class="presets">
+          <p class="control-label">Try a case</p>
+          <div id="presets"></div>
+        </div>
+      </aside>
+      <div class="results">
+        <div id="metrics" class="metrics"></div>
+        <div class="plot-top">
+          <h3 id="plot-title"></h3>
+          <div id="plot-modes" class="segmented" role="group" aria-label="Plot quantity"></div>
+        </div>
+        <div class="plot" id="plot"></div>
+        <p id="plot-note" class="plot-note"></p>
+        <p id="live-summary" class="screen-reader" aria-live="polite" aria-atomic="true"></p>
+        <div class="plot-footer">
+          <span id="state-summary"></span>
+          <button class="text-button" type="button" id="csv">Download plotted data (.csv)</button>
+        </div>
+      </div>
+    </div>
+    <section class="demo-description" aria-labelledby="description-title">
+      <h2 id="description-title">Description</h2>
+      <div id="demo-description"></div>
+    </section>
+    <noscript><p>Enable JavaScript to use the interactive demo.</p></noscript>
+  </main>
+</body>
+</html>
