@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Three interactive EE 216 semiconductor demos: pn junctions, carrier statistics, and surface recombination.">
+  <meta name="description" content="Two interactive EE 216 semiconductor demos: pn junctions and surface recombination.">
   <title>EE 216 · Semiconductor Demo Lab</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
@@ -17,7 +17,6 @@
     <section class="lab" aria-label="Interactive demonstration lab">
       <div class="demo-tabs" aria-label="Choose a demo">
         <button type="button" data-demo="junction" aria-pressed="true"><span class="tab-icon" aria-hidden="true">⊕ | ⊖</span><span>Pn junction<span class="tab-caption">Doping, bias & depletion</span></span></button>
-        <button type="button" data-demo="statistics" aria-pressed="false"><span class="tab-icon" aria-hidden="true">f(E)</span><span>Carrier statistics<span class="tab-caption">When Boltzmann breaks down</span></span></button>
         <button type="button" data-demo="diffusion" aria-pressed="false"><span class="tab-icon" aria-hidden="true">∂p</span><span>Surface recombination<span class="tab-caption">Passivation & diffusion</span></span></button>
       </div>
       <div class="demo-heading"><h1 id="demo-title"></h1><button type="button" id="reset" class="button secondary">Reset demo</button></div>
