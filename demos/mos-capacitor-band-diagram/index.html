@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interactive MOS capacitor band-diagram explorer</title>
+  <style>
+    body { margin: 0; color: #142d3c; background: #fff; font: 1rem system-ui, sans-serif; }
+    #status { margin: 1rem; }
+    #figure { overflow: auto; }
+  </style>
+  <script defer src="https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js"></script>
+  <script defer src="./run.js"></script>
+</head>
+<body>
+  <p id="status" role="status">Loading the Python demo…</p>
+  <div id="figure"></div>
+  <noscript><p>Enable JavaScript to run the Python demo.</p></noscript>
+</body>
+</html>

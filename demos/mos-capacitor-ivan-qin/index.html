@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOS capacitor</title>
+<style>
+  :root {
+    --blue: #1d5fae; --blue-dark: #143f73; --panel: #f3f6fa;
+    --ink: #17212b; --muted: #5d6875; --line: #dde3ea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f7f8fa; color: var(--ink);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 28px 28px 40px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; }
+  .top h1 { margin: 0; font-size: 30px; letter-spacing: -0.3px; }
+  .top .by { margin: 2px 0 0; color: var(--muted); }
+  button { font: inherit; cursor: pointer; }
+  .reset { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 9px 18px; font-weight: 600; }
+  .reset:hover { border-color: var(--blue); color: var(--blue); }
+
+  .demo { display: grid; grid-template-columns: 300px 1fr; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+  @media (max-width: 900px) { .demo { grid-template-columns: 1fr; } }
+  .inputs { background: var(--panel); border-right: 1px solid var(--line); padding: 26px; border-radius: 12px 0 0 12px; }
+  .sticky { position: sticky; top: 16px; }
+  .inputs h3 { margin: 0 0 18px; font-size: 13px; letter-spacing: 1.6px; color: var(--muted); }
+  .ctl { margin-bottom: 22px; }
+  .ctl .row { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
+  .ctl .val { color: var(--blue); font-variant-numeric: tabular-nums; }
+  .ctl input[type=range] { width: 100%; margin: 12px 0 2px; accent-color: var(--blue); }
+  .ctl .mm { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+  .ctl .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .seg { display: flex; background: #e6ebf2; border-radius: 8px; padding: 3px; margin-top: 10px; }
+  .seg button { flex: 1; border: 0; background: transparent; border-radius: 6px; padding: 6px 4px; font-size: 13px; color: var(--muted); }
+  .seg button.on { background: #fff; color: var(--blue-dark); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .inputs hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0 18px; }
+  .cases { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .cases button { background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; font-size: 13.5px; }
+  .cases button:hover { border-color: var(--blue); color: var(--blue); }
+
+  .main { padding: 26px 30px 18px; min-width: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .stat .lab { font-size: 13px; color: var(--muted); }
+  .stat .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stat .big small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+  .stat .sub { font-size: 12.5px; color: var(--muted); }
+
+  .regions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 20px 0 6px; }
+  .reg { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; color: var(--muted); background: #fff; transition: all .15s; }
+  .reg b { display: block; font-size: 15px; color: var(--ink); }
+  .reg span { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .reg.on { background: var(--blue); border-color: var(--blue); color: #dbe8f8; }
+  .reg.on b { color: #fff; }
+  .why { font-size: 13.5px; color: var(--muted); margin: 6px 0 4px; min-height: 22px; }
+
+  .plot { margin-top: 18px; }
+  .plot h2 { margin: 0; font-size: 17px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13.5px; color: #333; margin: 4px 0 2px; align-items: center; }
+  .legend i { display: inline-block; width: 22px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+  .legend i.dash { background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 9px) !important; height: 2px; }
+  .sym { font-weight: 700; font-size: 16px; display: inline-block; width: 18px; height: 18px; line-height: 16px; text-align: center; margin-right: 4px; }
+  .sym.c { border: 1.5px solid currentColor; border-radius: 50%; font-size: 13px; line-height: 14px; width: 17px; height: 17px; }
+  canvas { width: 100%; display: block; }
+  #band { height: 380px; } #charge { height: 190px; } #rho { height: 230px; } #cv { height: 300px; }
+  .foot { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 16px; font-size: 13px; color: var(--muted); flex-wrap: wrap; gap: 8px; }
+  .foot a { color: var(--blue); }
+
+  .desc { max-width: 1080px; margin-top: 30px; }
+  .desc h2 { font-size: 21px; margin: 0 0 10px; }
+  .desc p { margin: 0 0 14px; }
+  sub { font-size: 0.72em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>MOS capacitor</h1>
+      <p class="by">by Ivan Qin</p>
+    </div>
+    <button class="reset" id="reset">Reset demo</button>
+  </div>
+
+  <div class="demo">
+    <aside class="inputs"><div class="sticky">
+      <h3>THE INPUTS</h3>
+
+      <div class="ctl">
+        <div class="row"><span>Gate voltage V<sub>g</sub></span><span class="val" id="vgV"></span></div>
+        <input type="range" id="vg" min="-3" max="3" step="0.01">
+        <div class="mm"><span>−3.00 V</span><span>3.00 V</span></div>
+        <div class="hint">N⁺ poly-Si gate; the body is grounded.</div>
+      </div>
+
+      <div class="ctl">
+        <div class="row"><span>Body doping N<sub>a</sub></span><span class="val" id="naV"></span></div>
+        <input type="range" id="na" min="15" max="18" step="0.01">
+        <div class="mm"><span>10¹⁵</span><span>10¹⁸</span></div>
+        <div class="hint">Log scale · acceptors in cm⁻³</div>
+      </div>
+
+      <div class="ctl">
+        <div class="row"><span>Oxide thickness T<sub>ox</sub></span><span class="val" id="toxV"></span></div>
+        <input type="range" id="tox" min="1" max="15" step="0.1">
+        <div class="mm"><span>1 nm</span><span>15 nm</span></div>
+        <div class="hint">SiO₂, ε<sub>ox</sub> = 3.9ε₀</div>
+      </div>
+
+      <div class="ctl">
+        <div class="row"><span>C–V measurement</span></div>
+        <div class="seg" id="mode">
+          <button data-m="qs">Quasi-static</button>
+          <button data-m="hf">High frequency</button>
+        </div>
+        <div class="hint">High frequency = bare capacitor, where inversion electrons can't follow the AC signal.</div>
+      </div>
+
+      <hr>
+      <div class="row" style="font-weight:600">Try a case</div>
+      <div class="cases">
+        <button data-c="acc">Accumulation</button>
+        <button data-c="dep">Depletion</button>
+        <button data-c="inv">Inversion</button>
+      </div>
+    </div></aside>
+
+    <section class="main">
+      <div class="stats">
+        <div class="stat"><div class="lab">Surface potential φ<sub>s</sub></div><div class="big" id="s1"></div><div class="sub" id="s1s"></div></div>
+        <div class="stat"><div class="lab">Threshold voltage V<sub>t</sub></div><div class="big" id="s2"></div><div class="sub" id="s2s"></div></div>
+        <div class="stat"><div class="lab" id="s3l">Capacitance C</div><div class="big" id="s3"></div><div class="sub" id="s3s"></div></div>
+      </div>
+
+      <div class="regions">
+        <div class="reg" id="rA"><b>Accumulation</b><span id="rAv"></span></div>
+        <div class="reg" id="rD"><b>Depletion</b><span id="rDv"></span></div>
+        <div class="reg" id="rI"><b>Inversion</b><span id="rIv"></span></div>
+      </div>
+      <div class="why" id="why"></div>
+
+      <div class="plot">
+        <h2>Energy band diagram</h2>
+        <div class="legend">
+          <span><i style="background:#17212b"></i>E<sub>c</sub>, E<sub>v</sub></span>
+          <span><i class="dash" style="color:#9aa3ad"></i>E<sub>i</sub></span>
+          <span><i class="dash" style="color:#1d5fae"></i>E<sub>F</sub></span>
+        </div>
+        <canvas id="band"></canvas>
+      </div>
+
+      <div class="plot">
+        <h2>Charges</h2>
+        <div class="legend">
+          <span><span class="sym c" style="color:#55606c">−</span>ionized acceptor (fixed)</span>
+          <span><span class="sym c" style="color:#7a5aa8">+</span>ionized donor in N⁺ gate (fixed)</span>
+          <span><span class="sym" style="color:#d24a1f">+</span>free hole</span>
+          <span><span class="sym" style="color:#1d5fae">−</span>free electron</span>
+        </div>
+        <canvas id="charge"></canvas>
+      </div>
+
+      <div class="plot">
+        <h2>Charge magnitude vs. position</h2>
+        <div class="legend">
+          <span><i style="background:#8fa3bb;height:10px"></i>ionized acceptors, |ρ| = qN<sub>a</sub> (left axis)</span>
+          <span style="color:#5d6875">sheet charges, arrows (right axis):</span>
+          <span><i style="background:#1d5fae"></i>free electrons</span>
+          <span><i style="background:#d24a1f"></i>free holes</span>
+          <span><i style="background:#7a5aa8"></i>gate</span>
+        </div>
+        <canvas id="rho"></canvas>
+      </div>
+
+      <div class="plot">
+        <h2>Capacitance vs. gate voltage</h2>
+        <div class="legend" id="cvLegend"></div>
+        <canvas id="cv"></canvas>
+      </div>
+
+      <div class="foot"><span>300 K · N⁺ poly-Si gate on P-type Si · plots drawn to scale</span><a href="#" id="csv">Download C–V data (.csv)</a></div>
+    </section>
+  </div>
+
+  <section class="desc">
+    <h2>Description</h2>
+    <p><b>Overview.</b> Move the gate voltage to take a P-type MOS capacitor through accumulation, depletion, and inversion. The band diagram, charge plots, and C–V curve update together. Change the doping and oxide thickness to see how V<sub>fb</sub>, V<sub>t</sub>, and the C–V curve shift.</p>
+    <p><b>Model and assumptions.</b> N⁺ poly-Si gate on P-type Si at 300 K. Flat band: V<sub>fb</sub> = −(E<sub>g</sub>/2q + φ<sub>B</sub>), where φ<sub>B</sub> = (kT/q) ln(N<sub>a</sub>/n<sub>i</sub>). Gate voltage: V<sub>g</sub> = V<sub>fb</sub> + φ<sub>s</sub> + V<sub>ox</sub>, where V<sub>ox</sub> = −Q<sub>sub</sub>/C<sub>ox</sub> and C<sub>ox</sub> = ε<sub>ox</sub>/T<sub>ox</sub>. Accumulation: φ<sub>s</sub> ≈ 0, Q<sub>acc</sub> = −C<sub>ox</sub>(V<sub>g</sub> − V<sub>fb</sub>), C = C<sub>ox</sub>. Depletion: φ<sub>s</sub> = qN<sub>a</sub>W<sub>dep</sub>²/2ε<sub>s</sub>, C = C<sub>ox</sub>/√(1 + 2C<sub>ox</sub>²(V<sub>g</sub> − V<sub>fb</sub>)/qN<sub>a</sub>ε<sub>s</sub>). Threshold: φ<sub>s</sub> = 2φ<sub>B</sub>, V<sub>t</sub> = V<sub>fb</sub> + 2φ<sub>B</sub> + √(qN<sub>a</sub>·2ε<sub>s</sub>·2φ<sub>B</sub>)/C<sub>ox</sub>. Inversion: W<sub>dep</sub> = W<sub>dmax</sub> = √(2ε<sub>s</sub>·2φ<sub>B</sub>/qN<sub>a</sub>), Q<sub>inv</sub> = −C<sub>ox</sub>(V<sub>g</sub> − V<sub>t</sub>), and C = C<sub>ox</sub> (quasi-static) or (1/C<sub>ox</sub> + W<sub>dmax</sub>/ε<sub>s</sub>)⁻¹ (high frequency). Constants: kT/q = 0.02585 V, n<sub>i</sub> = 10¹⁰ cm⁻³, E<sub>g</sub> = 1.12 eV, Si–SiO₂ barrier = 3.1 eV, ε<sub>s</sub> = 11.9ε₀, ε<sub>ox</sub> = 3.9ε₀. The model uses the depletion approximation and treats the surface and gate charges as thin sheets. It ignores oxide charge, poly-gate depletion, quantum effects, and deep depletion. Plots are drawn to scale.</p>
+    <p><b>Source.</b> C. Hu, <i>Modern Semiconductor Devices for Integrated Circuits</i>, Ch. 5 (Sections 5.1–5.6).</p>
+    <p><b>Check.</b> For Hu Problem 5.8 (N<sub>a</sub> = 5×10¹⁶ cm⁻³, T<sub>ox</sub> = 10 nm), the hand calculation and the demo both give C<sub>ox</sub> = 345.31 nF/cm², V<sub>fb</sub> = −0.9587 V, W<sub>dmax</sub> = 144.84 nm, and V<sub>t</sub> = 0.1747 V. At V<sub>g</sub> = 2 V, the high-frequency C = 60.08 nF/cm².</p>
+    <p><b>LLM use.</b> Claude Opus 5.5 (Anthropic) helped generate the demo, including the model and code.</p>
+  </section>
+</div>
+
+<script src="mos.js"></script>
+<script>
+(function () {
+  "use strict";
+  const K = MOS.constants, $ = id => document.getElementById(id);
+  const DEF = { logNa: Math.log10(5e16), tox: 10, vg: 0, mode: "hf" };
+  const S = Object.assign({}, DEF);
+  const COL = { blue: "#1d5fae", dark: "#17212b", muted: "#5d6875", grid: "#e3e7ec",
+                hole: "#d24a1f", elec: "#1d5fae", ion: "#55606c", donor: "#7a5aa8" };
+  const BG = { gate: "#eef0f4", ox: "#dce8f7", dep: "#eef4fc", bulk: "#ffffff" };
+  const VMIN = -3, VMAX = 3;
+
+  // ---------- formatting
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  const sci = (x, n = 2) => { if (!x) return "0"; const e = Math.floor(Math.log10(Math.abs(x)));
+    return (x / 10 ** e).toFixed(n - 1) + " × 10" + String(e).split("").map(c => SUP[c]).join(""); };
+  const sgn = (v, n = 3) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(n);
+  const nm = cm => (cm * 1e7).toFixed(1);
+  const nF = c => (c * 1e9).toFixed(1);
+
+  // ---------- canvas helpers
+  function prep(id) {
+    const cv = $(id), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = "13px -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif";
+    return { ctx, w, h };
+  }
+  const text = (ctx, s, x, y, col, al = "center", bl = "middle") => { ctx.fillStyle = col; ctx.textAlign = al; ctx.textBaseline = bl; ctx.fillText(s, x, y); };
+  function seg(ctx, x0, y0, x1, y1, col, w, dash) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]); }
+  function arrow(ctx, x, y0, y1, col) {
+    if (Math.abs(y1 - y0) < 6) return;
+    seg(ctx, x, y0, x, y1, col, 1.3); ctx.fillStyle = col;
+    const d = Math.sign(y1 - y0);
+    [[y0, -d], [y1, d]].forEach(([y, s]) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y - 7 * s); ctx.lineTo(x + 4, y - 7 * s); ctx.fill(); });
+  }
+  function niceStep(x) { const e = 10 ** Math.floor(Math.log10(x)), f = x / e; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * e; }
+
+  // ---------- shared, to-scale position axis (x in cm; x = 0 at the Si surface)
+  // Gate occupies x < -Tox (only a slice is shown), oxide -Tox..0, body 0..Xw.
+  function geom(d, w) {
+    const l = 56, r = 40, Xw = 2.2 * d.Wdmax, Tox = d.ToxNm * 1e-7;
+    const span = (Tox + Xw) / 0.86;                  // gate slice = 14 % of the width
+    const xL = -Tox - 0.14 * span;
+    const X = x => l + (x - xL) / (Xw - xL) * (w - l - r);
+    let xo0 = X(-Tox), xo1 = X(0);
+    if (xo1 - xo0 < 2) xo0 = xo1 - 2;                // keep a very thin oxide visible (≥ 2 px)
+    return { l, r, Xw, Tox, xL, X, xg0: l, xo0, xo1, xe: w - r };
+  }
+  function regionBg(ctx, G, s, mt, ph) {
+    ctx.fillStyle = BG.gate; ctx.fillRect(G.xg0, mt, G.xo0 - G.xg0, ph);
+    ctx.fillStyle = BG.ox; ctx.fillRect(G.xo0, mt, G.xo1 - G.xo0, ph);
+    if (s.Wdep) { ctx.fillStyle = BG.dep; ctx.fillRect(G.xo1, mt, G.X(s.Wdep) - G.xo1, ph); }
+  }
+  function xAxis(ctx, G, y) {
+    seg(ctx, G.xg0, y, G.xe, y, "#9aa3ad", 1);
+    const step = niceStep((G.Xw - G.xL) * 1e7 / 6);
+    for (let v = Math.ceil(G.xL * 1e7 / step) * step; v <= G.Xw * 1e7 + 1e-9; v += step) {
+      const px = G.X(v * 1e-7); seg(ctx, px, y, px, y + 5, "#9aa3ad", 1);
+      text(ctx, (+v.toFixed(3)).toString(), px, y + 15, COL.muted);
+    }
+    text(ctx, "Position x (nm),  x = 0 at the Si surface", (G.xg0 + G.xe) / 2, y + 32, COL.muted);
+  }
+
+  // ---------- band diagram (energies to scale, E = 0 at the body Fermi level)
+  function drawBand(d, s) {
+    const { ctx, w, h } = prep("band"), G = geom(d, w), mt = 22, mb = 8, ph = h - mt - mb;
+    const dChi = K.chiSi - K.chiOx;                                  // 3.1 eV Si/SiO2 barrier
+    const EcB = d.EcMinusEF, EvB = EcB - K.Eg;
+    const ymax = Math.max(-VMIN + dChi, EcB + dChi) + 0.3;          // fixed over the Vg range
+    const ymin = -6;                                                // fixed bottom of the energy axis
+    const y = E => mt + (ymax - E) / (ymax - ymin) * ph;
+
+    regionBg(ctx, G, s, mt, ph);
+    text(ctx, "N⁺ poly gate", (G.xg0 + G.xo0) / 2, mt - 10, COL.muted);
+    text(ctx, "SiO₂", (G.xo0 + G.xo1) / 2, mt - 10, COL.muted);
+    text(ctx, "P-type Si", (G.xo1 + G.xe) / 2, mt - 10, COL.muted);
+    for (let E = Math.ceil(ymin); E <= ymax; E++) {
+      seg(ctx, G.xg0, y(E), G.xe, y(E), COL.grid, 1, [4, 4]);
+      text(ctx, E, G.l - 8, y(E), COL.muted, "right");
+    }
+    ctx.save(); ctx.translate(14, mt + ph / 2); ctx.rotate(-Math.PI / 2); text(ctx, "Energy (eV)", 0, 0, COL.muted); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(G.xg0, mt, G.xe - G.xg0, ph); ctx.clip();
+
+    // body
+    const N = 240, Ex = i => EcB - MOS.phiOfX(s, G.Xw * i / N);
+    const curve = (off, col, wd, dash) => { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.setLineDash(dash || []); ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const px = G.X(G.Xw * i / N), py = y(Ex(i) + off); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke(); ctx.setLineDash([]); };
+    curve(0, COL.dark, 2.2); curve(-K.Eg, COL.dark, 2.2); curve(-K.Eg / 2, "#9aa3ad", 1.3, [5, 4]);
+    seg(ctx, G.xo1, y(0), G.xe, y(0), COL.blue, 1.8, [8, 5]);
+
+    // oxide (Ec,ox and Ev,ox = Ec,ox - 9 eV) and gate
+    const EcS = EcB - s.phis, EFg = -s.Vg;
+    const EcOxS = EcS + dChi, EcOxG = EFg + dChi;                    // = EcOxS - Vox
+    ctx.strokeStyle = COL.dark; ctx.lineWidth = 2.2; ctx.beginPath();
+    ctx.moveTo(G.xo0, y(EFg)); ctx.lineTo(G.xo0, y(EcOxG)); ctx.lineTo(G.xo1, y(EcOxS)); ctx.lineTo(G.xo1, y(EcS)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(G.xo0, y(EFg - K.Eg)); ctx.lineTo(G.xo0, y(EcOxG - 9)); ctx.lineTo(G.xo1, y(EcOxS - 9)); ctx.lineTo(G.xo1, y(EcS - K.Eg)); ctx.stroke();
+    seg(ctx, G.xg0, y(EFg), G.xo0, y(EFg), COL.dark, 2.2);
+    seg(ctx, G.xg0, y(EFg - K.Eg), G.xo0, y(EFg - K.Eg), COL.dark, 2.2);
+    seg(ctx, G.xg0, y(EFg), G.xo0, y(EFg), COL.blue, 1.8, [8, 5]);
+    ctx.restore();
+
+    // labels
+    text(ctx, "Ec = EF", G.xg0 + 6, y(EFg) - 9, COL.dark, "left");
+    text(ctx, "Ev", G.xg0 + 6, y(EFg - K.Eg) + 10, COL.dark, "left");
+    text(ctx, "Ec", G.xe + 6, y(EcB), COL.dark, "left");
+    text(ctx, "Ei", G.xe + 6, y(EcB - K.Eg / 2) - 3, "#9aa3ad", "left");
+    text(ctx, "EF", G.xe - 8, y(0) - 9, COL.blue, "right");
+    text(ctx, "Ev", G.xe + 6, y(EvB) + 7, COL.dark, "left");
+    seg(ctx, G.xg0, y(0), G.xo1, y(0), "#b8c0c9", 1, [2, 3]);
+    arrow(ctx, (G.xg0 + G.xo0) / 2 + 10, y(0), y(EFg), "#5b4a9e");
+    if (Math.abs(s.Vg) > 0.15) text(ctx, "qVg", (G.xg0 + G.xo0) / 2 + 18, (y(0) + y(EFg)) / 2, "#5b4a9e", "left");
+    if (s.phis > 0.02) {
+      seg(ctx, G.xo1, y(EcB), G.xo1 + 70, y(EcB), "#b8c0c9", 1, [2, 3]);
+      arrow(ctx, G.xo1 + 50, y(EcB), y(EcS), COL.blue);
+      text(ctx, "qφs", G.xo1 + 58, (y(EcB) + y(EcS)) / 2, COL.blue, "left");
+    }
+    text(ctx, "Vox = " + sgn(s.Vox, 2) + " V", G.xo1 + 8, y(Math.max(EcOxS, EcOxG)) - 2, COL.dark, "left");
+    if (s.Wdep) seg(ctx, G.X(s.Wdep), mt, G.X(s.Wdep), mt + ph, COL.blue, 1.2, [4, 4]);
+  }
+
+  // ---------- charge (same x axis as the band diagram)
+  function drawCharge(d, s) {
+    const { ctx, w, h } = prep("charge"), G = geom(d, w), mt = 8, mb = 44, ph = h - mt - mb;
+    regionBg(ctx, G, s, mt, ph);
+    ctx.strokeStyle = "#cfd6de"; ctx.lineWidth = 1; ctx.strokeRect(G.xg0, mt, G.xe - G.xg0, ph);
+    if (s.Wdep) {
+      seg(ctx, G.X(s.Wdep), mt, G.X(s.Wdep), mt + ph, COL.blue, 1.2, [4, 4]);
+      text(ctx, "Wdep = " + nm(s.Wdep) + " nm", G.X(s.Wdep) + 6, mt + ph - 10, COL.blue, "left");
+    }
+
+    // symbol scale: one symbol = Qu (C/cm^2); at least 6 ions fit inside W_dmax
+    // Qu is as small as possible (≈12 ions in W_dmax) while the largest sheet charge in the Vg range still fits,
+    // but never so large that fewer than 4 ions fit in W_dmax.
+    const Qdmax = K.q * d.Na * d.Wdmax;
+    const Qmax = Math.max(Math.abs(MOS.solve(d, VMIN).Qsub), Math.abs(MOS.solve(d, VMAX).Qsub));
+    const Qu = Math.min(Math.max(Qmax / 66, Qdmax / 12), Qdmax / 4);
+    let capped = false;
+    const R = 4.6;
+    const mark = (x, y, col, plus, circled) => {
+      ctx.strokeStyle = col; ctx.lineWidth = circled ? 1.4 : 2.2;
+      const a = circled ? 2.6 : 4;
+      ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (plus) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+      if (circled) { ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke(); }
+    };
+    const rows = 11;
+    const sheet = (x0, dir, Q, draw) => {      // columns hugging an interface
+      const n0 = Math.round(Math.abs(Q) / Qu), n = Math.min(n0, rows * 6), full = Math.floor(n / rows), rem = n % rows;
+      if (n0 > n) capped = true;
+      for (let k = 0; k < n; k++) { const c = Math.floor(k / rows), m = c < full ? rows : rem;
+        draw(x0 + dir * (7 + c * 10), mt + ph * ((k % rows) + 0.5) / m); }
+    };
+    // gate: negative charge = extra free electrons; positive = exposed ionized donors (fixed)
+    sheet(G.xo0, -1, s.Qgate, s.Qgate < 0 ? (x, y) => mark(x, y, COL.elec, false, false) : (x, y) => mark(x, y, COL.donor, true, true));
+    // body: acceptor sites at fixed positions; inside W_dep they are bare ions, outside each has a free hole
+    const Ns = Math.min(Math.round(Qdmax / Qu * G.Xw / d.Wdmax), 220);
+    const rnd = i => { const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < Ns; i++) {
+      const x = G.Xw * (i + 0.5) / Ns, px = G.X(x), py = mt + 12 + rnd(i) * (ph - 24);
+      if (px < G.xo1 + 14 && (s.Qacc > 0 || s.Qinv < 0)) continue;
+      mark(px, py, COL.ion, false, true);
+      if (x >= s.Wdep) mark(px + 11, py + (rnd(i + 7) > 0.5 ? 6 : -6), COL.hole, true, false);
+    }
+    if (s.Qacc > 0) sheet(G.xo1, 1, s.Qacc, (x, y) => mark(x, y, COL.hole, true, false));
+    if (s.Qinv < 0) sheet(G.xo1, 1, s.Qinv, (x, y) => mark(x, y, COL.elec, false, false));
+
+    xAxis(ctx, G, mt + ph);
+    ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(G.xe - 300, mt + 2, 296, 18);
+    text(ctx, "each symbol ≈ " + sci(Qu / K.q) + " charges/cm²" + (capped ? " (sheet capped)" : ""), G.xe - 6, mt + 11, COL.muted, "right");
+  }
+
+  // ---------- charge magnitude vs x (same x axis)
+  // Depletion charge is a volume density |rho| = qNa over 0 < x < Wdep (left axis, C/cm^3).
+  // Accumulation, inversion and gate charges are sheets (delta functions in the model), drawn as
+  // arrows whose height is the areal charge |Q| (right axis, C/cm^2).
+  function drawRho(d, s) {
+    const { ctx, w, h } = prep("rho"), G = geom(d, w), mt = 22, mb = 44, ph = h - mt - mb;
+    regionBg(ctx, G, s, mt, ph);
+    ctx.strokeStyle = "#cfd6de"; ctx.lineWidth = 1; ctx.strokeRect(G.xg0, mt, G.xe - G.xg0, ph);
+    const niceMax = v => { const st = niceStep(v / 3); return [Math.ceil(v / st) * st, st]; };
+    const rhoD = K.q * d.Na, [rhoMax, stR] = niceMax(rhoD / 0.6);  // block fills ~half the height
+    const [Qmax, stQ] = niceMax(1.05 * Math.max(Math.abs(MOS.solve(d, VMIN).Qsub), Math.abs(MOS.solve(d, VMAX).Qsub)));
+    const yR = r => mt + ph - r / rhoMax * ph, yQ = Q => mt + ph - Q / Qmax * ph;
+
+    // axes
+    // tick labels share one power of ten per axis, shown in the axis title
+    const exp = v => Math.floor(Math.log10(v)), eR = exp(rhoMax), eQ = exp(Qmax);
+    const p10 = e => "10" + String(e).split("").map(c => SUP[c]).join("");
+    for (let r = 0; r <= rhoMax * 1.0001; r += stR) {
+      const yy = yR(r); text(ctx, +(r / 10 ** eR).toFixed(2), G.l - 6, yy, COL.muted, "right");
+      if (r) seg(ctx, G.xg0, yy, G.xe, yy, COL.grid, 1, [4, 4]);
+    }
+    for (let Q = 0; Q <= Qmax * 1.0001; Q += stQ) text(ctx, +(Q / 10 ** eQ).toFixed(2), G.xe + 6, yQ(Q), COL.muted, "left");
+    text(ctx, "|ρ| (" + p10(eR) + " C/cm³)", 4, mt - 12, "#55606c", "left");
+    text(ctx, "|Q| sheet (" + p10(eQ) + " C/cm²)", w - 4, mt - 12, "#55606c", "right");
+
+    // depletion block
+    if (s.Wdep) {
+      ctx.fillStyle = "rgba(143,163,187,0.75)";
+      ctx.fillRect(G.xo1, yR(rhoD), G.X(s.Wdep) - G.xo1, mt + ph - yR(rhoD));
+      seg(ctx, G.xo1, yR(rhoD), G.X(s.Wdep), yR(rhoD), "#55606c", 1.6);
+      text(ctx, "qNa = " + sci(rhoD) + " C/cm³,  |Qdep| = qNaWdep = " + sci(-s.Qdep) + " C/cm²",
+           Math.max(G.xo1 + 40, (G.xo1 + G.X(s.Wdep)) / 2), yR(rhoD) - 10, "#3d4652", G.X(s.Wdep) - G.xo1 > 380 ? "center" : "left");
+    }
+    // sheet arrows
+    const spike = (x, Q, col, lab, side) => {
+      if (Math.abs(Q) < 1e-12) return;
+      const y1 = yQ(Math.min(Math.abs(Q), Qmax));
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x, mt + ph); ctx.lineTo(x, y1 + 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x - 5, y1 + 9); ctx.lineTo(x + 5, y1 + 9); ctx.fill();
+      text(ctx, lab + " " + sci(Math.abs(Q)), x + (side > 0 ? 9 : -9), Math.max(y1 + 6, mt + 10), col, side > 0 ? "left" : "right");
+    };
+    spike(G.xo0 - 3, s.Qgate, COL.donor, "|Qg|", -1);
+    spike(G.xo1 + 3, s.Qinv, COL.elec, "|Qinv|", 1);
+    spike(G.xo1 + 3, s.Qacc, COL.hole, "|Qacc|", 1);
+    xAxis(ctx, G, mt + ph);
+  }
+
+  // ---------- C–V
+  let cvData = null;
+  function drawCV(d, s) {
+    const { ctx, w, h } = prep("cv"), m = { l: 64, r: 24, t: 10, b: 46 }, pw = w - m.l - m.r, ph = h - m.t - m.b;
+    const ymax = Math.ceil(d.Cox * 1e9 * 1.12 / 50) * 50;
+    const X = v => m.l + (v - VMIN) / (VMAX - VMIN) * pw, Y = c => m.t + ph - c * 1e9 / ymax * ph;
+    const shade = (a, b, col, lab) => { a = Math.max(a, VMIN); b = Math.min(b, VMAX); if (b <= a) return;
+      ctx.fillStyle = col; ctx.fillRect(X(a), m.t, X(b) - X(a), ph); if (X(b) - X(a) > 80) text(ctx, lab, (X(a) + X(b)) / 2, m.t + 14, COL.muted); };
+    shade(VMIN, d.Vfb, "#eef4fc", "accumulation"); shade(d.Vfb, d.Vt, "#f6f7f9", "depletion"); shade(d.Vt, VMAX, "#edf5f0", "inversion");
+    const ystep = niceStep(ymax / 5);
+    for (let c = 0; c <= ymax + 1e-6; c += ystep) { seg(ctx, m.l, Y(c * 1e-9), m.l + pw, Y(c * 1e-9), COL.grid, 1, [4, 4]); text(ctx, c.toFixed(0), m.l - 8, Y(c * 1e-9), COL.muted, "right"); }
+    for (let v = VMIN; v <= VMAX; v += 1) { seg(ctx, X(v), m.t + ph, X(v), m.t + ph + 5, "#9aa3ad", 1); text(ctx, sgn(v, 1), X(v), m.t + ph + 16, COL.muted); }
+    seg(ctx, m.l, m.t + ph, m.l + pw, m.t + ph, "#9aa3ad", 1); seg(ctx, m.l, m.t, m.l, m.t + ph, "#9aa3ad", 1);
+    text(ctx, "Gate voltage Vg (V)", m.l + pw / 2, h - 8, COL.muted);
+    ctx.save(); ctx.translate(16, m.t + ph / 2); ctx.rotate(-Math.PI / 2); text(ctx, "C (nF/cm²)", 0, 0, COL.muted); ctx.restore();
+
+    const N = 600, V = [], Cq = [], Ch = [];
+    for (let i = 0; i <= N; i++) { const v = VMIN + (VMAX - VMIN) * i / N, r = MOS.solve(d, v); V.push(v); Cq.push(r.Cqs); Ch.push(r.Chf); }
+    cvData = { V, Cq, Ch };
+    const plot = (C, col, wd, dash) => { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.setLineDash(dash || []); ctx.beginPath();
+      V.forEach((v, i) => i ? ctx.lineTo(X(v), Y(C[i])) : ctx.moveTo(X(v), Y(C[i]))); ctx.stroke(); ctx.setLineDash([]); };
+    const qs = S.mode === "qs";
+    plot(qs ? Ch : Cq, "#9fb6d3", 1.6, [6, 4]); plot(qs ? Cq : Ch, COL.blue, 2.8);
+    [[d.Vfb, "Vfb"], [d.Vt, "Vt"]].forEach(([v, l]) => { if (v > VMIN && v < VMAX) { seg(ctx, X(v), m.t, X(v), m.t + ph, "#7d8894", 1, [3, 4]); text(ctx, l, X(v) + 4, m.t + ph - 10, COL.dark, "left"); } });
+    text(ctx, "Cox", m.l + pw - 4, Y(d.Cox) - 9, COL.muted, "right");
+    ctx.beginPath(); ctx.arc(X(s.Vg), Y(qs ? s.Cqs : s.Chf), 6, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = COL.blue; ctx.lineWidth = 2.8; ctx.stroke();
+    $("cvLegend").innerHTML = `<span><i style="background:#1d5fae"></i>${qs ? "Quasi-static" : "High frequency"}</span><span><i class="dash" style="color:#9fb6d3"></i>${qs ? "High frequency" : "Quasi-static"}</span><span><b style="color:#1d5fae">○</b> current V<sub>g</sub></span>`;
+  }
+
+  // ---------- render
+  const WHY = {
+    Accumulation: () => "Holes pile up at the surface. φs ≈ 0, so all of Vg − Vfb drops across the oxide and C = Cox.",
+    Depletion: () => "Holes are pushed away, leaving ionized acceptors over Wdep. C is Cox in series with εs/Wdep, so it falls as Vg rises.",
+    Inversion: () => "φs is pinned at 2φB and Wdep at Wdmax, and extra Vg adds free electrons at the surface. " +
+      (S.mode === "qs" ? "They follow the AC signal, so C = Cox." : "In a bare capacitor they can't follow the AC signal, so C stays at Cmin.")
+  };
+  function render() {
+    const d = MOS.device(10 ** S.logNa, S.tox), s = MOS.solve(d, S.vg), qs = S.mode === "qs";
+    $("na").value = S.logNa; $("tox").value = S.tox; $("vg").value = S.vg;
+    $("naV").textContent = sci(10 ** S.logNa);
+    $("toxV").textContent = S.tox.toFixed(1) + " nm";
+    $("vgV").textContent = sgn(S.vg, 2) + " V";
+    document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.m === S.mode));
+
+    const Cn = qs ? s.Cqs : s.Chf;
+    $("s1").innerHTML = sgn(s.phis) + "<small>V</small>";
+    $("s1s").innerHTML = "W<sub>dep</sub> " + nm(s.Wdep) + " nm · V<sub>ox</sub> " + sgn(s.Vox) + " V";
+    $("s2").innerHTML = sgn(d.Vt) + "<small>V</small>";
+    $("s2s").innerHTML = "V<sub>fb</sub> " + sgn(d.Vfb) + " V · 2φ<sub>B</sub> " + (2 * d.phiB).toFixed(3) + " V";
+    $("s3l").textContent = "Capacitance C (" + (qs ? "quasi-static" : "high frequency") + ")";
+    $("s3").innerHTML = nF(Cn) + "<small>nF/cm²</small>";
+    $("s3s").innerHTML = "C<sub>ox</sub> " + nF(d.Cox) + " nF/cm² · C/C<sub>ox</sub> " + (Cn / d.Cox).toFixed(3);
+
+    $("rA").classList.toggle("on", s.region === "Accumulation");
+    $("rD").classList.toggle("on", s.region === "Depletion");
+    $("rI").classList.toggle("on", s.region === "Inversion");
+    $("rAv").textContent = "Vg < Vfb = " + sgn(d.Vfb, 2) + " V";
+    $("rDv").textContent = sgn(d.Vfb, 2) + " V < Vg < " + sgn(d.Vt, 2) + " V";
+    $("rIv").textContent = "Vg > Vt = " + sgn(d.Vt, 2) + " V";
+    $("why").textContent = WHY[s.region]();
+
+    drawBand(d, s); drawCharge(d, s); drawRho(d, s); drawCV(d, s);
+  }
+
+  // ---------- events
+  $("na").oninput = e => { S.logNa = +e.target.value; render(); };
+  $("tox").oninput = e => { S.tox = +e.target.value; render(); };
+  $("vg").oninput = e => { S.vg = +e.target.value; render(); };
+  document.querySelectorAll("#mode button").forEach(b => b.onclick = () => { S.mode = b.dataset.m; render(); });
+  document.querySelectorAll(".cases button").forEach(b => b.onclick = () => {
+    const d = MOS.device(10 ** S.logNa, S.tox);
+    const v = { acc: d.Vfb - 1, dep: (d.Vfb + d.Vt) / 2, inv: d.Vt + 1 }[b.dataset.c];
+    S.vg = Math.round(Math.max(VMIN, Math.min(VMAX, v)) * 100) / 100; render();
+  });
+  $("reset").onclick = () => { Object.assign(S, DEF); render(); };
+  $("csv").onclick = e => {
+    e.preventDefault();
+    const rows = [["Vg_V", "C_quasistatic_nF_per_cm2", "C_highfreq_nF_per_cm2"]]
+      .concat(cvData.V.map((v, i) => [v.toFixed(3), (cvData.Cq[i] * 1e9).toFixed(3), (cvData.Ch[i] * 1e9).toFixed(3)]));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv" }));
+    a.download = "mos_cv.csv"; a.click();
+  };
+  window.addEventListener("resize", render);
+  render();
+})();
+</script>
+</body>
+</html>

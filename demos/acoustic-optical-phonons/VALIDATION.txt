@@ -1,0 +1,68 @@
+FINAL SUBMISSION VALIDATION
+EE 216: Acoustic and Optical Phonons
+Checked 2026-12-09 (America/Los_Angeles)
+
+DEMO-PAPER CONSISTENCY: PASS
+- Same full A-B cell length a, neighbor spacing a/2, dimensionless ka/pi.
+- Same equations of motion, normal-mode phase, mass weighting, and branches.
+- Same THz, meV, nm, kg/u and N/m conventions.
+- Same defaults and numerical hand check.
+- Paper is two pages of native LaTeX; both pages visually inspected.
+- EE 222/242 material is prefaced as optional, beyond the EE 216 core.
+
+PHYSICS: PASS
+- Analytic zone-center/zone-edge limits and optical displacement ratio.
+- Equal-mass gap closure; mass/stiffness scaling; wavevector symmetry.
+- Phonon-energy unit conversion: 1 THz -> 4.135667694390 meV.
+- Independent NumPy eigensolver: 1230 mode cases.
+- Maximum squared-frequency error / ||D||:
+  4.402183567292e-16
+- Maximum eigenvector residual / ||D||:
+  9.162774818442e-16
+- Default optical f(0): 8.085506 THz, energy: 33.438965 meV.
+- Default zone-edge frequencies: 4.668169 and 6.601788 THz.
+- Default lattice-frequency gap: 1.933619 THz.
+- Model SHA-256: bf9370eeef69bef565521d31bf6572cd9773d9fbe354d7acb3bb9026286cce69
+- Scope: illustrative harmonic 1D chain, not a fitted silicon model.
+  Scattering energy exchange is explained; rates/mobility are not calculated.
+
+RUNTIME / DISPLAY CHECKS: PASS WITH METHOD RECORDED
+- Actual browser rendering and native MathML checked against the staged files.
+- Verified optical k=0 frequency/energy, stiffness scaling, equal masses,
+  zone-edge selection and wavelength changes using the real controls.
+- All control extremes also pass the DOM/canvas execution smoke check.
+- Desktop viewport: 1280 x 720; mobile checks: 390 x 844 and 320 x 740.
+- Controls fit; no horizontal page overflow; long equations scroll locally.
+- Walkthrough opens and its equations render. No browser console errors.
+- Browser inspection used a temporary loopback HTTP server solely as a test
+  transport. Direct file:// navigation is blocked by the browser automation
+  policy; file/offline compatibility was checked structurally instead.
+  The submission itself has no server dependency, fetch/XHR, module imports,
+  runtime CDN, remote fonts, API key, or absolute runtime filesystem paths.
+  CSS and classic scripts are local, and math is already embedded as MathML.
+
+EC REQUIREMENTS: PASS
+Reference: EE 216 Interactive Demo Extra Credit.pdf supplied by the student.
+- One EE 216 concept: acoustic/optical phonons and lattice dispersion.
+- Meaningful inputs: branch, wavevector, atomic masses, bond stiffness, a.
+- Comparisons/trends: relative atomic motion, branch frequency, gap closure,
+  stiffness/mass scaling, phonon-energy and wavelength readouts.
+- Inputs/outputs are labeled with units; dimensionless wavevector is defined.
+- README includes title, description, equations, assumptions, sources,
+  a numerical hand check, and named OpenAI Codex assistance.
+- index.html and all runtime assets are bundled with relative paths.
+- Reviewed the published pn-junction and surface-recombination examples:
+  their overview/model/source/check/disclosure structure is covered here.
+- One ZIP contains the runnable demo and README; the equation journal,
+  walkthrough and optional verification scripts are supporting files.
+
+PACKAGING
+- Clean, flat ZIP entry point: index.html at the archive root.
+- No lecture PDFs, authoring dependencies, temporary files or private files.
+- Each archived file is checked against staging; ZIP integrity is checked.
+- Fresh extraction is used for final runtime/physics script checks.
+- Extract the complete ZIP before opening index.html.
+
+Submission deadline in the supplied brief:
+December 10, 2026 at 3:30 P.M. This task prepares the ZIP; it does not upload
+to Canvas.

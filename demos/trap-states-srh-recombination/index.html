@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trap States &amp; SRH Recombination | EE 216</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #142d3c;
+  --muted: #526777;
+  --teal: #006c67;
+  --violet: #6d4bb3;
+  --orange: #bd6100;
+  --blue: #2563a8;
+  --red: #b83a3a;
+  --paper: #f6f8f9;
+  --line: #d6e0e5;
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+a { color: var(--teal); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--orange); outline-offset: 5px; }
+h1, h2, h3, p { margin-top: 0; }
+h1, h2, h3 { line-height: 1.2; font-weight: 650; }
+.demo-content { max-width: 1320px; margin: auto; padding: 28px 48px 18px; }
+.demo-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+.demo-heading h1 { margin: 0 0 4px; font-size: 1.75rem; letter-spacing: -.025em; }
+.demo-byline { margin: 0; color: var(--muted); font-size: .9375rem; }
+.reset-button { flex-shrink: 0; min-height: 44px; padding: 10px 17px; background: white; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; font-size: .9rem; font-weight: 650; }
+.reset-button:hover { border-color: var(--teal); background: #f2f7f5; }
+.workspace { display: grid; grid-template-columns: 282px minmax(0, 1fr); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: white; box-shadow: 0 4px 14px #183c5010; }
+.controls { padding: 27px 24px; background: #f0f4f5; border-right: 1px solid var(--line); }
+.eyebrow { color: var(--muted); font-size: .76rem; letter-spacing: .12em; font-weight: 750; margin-bottom: 27px; }
+.control { margin-bottom: 25px; }
+.control-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 9px; }
+.control label, .control .lbl { font-size: .88rem; font-weight: 650; }
+.control-value { color: var(--teal); font-size: .92rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.control input[type="range"] { width: 100%; accent-color: var(--teal); cursor: pointer; margin: 5px 0; min-height: 26px; }
+.range-limits { display: flex; justify-content: space-between; font-size: .77rem; color: var(--muted); }
+.control-hint { margin: 7px 0 0; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.control-label { margin: 0 0 10px; font-weight: 650; font-size: .87rem; }
+.check { display: flex; align-items: center; gap: 9px; font-size: .88rem; font-weight: 650; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--teal); flex-shrink: 0; }
+.swatch { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; border: 1px solid #0002; }
+.presets { border-top: 1px solid var(--line); padding-top: 22px; }
+#presets { display: flex; flex-wrap: wrap; gap: 7px; }
+.presets button { min-height: 36px; padding: 7px 10px; background: white; border: 1px solid #c6d5d9; color: var(--ink); border-radius: 5px; font-size: .8rem; }
+.presets button:hover { border-color: var(--teal); color: var(--teal); }
+.results { min-width: 0; padding: 27px 28px 0; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; padding-bottom: 24px; border-bottom: 1px solid var(--line); margin-bottom: 23px; }
+.metric-label { font-size: .78rem; color: var(--muted); margin-bottom: 6px; }
+.metric-value { font-size: 1.4rem; letter-spacing: -.03em; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.metric-value span { font-size: .82rem; letter-spacing: 0; font-weight: 450; color: var(--muted); }
+.metric-note { font-size: .74rem; margin-top: 6px; color: var(--muted); }
+.cartoon-wrap { border: 1px solid var(--line); border-radius: 8px; background: #fbfcfd; margin-bottom: 22px; overflow: hidden; }
+.cartoon-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px 0; flex-wrap: wrap; }
+.cartoon-top h3 { font-size: .95rem; margin: 0; }
+.cartoon-top small { color: var(--muted); font-size: .76rem; }
+#cartoon { display: block; width: 100%; aspect-ratio: 760 / 230; }
+.cartoon-caption { font-size: .82rem; color: var(--muted); padding: 0 14px 12px; margin: 0; line-height: 1.5; }
+.plot-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 5px; min-height: 40px; }
+.plot-top h3 { font-size: 1.04rem; margin: 0; }
+.segmented { display: flex; flex-wrap: wrap; gap: 3px; background: #f0f4f5; border-radius: 5px; padding: 3px; }
+.segmented button { min-height: 32px; border: 0; background: transparent; color: var(--muted); padding: 6px 10px; font-size: .78rem; border-radius: 4px; }
+.segmented button[aria-pressed="true"] { background: white; color: var(--ink); box-shadow: 0 1px 3px #183c5020; }
+.plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.plot svg + svg { margin-top: 6px; }
+.plot-note { font-size: .85rem; color: var(--muted); min-height: 38px; line-height: 1.5; margin: 7px 0 17px; }
+.plot-footer { display: flex; justify-content: space-between; gap: 15px; border-top: 1px solid var(--line); padding: 16px 0; font-size: .8rem; color: var(--muted); }
+.text-button { background: transparent; border: 0; padding: 0; color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+.demo-description { max-width: 960px; padding-top: 28px; }
+.demo-description h2 { font-size: 1.15rem; margin-bottom: 12px; }
+.demo-description h3 { font-size: .98rem; margin: 20px 0 6px; }
+.demo-description p, .demo-description li { font-size: .965rem; line-height: 1.65; margin-bottom: 10px; }
+.eq { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 1.05rem; background: #eef3f4; border-radius: 6px; padding: 8px 12px; display: block; margin: 6px 0 12px; overflow-x: auto; white-space: nowrap; }
+.mono { font-variant-numeric: tabular-nums; }
+@media (max-width: 1050px) {
+  .demo-content { padding-inline: 28px; }
+  .workspace { grid-template-columns: 250px minmax(0, 1fr); }
+  .controls { padding: 24px 19px; }
+  .results { padding: 24px 19px 0; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 740px) {
+  .demo-content { padding: 20px 16px; }
+  .demo-heading h1 { font-size: 1.5rem; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .controls { border-right: 0; border-bottom: 1px solid var(--line); padding: 20px; }
+  .results { padding: 23px 14px 0; }
+  .metric-value { font-size: 1.15rem; }
+  .plot-footer { flex-direction: column; gap: 9px; }
+  .plot-footer button { align-self: flex-start; }
+}
+</style>
+
+<style>
+.metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#cartoon { aspect-ratio: 760 / 270; }
+.counts { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 14px 8px; font-size: .78rem; color: var(--muted); }
+.counts b { font-variant-numeric: tabular-nums; color: var(--ink); }
+.counts i { font-style: normal; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.warn { color: #9a4b00; }
+</style>
+</head>
+<body>
+<main class="demo-content">
+  <header class="demo-heading">
+    <div>
+      <h1>Trap States &amp; SRH Recombination</h1>
+      <p class="demo-byline">EE 216 · set the trap level and density, watch electrons and holes get captured or re-emitted</p>
+    </div>
+    <button type="button" id="reset" class="reset-button">Reset demo</button>
+  </header>
+
+  <div class="workspace">
+    <aside class="controls" aria-label="Demo parameters">
+      <p class="eyebrow">THE TRAPS</p>
+      <div class="control">
+        <div class="control-head"><label for="ET">Trap energy E<sub>T</sub></label><span class="control-value" id="v-ET"></span></div>
+        <input type="range" id="ET" min="-0.54" max="0.54" step="0.005">
+        <div class="range-limits"><span>near E<sub>V</sub></span><span>midgap</span><span>near E<sub>C</sub></span></div>
+      </div>
+      <div class="control">
+        <div class="control-head"><label for="logNT">Trap density N<sub>T</sub></label><span class="control-value" id="v-logNT"></span></div>
+        <input type="range" id="logNT" min="10" max="16" step="0.05">
+        <div class="range-limits"><span>10¹⁰</span><span>10¹⁶ cm⁻³</span></div>
+        <p class="control-hint" id="h-NT"></p>
+      </div>
+      <div class="control">
+        <div class="control-head"><label for="logSn">Electron capture σ<sub>e</sub></label><span class="control-value" id="v-logSn"></span></div>
+        <input type="range" id="logSn" min="-17" max="-13" step="0.05">
+        <div class="range-limits"><span>10⁻¹⁷</span><span>10⁻¹³ cm²</span></div>
+      </div>
+      <div class="control">
+        <div class="control-head"><label for="logSp">Hole capture σ<sub>h</sub></label><span class="control-value" id="v-logSp"></span></div>
+        <input type="range" id="logSp" min="-17" max="-13" step="0.05">
+        <div class="range-limits"><span>10⁻¹⁷</span><span>10⁻¹³ cm²</span></div>
+        <p class="control-hint">Capture coefficient c = σ·v<sub>th</sub>, with v<sub>th</sub> = 2×10⁷ cm/s.</p>
+      </div>
+
+      <p class="eyebrow" style="margin-top:8px;border-top:1px solid var(--line);padding-top:22px">THE SAMPLE</p>
+      <div class="control">
+        <div class="segmented" id="type-seg" role="group" aria-label="Doping type">
+          <button type="button" data-type="n">n-type</button>
+          <button type="button" data-type="p">p-type</button>
+        </div>
+      </div>
+      <div class="control">
+        <div class="control-head"><label for="logN" id="l-logN"></label><span class="control-value" id="v-logN"></span></div>
+        <input type="range" id="logN" min="14" max="18" step="0.05">
+        <div class="range-limits"><span>10¹⁴</span><span>10¹⁸ cm⁻³</span></div>
+      </div>
+      <div class="control">
+        <label class="check"><input type="checkbox" id="light"> <span>Light on</span></label>
+      </div>
+      <div class="control">
+        <div class="control-head"><label for="logG">Generation G<sub>L</sub></label><span class="control-value" id="v-logG"></span></div>
+        <input type="range" id="logG" min="15" max="23" step="0.05">
+        <div class="range-limits"><span>10¹⁵</span><span>10²³ cm⁻³s⁻¹</span></div>
+        <p class="control-hint">Uniform light. In steady state U = G<sub>L</sub>, so Δp settles where the traps recombine as fast as light generates.</p>
+      </div>
+      <div class="presets">
+        <p class="control-label">Try a case</p>
+        <div id="presets"></div>
+      </div>
+    </aside>
+
+    <div class="results">
+      <div id="metrics" class="metrics"></div>
+
+      <div class="cartoon-wrap">
+        <div class="cartoon-top">
+          <h3>Watch the traps</h3>
+          <small><span id="timescale"></span> · <button type="button" class="text-button" id="pause">pause</button> · <button type="button" class="text-button" id="clear">reset counts</button></small>
+        </div>
+        <canvas id="cartoon" width="760" height="270" aria-label="Animated band diagram with trap states capturing and emitting electrons and holes"></canvas>
+        <div class="counts" id="counts"></div>
+        <p class="cartoon-caption" id="cartoon-caption"></p>
+      </div>
+
+      <div class="plot-top">
+        <h3 id="plot-title"></h3>
+        <div id="plot-modes" class="segmented" role="group" aria-label="Plot quantity"></div>
+      </div>
+      <div class="plot" id="plot"></div>
+      <p id="plot-note" class="plot-note"></p>
+      <div class="plot-footer">
+        <span id="state-summary" class="mono"></span>
+        <button class="text-button" type="button" id="csv">Download plotted data (.csv)</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="demo-description" aria-labelledby="description-title">
+    <h2 id="description-title">Description</h2>
+    <h3>Overview</h3>
+    <p>Unintended impurities and defects put localized states inside the bandgap at energy E<sub>T</sub>. Because these states are localized, they can take up the electron's momentum, so in an indirect-gap material like silicon trap-assisted (Shockley–Read–Hall) recombination is much faster than radiative recombination. To recombine, a trap must capture an electron <i>and</i> a hole. Move E<sub>T</sub>, change the trap density N<sub>T</sub>, and watch which of the four processes wins. Midgap traps are efficient recombination centers; traps near a band edge mostly trap and release carriers without recombining.</p>
+
+    <h3>The four processes</h3>
+    <p>N<sub>T</sub>f<sub>T</sub> traps are occupied and N<sub>T</sub>(1 − f<sub>T</sub>) are empty:</p>
+    <span class="eq">1. electron capture: R<sub>1</sub> = c<sub>e</sub> n N<sub>T</sub>(1 − f<sub>T</sub>) = (v<sub>th</sub>σ<sub>e</sub>) n N<sub>T</sub>(1 − f<sub>T</sub>) &nbsp;&nbsp;&nbsp; 2. electron emission: R<sub>2</sub> = e<sub>e</sub> N<sub>T</sub> f<sub>T</sub></span>
+    <span class="eq">3. hole capture: R<sub>3</sub> = c<sub>h</sub> p N<sub>T</sub> f<sub>T</sub> = (v<sub>th</sub>σ<sub>h</sub>) p N<sub>T</sub> f<sub>T</sub> &nbsp;&nbsp;&nbsp; 4. hole emission: R<sub>4</sub> = e<sub>h</sub> N<sub>T</sub>(1 − f<sub>T</sub>)</span>
+    <p>Hole capture (3) is an electron falling from the trap into the valence band, and hole emission (4) is a valence electron jumping up into the trap. Typical values from lecture: v<sub>th</sub> ≈ 2×10⁷ cm/s, σ ≈ 10⁻¹⁵ cm².</p>
+
+    <h3>Emission coefficients from detailed balance</h3>
+    <p>In thermal equilibrium each mechanism balances separately, R<sub>1</sub> = R<sub>2</sub> and R<sub>3</sub> = R<sub>4</sub>, with f<sub>T</sub> given by the Fermi–Dirac function f<sub>T</sub> = 1/(1 + e<sup>(E<sub>T</sub> − E<sub>F</sub>)/k<sub>B</sub>T</sup>). That fixes the emission coefficients:</p>
+    <span class="eq">e<sub>e</sub> = c<sub>e</sub> n<sub>i</sub> e<sup>(E<sub>T</sub> − E<sub>i</sub>)/k<sub>B</sub>T</sup>, &nbsp;&nbsp;&nbsp; e<sub>h</sub> = c<sub>h</sub> n<sub>i</sub> e<sup>(E<sub>i</sub> − E<sub>T</sub>)/k<sub>B</sub>T</sup></span>
+    <p>A trap close to E<sub>C</sub> has a huge e<sub>e</sub>, so it throws its electron back into the conduction band almost at once. That is the "jump back up" in the animation.</p>
+
+    <h3>Will the electron recombine or jump back?</h3>
+    <p>Once a trap holds an electron, emission (rate e<sub>e</sub>) competes with hole capture (rate c<sub>h</sub>p):</p>
+    <span class="eq">P<sub>recombine</sub> = c<sub>h</sub>p / (c<sub>h</sub>p + e<sub>e</sub>)</span>
+    <p>e<sub>e</sub> grows by a factor of e for every 25.9 meV that E<sub>T</sub> moves toward E<sub>C</sub>, so the odds fall quickly away from midgap.</p>
+
+    <h3>Steady state and the SRH formula</h3>
+    <p>Under light, steady state means G<sub>L</sub> = U = R<sub>1</sub> − R<sub>2</sub> = R<sub>3</sub> − R<sub>4</sub>. f<sub>T</sub> is then <i>not</i> the Fermi–Dirac function. Taking c<sub>e</sub> = c<sub>h</sub> = v<sub>th</sub>σ, as in lecture:</p>
+    <span class="eq">f<sub>T</sub> = [n + n<sub>i</sub>e<sup>(E<sub>i</sub> − E<sub>T</sub>)/kT</sup>] / [n + p + 2n<sub>i</sub> cosh((E<sub>T</sub> − E<sub>i</sub>)/k<sub>B</sub>T)], &nbsp;&nbsp;&nbsp; U = (v<sub>th</sub>σ)N<sub>T</sub>(np − n<sub>i</sub>²) / [n + p + 2n<sub>i</sub> cosh((E<sub>T</sub> − E<sub>i</sub>)/k<sub>B</sub>T)]</span>
+    <p>The driving force is np − n<sub>i</sub>², the distance from equilibrium, so U = 0 in the dark. U is largest when n = p and E<sub>T</sub> = E<sub>i</sub>: mid-gap traps are the most efficient recombination centers. With σ<sub>e</sub> ≠ σ<sub>h</sub> (the σ sliders) the page uses the general form, U = (np − n<sub>i</sub>²)/[τ<sub>h</sub>(n + n<sub>1</sub>) + τ<sub>e</sub>(p + p<sub>1</sub>)] with n<sub>1</sub> = n<sub>i</sub>e<sup>(E<sub>T</sub> − E<sub>i</sub>)/kT</sup> and p<sub>1</sub> = n<sub>i</sub>e<sup>(E<sub>i</sub> − E<sub>T</sub>)/kT</sup>, which reduces to the lecture formula when they are equal.</p>
+
+    <h3>Minority carriers set the rate</h3>
+    <p>N-type, low-level injection (n ≫ p, n ≈ n<sub>o</sub>): U ≈ (v<sub>th</sub>σ)N<sub>T</sub>Δp = Δp/τ<sub>h</sub>, with τ<sub>h</sub> = 1/(v<sub>th</sub>σN<sub>T</sub>) = 1/(c<sub>h</sub>N<sub>T</sub>). E<sub>F</sub> is near E<sub>C</sub>, so midgap traps are filled with electrons and hole capture limits the process: τ<sub>h</sub> dominates. In p-type the traps are empty, electron capture limits the process, and τ<sub>e</sub> dominates. Watch the "Traps filled" number flip when you switch doping type.</p>
+
+    <h3>Model and assumptions</h3>
+    <p>A single trap level, non-degenerate silicon at 300 K (n<sub>i</sub> = 10¹⁰ cm⁻³, k<sub>B</sub>T = 25.9 meV, E<sub>g</sub> = 1.12 eV, E<sub>i</sub> drawn at midgap), complete ionization, uniform sample, uniform light, and SRH as the only recombination path (radiative and Auger are left out here so the traps are the whole story). Δn = Δp, which needs N<sub>T</sub> well below the doping; the page warns when it is not. Trap degeneracy factors are 1. The animation runs processes 1–4 as random events with the computed per-trap rates, slowed down so you can see them. The counts are random, but their ratios follow the rates.</p>
+    <h3>Source</h3>
+    <p>EE 216 lecture notes "261006 – Recombination 2", trap-assisted (Shockley–Read–Hall) recombination: processes 1–4, detailed balance, e<sub>e</sub>/e<sub>h</sub>, the cosh form of U, τ<sub>h</sub>/τ<sub>e</sub>. Standalone page, not part of the course demo site.</p>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+const ni = 1e10, Vt = 0.0259, Eg = 1.12, vth = 2e7;  // v_th from lecture
+const colors = { teal: '#006c67', violet: '#6d4bb3', orange: '#bd6100', blue: '#2563a8', red: '#b83a3a', muted: '#526777', ink: '#142d3c' };
+const SUP = {'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup = n => String(n).split('').map(c => SUP[c] ?? c).join('');
+function sci(v, digits = 2) {
+  if (!isFinite(v)) return '—';
+  if (v === 0) return '0';
+  const s = v < 0 ? '−' : ''; v = Math.abs(v);
+  let e = Math.floor(Math.log10(v)); let m = v / 10**e;
+  if (+m.toFixed(digits-1) >= 10) { m /= 10; e += 1; }
+  if (e >= -2 && e <= 3) return s + +v.toPrecision(digits+1);
+  const ms = m.toFixed(digits-1);
+  return s + (ms === '1.0' || ms === '1' ? '' : ms + ' × ') + '10' + sup(e);
+}
+const fixed = (v, d) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+function fmtTime(t) {
+  if (t >= 1) return +t.toPrecision(3) + ' s';
+  if (t >= 1e-3) return +(t*1e3).toPrecision(3) + ' ms';
+  if (t >= 1e-6) return +(t*1e6).toPrecision(3) + ' µs';
+  if (t >= 1e-9) return +(t*1e9).toPrecision(3) + ' ns';
+  return +(t*1e12).toPrecision(3) + ' ps';
+}
+
+// ---------- physics ----------
+function model(st, ETover) {
+  const ET = ETover ?? st.ET;
+  const Nd = 10**st.logN, NT = 10**st.logNT;
+  const maj = Nd/2 + Math.sqrt((Nd/2)**2 + ni*ni), mn = ni*ni/maj;
+  const n0 = st.type === 'n' ? maj : mn, p0 = st.type === 'n' ? mn : maj;
+  const cn = 10**st.logSn * vth, cp = 10**st.logSp * vth;
+  const taun = 1/(cn*NT), taup = 1/(cp*NT);
+  const n1 = ni*Math.exp(ET/Vt), p1 = ni*Math.exp(-ET/Vt);
+  const U = d => ((n0+d)*(p0+d) - ni*ni) / (taup*(n0+d+n1) + taun*(p0+d+p1));
+  const G = st.light ? 10**st.logG : 0;
+  let D = 0;
+  if (G > 0 && ETover === undefined) {
+    let lo = -10, hi = 24;
+    for (let i = 0; i < 120; i++) { const mid = (lo+hi)/2; if (U(10**mid) > G) hi = mid; else lo = mid; }
+    D = 10**((lo+hi)/2);
+  } else if (ETover !== undefined) D = st._D;
+  const n = n0 + D, p = p0 + D;
+  const f = (cn*n + cp*p1) / (cn*(n+n1) + cp*(p+p1));
+  const ra = cn*n*NT*(1-f), rb = cn*n1*NT*f, rc = cp*p*NT*f, rd = cp*p1*NT*(1-f);
+  const tauEff = (taup*(n+n1) + taun*(p+p1)) / (n0 + p0 + D);
+  const Prec = cp*p / (cp*p + cn*n1), PrecH = cn*n / (cn*n + cp*p1);
+  return { ET, Nd, NT, n0, p0, n, p, D, G, cn, cp, taun, taup, n1, p1, f, ra, rb, rc, rd, U: U(D), tauEff, Prec, PrecH,
+    per: { eCap: cn*n, eEm: cn*n1, hCap: cp*p, hEm: cp*p1 },
+    EF: Vt*Math.log(n0/ni), Fn: Vt*Math.log(n/ni), Fp: -Vt*Math.log(p/ni) };
+}
+
+// ---------- SVG plotting ----------
+function niceStep(range, target = 6) {
+  const raw = range / target, mag = 10**Math.floor(Math.log10(raw)), f = raw/mag;
+  return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * mag;
+}
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function plotSVG(o) {
+  const Wd = 760, Ht = o.height || 350, ml = o.yFmt && o.logY === undefined && o.id === 't' ? 100 : 78, mr = 18, mt = 14, mb = 46;
+  const pw = Wd - ml - mr, ph = Ht - mt - mb;
+  let { xMin, xMax, yMin, yMax } = o;
+  const ly = !!o.logY;
+  const ty = v => ly ? Math.log10(Math.max(v, 1e-300)) : v;
+  const Y0 = ty(yMin), Y1 = ty(yMax);
+  const X = v => ml + (v - xMin)/(xMax - xMin) * pw;
+  const Y = v => mt + ph - (ty(v) - Y0)/(Y1 - Y0) * ph;
+  let g = `<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${esc(o.title || '')}">`;
+  g += `<defs><clipPath id="clip${o.id}"><rect x="${ml}" y="${mt}" width="${pw}" height="${ph}"/></clipPath></defs>`;
+  // y ticks
+  if (ly) {
+    const span = Math.ceil(Y1) - Math.floor(Y0), every = span > 12 ? 3 : span > 7 ? 2 : 1;
+    for (let e = Math.ceil(Y0); e <= Math.floor(Y1); e++) {
+      const y = mt + ph - (e - Y0)/(Y1 - Y0)*ph;
+      g += `<line x1="${ml}" x2="${ml+pw}" y1="${y}" y2="${y}" stroke="#e6edf0"/>`;
+      if (e % every === 0) g += `<text x="${ml-8}" y="${y+4}" text-anchor="end" font-size="12" fill="${colors.muted}">10${sup(e)}</text>`;
+    }
+  } else {
+    const st = niceStep(yMax - yMin, o.yTicks || 5);
+    for (let v = Math.ceil(yMin/st)*st; v <= yMax + st*1e-6; v += st) {
+      const y = Y(v);
+      g += `<line x1="${ml}" x2="${ml+pw}" y1="${y}" y2="${y}" stroke="${Math.abs(v) < st*1e-6 ? '#c3d1d7' : '#e6edf0'}"/>`;
+      g += `<text x="${ml-8}" y="${y+4}" text-anchor="end" font-size="12" fill="${colors.muted}">${o.yFmt ? o.yFmt(v) : +v.toPrecision(4)}</text>`;
+    }
+  }
+  const xs = niceStep(xMax - xMin, 8);
+  for (let v = Math.ceil(xMin/xs)*xs; v <= xMax + 1e-9; v += xs) {
+    const x = X(v);
+    g += `<line x1="${x}" x2="${x}" y1="${mt+ph}" y2="${mt+ph+5}" stroke="${colors.muted}"/>`;
+    g += `<text x="${x}" y="${mt+ph+19}" text-anchor="middle" font-size="12" fill="${colors.muted}">${+v.toPrecision(4)}</text>`;
+  }
+  g += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="none" stroke="#c3d1d7"/>`;
+  g += `<text x="${ml + pw/2}" y="${Ht-6}" text-anchor="middle" font-size="13" fill="${colors.ink}">${o.xLabel}</text>`;
+  g += `<text transform="translate(16 ${mt + ph/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="${colors.ink}">${o.yLabel}</text>`;
+  if (o.shade) g += `<rect x="${X(o.shade[0])}" y="${mt}" width="${X(o.shade[1]) - X(o.shade[0])}" height="${ph}" fill="#fff6d6"/>`;
+  g += `<g clip-path="url(#clip${o.id})">`;
+  for (const v of (o.vlines || [])) {
+    g += `<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${mt}" y2="${mt+ph}" stroke="${v.color || colors.muted}" stroke-dasharray="2 4"/>`;
+    if (v.label) g += `<text x="${X(v.x)+5}" y="${mt+14}" font-size="11" fill="${v.color || colors.muted}">${v.label}</text>`;
+  }
+  for (const s of o.series) {
+    let d = '', started = false;
+    for (const [xv, yv] of s.data) {
+      if (!isFinite(yv) || (ly && yv <= 0)) { started = false; continue; }
+      const yy = Math.max(-1e4, Math.min(1e4, Y(yv)));
+      d += (started ? 'L' : 'M') + X(xv).toFixed(1) + ' ' + yy.toFixed(1);
+      started = true;
+    }
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2.4}" ${s.dashed ? 'stroke-dasharray="7 5"' : ''} stroke-linejoin="round"/>`;
+  }
+  g += `</g>`;
+  // legend
+  let lx = ml + pw - 10, ly0 = mt + 16;
+  const items = o.series.filter(s => s.name);
+  items.forEach((s, i) => {
+    const y = ly0 + i*17;
+    g += `<line x1="${lx-150}" x2="${lx-128}" y1="${y-4}" y2="${y-4}" stroke="${s.color}" stroke-width="2.4" ${s.dashed ? 'stroke-dasharray="5 3"' : ''}/>`;
+    g += `<text x="${lx-122}" y="${y}" font-size="12" fill="${colors.ink}">${s.name}</text>`;
+  });
+  if (items.length) g = g.replace(`<line x1="${lx-150}"`, `<rect x="${lx-158}" y="${ly0-15}" width="156" height="${items.length*17+8}" fill="white" fill-opacity=".88" rx="4"/><line x1="${lx-150}"`);
+  return g + '</svg>';
+}
+const pairs = (x, y) => Array.from(x, (xv, i) => [xv, y[i]]);
+function range(arr, padFrac = 0.08, minSpan = 1e-12) {
+  let lo = Infinity, hi = -Infinity;
+  for (const v of arr) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  let span = Math.max(hi - lo, minSpan); return [lo - span*padFrac, hi + span*padFrac];
+}
+
+
+
+// ---------- state & UI ----------
+const DEFAULTS = { ET: 0, logNT: 13, logSn: -15, logSp: -15, type: 'n', logN: 15, light: true, logG: 19, mode: 'tau' };
+let state = { ...DEFAULTS };
+const PRESETS = [
+  ['Midgap recombination center', { ET: 0, logNT: 13, logSn: -15, logSp: -15, light: true }],
+  ['Shallow trap near E_C', { ET: 0.45, logNT: 13, light: true }],
+  ['Shallow trap near E_V', { ET: -0.45, logNT: 13, light: true }],
+  ['Clean wafer (few traps)', { ET: 0, logNT: 10.5, light: true }],
+  ['Dirty wafer (many traps)', { ET: 0, logNT: 15, light: true }],
+  ['Dark: detailed balance', { light: false, ET: 0.15 }],
+  ['Fast hole capture σ_h ≫ σ_e', { ET: 0, logSn: -16.5, logSp: -13.5, light: true }],
+];
+const MODES = [['tau','Lifetime vs E_T'],['occ','Trap occupancy'],['proc','The four rates']];
+const $ = id => document.getElementById(id);
+for (const [name, p] of PRESETS) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+  b.onclick = () => { state = { ...state, ...p }; sync(true); }; $('presets').append(b);
+}
+for (const [id, name] of MODES) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.mode = id;
+  b.onclick = () => { state.mode = id; sync(); }; $('plot-modes').append(b);
+}
+const sliders = ['ET','logNT','logSn','logSp','logN','logG'];
+for (const id of sliders) $(id).addEventListener('input', e => { state[id] = +e.target.value; if (id === 'logG') state.light = true; sync(id === 'logNT' || id === 'ET'); });
+$('light').addEventListener('change', e => { state.light = e.target.checked; sync(); });
+document.querySelectorAll('#type-seg button').forEach(b => b.onclick = () => { state.type = b.dataset.type; sync(true); });
+$('reset').onclick = () => { state = { ...DEFAULTS }; sync(true); };
+let lastCSV = '';
+$('csv').onclick = () => {
+  const blob = new Blob([lastCSV], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `trap-states-${state.mode}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+const etLabel = ET => {
+  const fromC = Eg/2 - ET, fromV = Eg/2 + ET;
+  if (Math.abs(ET) < 0.0025) return 'midgap (E_i)';
+  return ET > 0 ? `E_C − ${fromC.toFixed(2)} eV` : `E_V + ${fromV.toFixed(2)} eV`;
+};
+
+let M = null;
+function sync(resetTraps = false) {
+  for (const id of sliders) $(id).value = state[id];
+  $('light').checked = state.light;
+  document.querySelectorAll('#type-seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === state.type));
+  document.querySelectorAll('#plot-modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
+  $('v-ET').textContent = etLabel(state.ET);
+  $('v-logNT').textContent = sci(10**state.logNT) + ' cm⁻³';
+  $('v-logSn').textContent = sci(10**state.logSn) + ' cm²';
+  $('v-logSp').textContent = sci(10**state.logSp) + ' cm²';
+  $('l-logN').innerHTML = state.type === 'n' ? 'Donors N<sub>D</sub>' : 'Acceptors N<sub>A</sub>';
+  $('v-logN').textContent = sci(10**state.logN) + ' cm⁻³';
+  $('v-logG').textContent = state.light ? sci(10**state.logG) + ' cm⁻³s⁻¹' : 'off (dark)';
+
+  const m = model(state); M = m;
+  const isN = state.type === 'n';
+  const shown = trapCount(state.logNT);
+  $('h-NT').innerHTML = `The animation draws ${shown} traps to stand for N<sub>T</sub>.` + (m.NT > 0.1*m.Nd ? ' <span class="warn">N<sub>T</sub> is close to the doping: trapped charge would matter, so this model is only rough here.</span>' : '');
+  const minTau = isN ? m.taup : m.taun;
+  const metrics = [
+    [`Minority lifetime ${isN ? 'τ_h' : 'τ_e'}`, fmtTime(minTau).split(' ')[0], fmtTime(minTau).split(' ')[1], `1/(σ${isN ? '_h' : '_e'}·v_th·N_T)`],
+    ['Effective lifetime Δp/U', state.light ? fmtTime(m.tauEff).split(' ')[0] : fmtTime(m.tauEff).split(' ')[0], fmtTime(m.tauEff).split(' ')[1], state.light ? `Δp = ${sci(m.D)} cm⁻³` : 'small-signal value (dark)'],
+    ['Traps filled f_T', (m.f*100 < 0.1 ? sci(m.f*100) : (m.f*100).toFixed(1)), '%', `${sci(m.f*m.NT)} of ${sci(m.NT)} cm⁻³`],
+    ['Captured e⁻ recombines', (m.Prec*100 < 0.1 ? sci(m.Prec*100) : (m.Prec*100).toFixed(1)), '%', 'vs re-emitted to E_C'],
+  ];
+  $('metrics').innerHTML = metrics.map(([l, v, u, n]) => `<div><div class="metric-label">${l}</div><div class="metric-value">${v} <span>${u}</span></div><div class="metric-note">${n}</div></div>`).join('');
+
+  // sweep over ET with the carrier densities held at their current values
+  const sweep = [];
+  const st2 = { ...state, _D: m.D };
+  for (let i = 0; i <= 220; i++) { const ET = -0.55 + 1.1*i/220; sweep.push(model(st2, ET)); }
+  const vl = [{ x: state.ET, label: 'your trap', color: colors.orange }];
+  let html = '', note = '', title = '';
+  if (state.mode === 'tau') {
+    title = 'Effective lifetime vs trap energy';
+    const ys = sweep.map(s => s.tauEff*1e6);
+    const lo = Math.min(...ys), hi = Math.max(...ys);
+    html = plotSVG({ id: 't', title, xMin: -0.56, xMax: 0.56, yMin: lo/3, yMax: Math.min(hi*3, lo*1e9), logY: true, vlines: vl,
+      xLabel: 'Trap energy E_T − E_i (eV)   ← E_V side · E_C side →', yLabel: 'Lifetime Δp/U (µs)',
+      series: [{ name: 'τ_eff(E_T)', data: sweep.map((s, i) => [s.ET, ys[i]]), color: colors.teal }] });
+    note = `Lowest lifetime (fastest recombination) is for traps near midgap. Inside a flat bottom about ±${(Vt*Math.log(Math.max(m.n, m.p)/ni)).toFixed(2)} eV wide the lifetime is just ${isN ? 'τ_h' : 'τ_e'}; outside it, n₁ or p₁ grows exponentially and the trap re-emits carriers instead of recombining them. Lifetime scales as 1/N_T: slide N_T and the whole curve shifts.`;
+    lastCSV = 'ET_minus_Ei_eV,tau_eff_us\n' + sweep.map((s, i) => `${s.ET},${ys[i]}`).join('\n');
+  } else if (state.mode === 'occ') {
+    title = 'Fraction of traps holding an electron';
+    const fd = sweep.map(s => 1/(1 + Math.exp((s.ET - m.EF)/Vt)));
+    const vls = [...vl, { x: m.EF, label: 'E_F', color: colors.muted }];
+    html = plotSVG({ id: 'o', title, xMin: -0.56, xMax: 0.56, yMin: 0, yMax: 1.05, vlines: vls, yFmt: v => v.toFixed(1),
+      xLabel: 'Trap energy E_T − E_i (eV)', yLabel: 'Occupancy f_T',
+      series: [
+        { name: state.light ? 'f_T with light' : 'f_T (dark)', data: sweep.map(s => [s.ET, s.f]), color: colors.blue },
+        { name: 'Fermi function (dark)', data: sweep.map((s, i) => [s.ET, fd[i]]), color: colors.muted, dashed: true, width: 1.6 },
+      ] });
+    note = state.light
+      ? `In the dark, traps below E_F are filled and traps above are empty (dashed Fermi function). Light adds holes, which empty the traps: midgap traps in ${isN ? 'n-type' : 'p-type'} material settle at f_T = ${(m.f*100).toFixed(1)}% here. Traps near the band edges stay at their dark value because emission dominates.`
+      : 'In the dark the occupancy is exactly the Fermi function at E_F: detailed balance, with every capture matched by an emission.';
+    lastCSV = 'ET_minus_Ei_eV,f,f_dark\n' + sweep.map((s, i) => `${s.ET},${s.f},${fd[i]}`).join('\n');
+  } else {
+    title = 'The four trap processes (per cm³ per second)';
+    const bars = [['R₁ e⁻ capture', m.ra, colors.blue], ['R₂ e⁻ emission', m.rb, '#7aa6d6'], ['R₃ h⁺ capture', m.rc, colors.red], ['R₄ h⁺ emission', m.rd, '#de9b9b']];
+    html = barSVG(bars, m);
+    const net = m.ra - m.rb;
+    note = state.light
+      ? `Net recombination U = R₁ − R₂ = R₃ − R₄ = ${sci(net)} cm⁻³s⁻¹, which equals G_L in steady state. ${m.rb > 10*net ? 'Most captured electrons are emitted back: R₂ nearly cancels R₁. The trap is acting as a trap, not a recombination center.' : 'Emission is small, so almost every captured electron goes on to meet a hole: this is a recombination center.'}`
+      : 'Dark: R₁ = R₂ and R₃ = R₄ exactly (detailed balance: each mechanism balances separately). Things are happening, but the net rate is zero.';
+    lastCSV = 'process,rate_cm3_s\n' + bars.map(b => `${b[0]},${b[1]}`).join('\n');
+  }
+  $('plot-title').textContent = title; $('plot').innerHTML = html; $('plot-note').textContent = note;
+  $('state-summary').textContent = `E_T − E_i = ${fixed(state.ET, 3)} eV · N_T = ${sci(m.NT)} · σ_e = ${sci(10**state.logSn)} · σ_h = ${sci(10**state.logSp)} cm² · ${isN ? 'N_D' : 'N_A'} = ${sci(m.Nd)} · G_L = ${state.light ? sci(m.G) : 0}`;
+  lastCSV = `# ${$('state-summary').textContent}\n` + lastCSV;
+  $('cartoon-caption').innerHTML = `Electrons ● live in the conduction band, holes ○ in the valence band. Each trap at E<sub>T</sub> is filled (●) or empty (○). Arrows show the four processes: <b>1</b> electron capture, <b>2</b> electron emission, <b>3</b> hole capture, <b>4</b> hole emission (numbered as in lecture). Process 1 followed by 3 at the same trap is one recombination. Band carriers are drawn on a log scale; not to scale.`;
+  anim.update(resetTraps);
+}
+
+function barSVG(bars, m) {
+  const Wd = 760, Ht = 320, ml = 140, mr = 70, mt = 12, mb = 42;
+  const vals = bars.map(b => b[1]).filter(v => v > 0);
+  const hi = Math.ceil(Math.log10(Math.max(...vals)) + 0.3), lo = Math.max(hi - 14, Math.floor(Math.log10(Math.min(...vals))) - 1);
+  const X = v => ml + (Math.log10(Math.max(v, 10**lo)) - lo)/(hi - lo) * (Wd - ml - mr);
+  const bh = (Ht - mt - mb) / bars.length;
+  let g = `<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Bar chart of the four trap process rates">`;
+  for (let e = lo; e <= hi; e++) {
+    const x = X(10**e);
+    g += `<line x1="${x}" x2="${x}" y1="${mt}" y2="${Ht-mb}" stroke="#e6edf0"/>`;
+    if ((hi - e) % 2 === 0) g += `<text x="${x}" y="${Ht-mb+18}" text-anchor="middle" font-size="12" fill="${colors.muted}">10${sup(e)}</text>`;
+  }
+  bars.forEach(([name, v, c], i) => {
+    const y = mt + i*bh + bh*0.18, h = bh*0.64;
+    g += `<rect x="${ml}" y="${y}" width="${Math.max(0, X(v) - ml)}" height="${h}" fill="${c}" rx="3"/>`;
+    g += `<text x="${ml-10}" y="${y+h/2+4}" text-anchor="end" font-size="13" fill="${colors.ink}">${name}</text>`;
+    g += `<text x="${X(v)+6}" y="${y+h/2+4}" font-size="12" fill="${colors.muted}">${sci(v)}</text>`;
+  });
+  g += `<text x="${(ml + Wd - mr)/2}" y="${Ht-6}" text-anchor="middle" font-size="13" fill="${colors.ink}">Rate (cm⁻³ s⁻¹, log scale)</text>`;
+  return g + '</svg>';
+}
+
+// ---------- animation ----------
+function trapCount(logNT) { return Math.max(3, Math.min(24, Math.round(3 + 3.5*(logNT - 10)))); }
+const anim = (() => {
+  const cv = $('cartoon'), ctx = cv.getContext('2d');
+  const Wc = 760, Hc = 270, x0 = 58, x1 = 744, Ec = 62, Ev = 212, Ei = (Ec + Ev)/2;
+  const yT = () => Ei - state.ET/(Eg/2) * (Ev - Ec)/2;
+  let traps = [], moves = [], paused = false, lastT = 0, scale = 1, counts = { a: 0, b: 0, c: 0, d: 0, rec: 0, gen: 0 };
+  let bandE = [], bandH = [];
+  const rnd = (a, b) => a + Math.random()*(b - a);
+  const bandCount = c => Math.max(0, Math.min(14, Math.round((Math.log10(Math.max(c, 1)) - 8) * 1.5)));
+  function update(resetTraps) {
+    const N = trapCount(state.logNT);
+    if (resetTraps || traps.length !== N) {
+      traps = Array.from({ length: N }, (_, i) => ({ x: x0 + 30 + (i + 0.5) * (x1 - x0 - 60) / N, full: Math.random() < M.f, busy: 0, last: null }));
+      moves = []; counts = { a: 0, b: 0, c: 0, d: 0, rec: 0, gen: 0 };
+    }
+    const ne = bandCount(M.n), nh = bandCount(M.p);
+    while (bandE.length < ne) bandE.push({ x: rnd(x0+8, x1-8), y: rnd(14, Ec-8), vx: rnd(-30,30), vy: rnd(-10,10) });
+    bandE.length = ne;
+    while (bandH.length < nh) bandH.push({ x: rnd(x0+8, x1-8), y: rnd(Ev+8, Hc-14), vx: rnd(-20,20), vy: rnd(-10,10) });
+    bandH.length = nh;
+    // pick a slow-motion factor so that, on average, ~3 events per second happen across all traps
+    const per = M.per, avg = M.f*(per.eEm + per.hCap) + (1 - M.f)*(per.eCap + per.hEm);
+    scale = 3 / (N * avg);    // real seconds simulated per on-screen second
+    $('timescale').textContent = `1 s on screen ≈ ${fmtTime(scale)} real time`;
+    renderCounts();
+  }
+  function renderCounts() {
+    const c = counts;
+    $('counts').innerHTML = [
+      [colors.blue, 'R₁ e⁻ capture', c.a], ['#7aa6d6', 'R₂ e⁻ emission', c.b], [colors.red, 'R₃ h⁺ capture', c.c], ['#de9b9b', 'R₄ h⁺ emission', c.d],
+      [colors.teal, 'recombinations (1 then 3)', c.rec], [colors.orange, 'thermal generations (4 then 2)', c.gen],
+    ].map(([col, l, v]) => `<span><i style="background:${col}"></i>${l}: <b>${v}</b></span>`).join('');
+  }
+  $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'play' : 'pause'; };
+  $('clear').onclick = () => { counts = { a: 0, b: 0, c: 0, d: 0, rec: 0, gen: 0 }; renderCounts(); };
+  function resize() {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.width * Hc / Wc * dpr));
+  }
+  window.addEventListener('resize', resize);
+  function step(dt) {
+    const per = M.per, ty = yT();
+    for (const t of traps) {
+      if (t.busy > 0) { t.busy -= dt; continue; }
+      const r1 = t.full ? per.eEm : per.eCap, r2 = t.full ? per.hCap : per.hEm;
+      const tot = (r1 + r2) * scale;
+      if (Math.random() < 1 - Math.exp(-tot * dt)) {
+        const first = Math.random() < r1/(r1 + r2);
+        let kind;
+        if (t.full) kind = first ? 'b' : 'c'; else kind = first ? 'a' : 'd';
+        counts[kind]++;
+        if (kind === 'c' && t.last === 'a') counts.rec++;
+        if (kind === 'b' && t.last === 'd') counts.gen++;
+        t.last = kind;
+        const jitter = rnd(-10, 10);
+        if (kind === 'a') moves.push({ kind, x: t.x + jitter, y0: Ec - 6, y1: ty, t: 0, trap: t, fill: true });
+        if (kind === 'b') moves.push({ kind, x: t.x + jitter, y0: ty, y1: Ec - 6, t: 0, trap: t, fill: false });
+        if (kind === 'c') moves.push({ kind, x: t.x + jitter, y0: Ev + 6, y1: ty, t: 0, trap: t, fill: false });
+        if (kind === 'd') moves.push({ kind, x: t.x + jitter, y0: ty, y1: Ev + 6, t: 0, trap: t, fill: true });
+        t.busy = 0.6; t.full = kind === 'a' || kind === 'd' ? true : false;
+        renderCounts();
+      }
+    }
+    for (const mv of moves) mv.t += dt / 0.6;
+    moves = moves.filter(mv => mv.t < 1.4);
+    const wander = (arr, ylo, yhi) => { for (const q of arr) {
+      q.vx += rnd(-50, 50)*dt; q.vy += rnd(-50, 50)*dt; q.vx *= 0.98; q.vy *= 0.98; q.x += q.vx*dt; q.y += q.vy*dt;
+      if (q.x < x0+6 || q.x > x1-6) { q.vx *= -1; q.x = Math.max(x0+6, Math.min(x1-6, q.x)); }
+      if (q.y < ylo || q.y > yhi) { q.vy *= -1; q.y = Math.max(ylo, Math.min(yhi, q.y)); }
+    } };
+    wander(bandE, 14, Ec - 7); wander(bandH, Ev + 7, Hc - 14);
+  }
+  function arrow(x, ya, yb, col, alpha) {
+    ctx.strokeStyle = col; ctx.globalAlpha = alpha; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, ya); ctx.lineTo(x, yb); ctx.stroke();
+    const d = yb > ya ? -1 : 1;
+    ctx.beginPath(); ctx.moveTo(x - 5, yb + 8*d); ctx.lineTo(x, yb); ctx.lineTo(x + 5, yb + 8*d); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  function draw() {
+    const s = cv.width / Wc; ctx.setTransform(s, 0, 0, s, 0, 0); ctx.clearRect(0, 0, Wc, Hc);
+    const ty = yT();
+    ctx.fillStyle = '#eef3f6'; ctx.fillRect(x0, 0, x1 - x0, Ec); ctx.fillRect(x0, Ev, x1 - x0, Hc - Ev);
+    ctx.strokeStyle = colors.ink; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x0, Ec); ctx.lineTo(x1, Ec); ctx.moveTo(x0, Ev); ctx.lineTo(x1, Ev); ctx.stroke();
+    ctx.setLineDash([3, 6]); ctx.strokeStyle = '#b8c7cf'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, Ei); ctx.lineTo(x1, Ei); ctx.stroke();
+    // Fermi level(s)
+    const yE = E => Ei - E/(Eg/2) * (Ev - Ec)/2;
+    ctx.setLineDash([7, 5]); ctx.lineWidth = 1.4;
+    if (state.light) {
+      ctx.strokeStyle = colors.blue; ctx.beginPath(); ctx.moveTo(x0, yE(M.Fn)); ctx.lineTo(x1, yE(M.Fn)); ctx.stroke();
+      ctx.strokeStyle = colors.red; ctx.beginPath(); ctx.moveTo(x0, yE(M.Fp)); ctx.lineTo(x1, yE(M.Fp)); ctx.stroke();
+    } else { ctx.strokeStyle = colors.teal; ctx.beginPath(); ctx.moveTo(x0, yE(M.EF)); ctx.lineTo(x1, yE(M.EF)); ctx.stroke(); }
+    ctx.setLineDash([]);
+    ctx.font = '600 13px Inter, system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = colors.ink;
+    ctx.fillText('E_C', x0 - 8, Ec + 4); ctx.fillText('E_V', x0 - 8, Ev + 4);
+    ctx.fillStyle = colors.orange; ctx.fillText('E_T', x0 - 8, ty + 4);
+    ctx.font = '11px Inter, system-ui, sans-serif'; ctx.fillStyle = colors.muted; ctx.fillText('E_i', x0 - 8, Ei + (Math.abs(ty - Ei) < 12 ? 16 : 4));
+    ctx.textAlign = 'left';
+    if (state.light) { ctx.fillStyle = colors.blue; ctx.fillText('E_Fe', x1 - 26, yE(M.Fn) - 4); ctx.fillStyle = colors.red; ctx.fillText('E_Fh', x1 - 26, yE(M.Fp) + 13); }
+    else { ctx.fillStyle = colors.teal; ctx.fillText('E_F', x1 - 26, yE(M.EF) - 4); }
+    ctx.fillStyle = colors.muted; ctx.fillText('conduction band', x0 + 6, 12); ctx.fillText('valence band', x0 + 6, Hc - 4);
+    // band carriers
+    ctx.fillStyle = colors.blue; for (const e of bandE) { ctx.beginPath(); ctx.arc(e.x, e.y, 4.5, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = colors.red; ctx.fillStyle = 'white'; ctx.lineWidth = 2;
+    for (const h of bandH) { ctx.beginPath(); ctx.arc(h.x, h.y, 4.2, 0, 7); ctx.fill(); ctx.stroke(); }
+    // traps
+    for (const t of traps) {
+      ctx.strokeStyle = colors.orange; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(t.x - 9, ty); ctx.lineTo(t.x + 9, ty); ctx.stroke();
+      const pending = moves.find(mv => mv.trap === t && mv.t < 1);
+      const showFull = pending ? !pending.fill : t.full;   // state before the move finishes
+      if (showFull) { ctx.fillStyle = colors.blue; ctx.beginPath(); ctx.arc(t.x, ty - 7, 5, 0, 7); ctx.fill(); }
+      else { ctx.strokeStyle = colors.blue; ctx.lineWidth = 1.4; ctx.fillStyle = 'white'; ctx.beginPath(); ctx.arc(t.x, ty - 7, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+    }
+    // moves
+    const cols = { a: colors.blue, b: '#5b8cc4', c: colors.red, d: '#c76b6b' };
+    for (const mv of moves) {
+      const u = Math.min(1, mv.t), y = mv.y0 + (mv.y1 - mv.y0) * u, fade = mv.t > 1 ? 1 - (mv.t - 1)/0.4 : 1;
+      arrow(mv.x + 14, mv.y0, mv.y1, cols[mv.kind], 0.55 * fade);
+      ctx.globalAlpha = fade;
+      if (mv.kind === 'a' || mv.kind === 'b') { ctx.fillStyle = colors.blue; ctx.beginPath(); ctx.arc(mv.x, y, 5, 0, 7); ctx.fill(); }
+      else { ctx.strokeStyle = colors.red; ctx.fillStyle = 'white'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mv.x, y, 4.5, 0, 7); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = cols[mv.kind]; ctx.font = '700 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText({ a: '1', b: '2', c: '3', d: '4' }[mv.kind], mv.x + 20, (mv.y0 + mv.y1)/2 + 4);
+      ctx.globalAlpha = 1;
+    }
+  }
+  function frame(t) {
+    const dt = Math.min(0.05, (t - lastT)/1000 || 0); lastT = t;
+    if (!paused && M) step(dt);
+    if (M) draw();
+    requestAnimationFrame(frame);
+  }
+  resize(); requestAnimationFrame(frame);
+  return { update };
+})();
+
+sync(true);
+})();
+</script>
+</body>
+</html>

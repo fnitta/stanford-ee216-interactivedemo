@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long-Channel NMOSFET Pinch-Off</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --panel:#ffffff; --ink:#1e293b; --muted:#64748b; --line:#e2e8f0;
+    --accent:#2563eb; --amber:#f59e0b; --red:#dc2626;
+    --cut:#64748b; --lin:#059669; --sat:#ea580c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.45}
+  header{padding:18px 24px 6px}
+  header h1{margin:0;font-size:21px;font-weight:650;letter-spacing:.2px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .wrap{display:grid;grid-template-columns:minmax(300px,370px) 1fr;gap:16px;padding:12px 24px 24px;align-items:start}
+  @media (max-width:980px){.wrap{grid-template-columns:1fr;padding:10px 16px 20px}header{padding:14px 16px 4px}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .card+.card{margin-top:14px}
+  .card h2{margin:0 0 10px;font-size:14px;font-weight:650;text-transform:uppercase;letter-spacing:.6px;color:#334155}
+  .ctrl{display:grid;grid-template-columns:88px 1fr 74px;align-items:center;gap:8px;margin:7px 0}
+  .ctrl label{font-size:13.5px;white-space:nowrap}
+  .ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+  .ctrl .num{display:flex;align-items:center;gap:3px}
+  .ctrl input[type=number]{width:100%;padding:3px 4px;border:1px solid #cbd5e1;border-radius:6px;font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:right}
+  .unit{grid-column:2/4;margin-top:-6px;font-size:11.5px;color:var(--muted);text-align:right}
+  .sep{border:0;border-top:1px dashed var(--line);margin:10px 0}
+  .sub{font-size:12px;color:var(--muted);margin:2px 0 4px}
+  .presets{display:flex;flex-direction:column;gap:7px}
+  .presets button,.btn{font:inherit;font-size:13px;text-align:left;padding:8px 10px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;cursor:pointer;transition:.15s}
+  .presets button:hover,.btn:hover{border-color:var(--accent);background:#eff6ff}
+  .presets button.active{border-color:var(--accent);background:#dbeafe;font-weight:600}
+  .btn{text-align:center;padding:5px 10px;font-size:12px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;color:#fff;font-weight:650;font-size:13px;letter-spacing:.3px}
+  .ro{font:13.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .ro .row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f1f5f9}
+  .ro .row:last-child{border-bottom:0}
+  .ro .k{color:#475569}
+  .ro .v{font-weight:650}
+  .ro .big .v{font-size:15px;color:#0f172a}
+  .toggle{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin-top:4px}
+  .figure-title{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  .figure-title h2{margin:0}
+  .caption{font-size:12.5px;color:#475569;margin-top:4px;min-height:1.4em}
+  svg{display:block;width:100%;height:auto}
+  #plotBox{position:relative;width:100%}
+  canvas{display:block;width:100%;cursor:crosshair}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#475569;margin-top:6px}
+  .legend > span{display:inline-flex;align-items:center;gap:5px}
+  .sw{display:inline-block;width:22px;height:0;border-top:3px solid var(--accent)}
+  details summary{cursor:pointer;font-weight:650;font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:#334155}
+  .physics{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+  @media (max-width:980px){.physics{grid-template-columns:1fr}}
+  .physics h3{font-size:14px;margin:6px 0}
+  .physics p,.physics li{font-size:13.5px}
+  .eq{font-family:"Cambria Math","Times New Roman",serif;font-size:15px;background:#f8fafc;border-left:3px solid var(--accent);padding:6px 10px;margin:6px 0;border-radius:4px;overflow-x:auto;white-space:nowrap}
+  .eq .lbl{font-family:inherit;color:#475569;font-size:13px;display:inline-block;min-width:150px;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  table{border-collapse:collapse;font-size:13px;width:100%}
+  th,td{border:1px solid var(--line);padding:4px 6px;text-align:center}
+  th{background:#f8fafc}
+  .full{grid-column:1/-1}
+  i.v{font-family:"Times New Roman",serif;font-size:1.05em}
+</style>
+</head>
+<body>
+<header>
+  <h1>Long-Channel NMOSFET: <i>I</i><sub>D</sub>–<i>V</i><sub>DS</sub> Characteristics &amp; Pinch-Off</h1>
+  <p>EE 216 interactive demo · square-law (gradual-channel) model · drag sliders, type values, use presets, or click / drag on the plot to set <i>V</i><sub>DS</sub>.</p>
+</header>
+
+<div class="wrap">
+  <!-- ================= LEFT PANEL ================= -->
+  <div>
+    <div class="card">
+      <h2>Bias &amp; Device Parameters</h2>
+      <div id="controls"></div>
+      <hr class="sep">
+      <label class="toggle"><input type="checkbox" id="bodyToggle"><span>Enable body effect (<i>V</i><sub>SB</sub> = −<i>V</i><sub>BS</sub>)</span></label>
+      <div id="bodyControls" style="display:none"></div>
+      <div class="sub" id="bodyNote" style="display:none">γ = 0.40 V<sup>1/2</sup>, 2φ<sub>F</sub> = 0.70 V &nbsp;→&nbsp; <i>V</i><sub>T</sub> = <i>V</i><sub>T0</sub> + γ(√(2φ<sub>F</sub>+<i>V</i><sub>SB</sub>) − √(2φ<sub>F</sub>))</div>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="resetBtn">Reset defaults</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Quick Presets</h2>
+      <div class="presets">
+        <button data-vgs="0.5" data-vds="3.0">Case 1: Cutoff (V<sub>GS</sub>=0.5V, V<sub>DS</sub>=3.0V)</button>
+        <button data-vgs="3.0" data-vds="1.0">Case 2: Linear (V<sub>GS</sub>=3.0V, V<sub>DS</sub>=1.0V)</button>
+        <button data-vgs="3.0" data-vds="4.0">Case 3: Saturation (V<sub>GS</sub>=3.0V, V<sub>DS</sub>=4.0V)</button>
+      </div>
+      <div class="sub" style="margin-top:8px">Presets change only <i>V</i><sub>GS</sub> and <i>V</i><sub>DS</sub>; λ, <i>V</i><sub>T</sub>, <i>K</i><sub>n</sub> keep their current values.</div>
+    </div>
+
+    <div class="card">
+      <h2>Operating Point Readout</h2>
+      <div style="margin-bottom:8px">Regime: <span id="badge" class="badge">—</span></div>
+      <div class="ro" id="readout"></div>
+    </div>
+  </div>
+
+  <!-- ================= RIGHT PANEL ================= -->
+  <div>
+    <div class="card">
+      <div class="figure-title">
+        <h2>Device Cross-Section (NMOS, N<sup>+</sup> S/D on p-Si)</h2>
+        <span class="sub">Electron speed ∝ <i>I</i><sub>D</sub> / |<i>Q</i><sub>i</sub>(<i>y</i>)| (current continuity)</span>
+      </div>
+      <svg id="xsec" viewBox="0 0 820 352" role="img" aria-label="MOSFET cross-section">
+        <defs>
+          <pattern id="oxHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" fill="#e9eef5"/><line x1="0" y1="0" x2="0" y2="6" stroke="#cbd5e1" stroke-width="2"/>
+          </pattern>
+          <marker id="arBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker>
+          <marker id="arRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker>
+          <marker id="arGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+          <clipPath id="subClip"><rect x="20" y="142" width="780" height="198"/></clipPath>
+          <linearGradient id="invGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#fbbf24"/>
+          </linearGradient>
+        </defs>
+        <g id="xsDynamic"></g>
+        <g id="electrons"></g>
+        <g id="xsOverlay"></g>
+      </svg>
+      <div class="caption" id="xsCaption"></div>
+    </div>
+
+    <div class="card">
+      <div class="figure-title">
+        <h2><i>I</i><sub>D</sub>–<i>V</i><sub>DS</sub> Output Characteristics</h2>
+        <span class="sub">Family: <i>V</i><sub>GS</sub> = 1.5, 2.0, 2.5, 3.0, 3.5, 4.0 V</span>
+      </div>
+      <div id="plotBox"><canvas id="plot"></canvas></div>
+      <div class="legend">
+        <span><span class="sw"></span>selected <i>V</i><sub>GS</sub> (bold)</span>
+        <span><span class="sw" style="border-top:2px solid #94a3b8"></span>family</span>
+        <span><span class="sw" style="border-top:2px dashed #7c3aed"></span><i>V</i><sub>DS</sub> = <i>V</i><sub>DS,sat</sub> boundary (<i>I</i><sub>D</sub> = ½<i>K</i><sub>n</sub><i>V</i><sub>DS</sub>²)</span>
+        <span><span style="width:10px;height:10px;border-radius:50%;background:#dc2626;box-shadow:0 0 6px #dc2626;display:inline-block"></span>operating point Q</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BOTTOM: PHYSICS ================= -->
+  <div class="card full">
+    <details open>
+      <summary>Physics Intuition &amp; Formula Reference</summary>
+      <div class="physics">
+        <div>
+          <h3>Sign convention (NMOS)</h3>
+          <ul>
+            <li>N<sup>+</sup> source and drain are formed in a p-type Si substrate. The <b>source</b> is the source of carriers (electrons): electrons flow <b>S → D</b>.</li>
+            <li>Conventional current <i>I</i><sub>D</sub> therefore flows <b>into the drain</b> and out of the source (<b>D → S</b>). Source and body grounded; <i>V</i><sub>DS</sub> ≥ 0.</li>
+          </ul>
+          <h3>Why it is called "pinch-off"</h3>
+          <p>With the gradual-channel approximation the inversion charge at position <i>y</i> is
+            <span class="eq" style="display:block">|<i>Q</i><sub>i</sub>(<i>y</i>)| = <i>C</i><sub>ox</sub> [ <i>V</i><sub>GS</sub> − <i>V</i>(<i>y</i>) − <i>V</i><sub>T</sub> ]</span>
+          where <i>V</i>(<i>y</i>) rises from 0 at the source to <i>V</i><sub>DS</sub> at the drain. The gate-to-channel voltage is smallest at the drain, so the channel is thinnest there. When <i>V</i><sub>DS</sub> = <i>V</i><sub>GS</sub> − <i>V</i><sub>T</sub> the charge at the drain end reaches zero: the channel is <b>pinched off</b>.</p>
+          <h3>Why <i>I</i><sub>D</sub> stays ≈ constant past pinch-off</h3>
+          <p>For <i>V</i><sub>DS</sub> &gt; <i>V</i><sub>DS,sat</sub> the potential at the pinch-off point stays pinned at <i>V</i><sub>DS,sat</sub>. The excess voltage <i>V</i><sub>DS</sub> − <i>V</i><sub>DS,sat</sub> drops across the short, high-field <b>drain depletion region</b> (length Δ<i>L</i>). Electrons arriving at the pinch-off point are swept by that lateral field into the drain — the depletion region does not block them, it just does not add inversion charge. The inverted channel sees the same voltage as before, so the current is (ideally) unchanged.</p>
+          <p><b>Channel-length modulation:</b> the pinch-off point retracts toward the source, so <i>L</i><sub>eff</sub> = <i>L</i> − Δ<i>L</i> and <i>I</i><sub>D</sub> ∝ 1/<i>L</i><sub>eff</sub>. This is modeled by λ. In this demo, Δ<i>L</i>/<i>L</i> = λΔ<i>V</i>/(1+λΔ<i>V</i>) with Δ<i>V</i> = <i>V</i><sub>DS</sub> − <i>V</i><sub>DS,sat</sub>, which gives exactly <i>L</i>/<i>L</i><sub>eff</sub> = 1 + λΔ<i>V</i>. With λ = 0 (ideal), Δ<i>L</i> = 0 and the pinch-off point stays at the drain.</p>
+        </div>
+        <div>
+          <h3>Equations used (exactly as implemented)</h3>
+          <div class="eq"><span class="lbl">Process parameter</span><i>K</i><sub>n</sub> = (<i>W</i>/<i>L</i>) μ<sub>e</sub> <i>C</i><sub>ox</sub></div>
+          <div class="eq"><span class="lbl">Pinch-off criterion</span><i>V</i><sub>DS,sat</sub> = max(0, <i>V</i><sub>GS</sub> − <i>V</i><sub>T</sub>)</div>
+          <div class="eq"><span class="lbl">Cutoff (<i>V</i><sub>GS</sub> &lt; <i>V</i><sub>T</sub>)</span><i>I</i><sub>D</sub> = 0, &nbsp; <i>g</i><sub>m</sub> = 0</div>
+          <div class="eq"><span class="lbl">Linear (<i>V</i><sub>DS</sub> &lt; <i>V</i><sub>DS,sat</sub>)</span><i>I</i><sub>D</sub> = <i>K</i><sub>n</sub> (<i>V</i><sub>GS</sub> − <i>V</i><sub>T</sub> − <i>V</i><sub>DS</sub>/2) <i>V</i><sub>DS</sub>, &nbsp; <i>g</i><sub>m</sub> = <i>K</i><sub>n</sub><i>V</i><sub>DS</sub></div>
+          <div class="eq"><span class="lbl">Saturation (<i>V</i><sub>DS</sub> ≥ <i>V</i><sub>DS,sat</sub>)</span><i>I</i><sub>D</sub> = ½<i>K</i><sub>n</sub>(<i>V</i><sub>GS</sub> − <i>V</i><sub>T</sub>)²[1 + λ(<i>V</i><sub>DS</sub> − <i>V</i><sub>DS,sat</sub>)]</div>
+          <div class="eq"><span class="lbl"></span><i>g</i><sub>m</sub> = <i>K</i><sub>n</sub>(<i>V</i><sub>GS</sub> − <i>V</i><sub>T</sub>)[1 + λ(<i>V</i><sub>DS</sub> − <i>V</i><sub>DS,sat</sub>)]</div>
+          <div class="eq"><span class="lbl">Output conductance</span><i>g</i><sub>ds</sub> = <i>K</i><sub>n</sub>(<i>V</i><sub>GS</sub> − <i>V</i><sub>T</sub> − <i>V</i><sub>DS</sub>) (lin), &nbsp; ½<i>K</i><sub>n</sub>(<i>V</i><sub>GS</sub> − <i>V</i><sub>T</sub>)²λ (sat)</div>
+          <div class="eq"><span class="lbl">Body effect (optional)</span><i>V</i><sub>T</sub> = <i>V</i><sub>T0</sub> + γ[√(2φ<sub>F</sub> + <i>V</i><sub>SB</sub>) − √(2φ<sub>F</sub>)]</div>
+          <div class="eq"><span class="lbl">Channel profile (linear)</span>|<i>Q</i><sub>i</sub>(<i>y</i>)|/<i>C</i><sub>ox</sub> = √[(<i>V</i><sub>GS</sub>−<i>V</i><sub>T</sub>)² − (<i>y</i>/<i>L</i>)(2(<i>V</i><sub>GS</sub>−<i>V</i><sub>T</sub>)<i>V</i><sub>DS</sub> − <i>V</i><sub>DS</sub>²)]</div>
+          <div class="eq"><span class="lbl">Channel profile (sat)</span>|<i>Q</i><sub>i</sub>(<i>y</i>)|/<i>C</i><sub>ox</sub> = (<i>V</i><sub>GS</sub>−<i>V</i><sub>T</sub>)√(1 − <i>y</i>/<i>L</i><sub>eff</sub>), &nbsp; 0 ≤ <i>y</i> ≤ <i>L</i><sub>eff</sub></div>
+          <p class="sub">Units: μ<sub>e</sub> in cm²/(V·s), <i>C</i><sub>ox</sub> in F/cm² → <i>K</i><sub>n</sub> in A/V², shown in mA/V². Defaults: 10 × 500 × 2.0×10⁻⁷ = 1.000 mA/V².</p>
+          <h3>Expected readings at defaults (<i>V</i><sub>T</sub> = 1 V, <i>K</i><sub>n</sub> = 1 mA/V²)</h3>
+          <table>
+            <tr><th>Case</th><th>Regime</th><th><i>V</i><sub>DS,sat</sub></th><th><i>I</i><sub>D</sub> (λ=0)</th><th><i>g</i><sub>m</sub> (λ=0)</th><th><i>I</i><sub>D</sub> (λ=0.05)</th></tr>
+            <tr><td>1</td><td>Cutoff</td><td>0.000 V</td><td>0.000 mA</td><td>0.000 mS</td><td>0.000 mA</td></tr>
+            <tr><td>2</td><td>Linear</td><td>2.000 V</td><td>1.500 mA</td><td>1.000 mS</td><td>1.500 mA</td></tr>
+            <tr><td>3</td><td>Saturation</td><td>2.000 V</td><td>2.000 mA</td><td>2.000 mS</td><td>2.200 mA</td></tr>
+          </table>
+        </div>
+      </div>
+    </details>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------------- State & constants ---------------- */
+const DEFAULTS = {VGS:3.0, VDS:1.0, VT0:1.0, WL:10, mu:500, Cox:2.0, lam:0.00, VSB:0.0, body:false};
+const S = Object.assign({}, DEFAULTS);
+const GAMMA = 0.40, PHI2 = 0.70;
+const FAMILY = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0];
+const VDS_MAX = 5;
+
+const CONTROLS = [
+  {key:"VGS", label:"<i>V</i><sub>GS</sub>", min:0, max:5, step:0.1, dec:1, unit:"V (gate–source)"},
+  {key:"VDS", label:"<i>V</i><sub>DS</sub>", min:0, max:5, step:0.1, dec:1, unit:"V (drain–source)"},
+  {key:"VT0", label:"<i>V</i><sub>T</sub>", min:0.2, max:3, step:0.1, dec:1, unit:"V (threshold, V<sub>SB</sub>=0)"},
+  {key:"WL",  label:"<i>W</i>/<i>L</i>", min:1, max:50, step:1, dec:0, unit:"aspect ratio"},
+  {key:"mu",  label:"μ<sub>e</sub>", min:100, max:1500, step:10, dec:0, unit:"cm²/(V·s)"},
+  {key:"Cox", label:"<i>C</i><sub>ox</sub>", min:0.5, max:5, step:0.1, dec:1, unit:"× 10⁻⁷ F/cm²"},
+  {key:"lam", label:"λ", min:0, max:0.10, step:0.005, dec:3, unit:"V⁻¹ (channel-length modulation)"}
+];
+const BODY_CONTROLS = [
+  {key:"VSB", label:"<i>V</i><sub>SB</sub>", min:0, max:3, step:0.1, dec:1, unit:"V (source–body reverse bias)"}
+];
+
+/* ---------------- Physics model ---------------- */
+const VTeff = () => S.body ? S.VT0 + GAMMA*(Math.sqrt(PHI2+S.VSB) - Math.sqrt(PHI2)) : S.VT0;
+const KnmA = () => S.WL * S.mu * (S.Cox*1e-7) * 1e3;   // A/V^2 -> mA/V^2
+
+function model(VGS, VDS, VT, K, lam){
+  const vov = VGS - VT;
+  if (vov < 0) return {reg:"cutoff", id:0, gm:0, gds:0, vdsat:0, vov};
+  const vdsat = vov;
+  if (VDS < vdsat - 1e-9){
+    return {reg:"linear", id:K*(vov - VDS/2)*VDS, gm:K*VDS, gds:K*(vov-VDS), vdsat, vov};
+  }
+  const f = 1 + lam*(VDS - vdsat);
+  return {reg:"saturation", id:0.5*K*vov*vov*f, gm:K*vov*f, gds:0.5*K*vov*vov*lam, vdsat, vov};
+}
+
+/* ---------------- Controls ---------------- */
+const inputs = {};
+function buildControl(c, host){
+  const row = document.createElement("div");
+  row.className = "ctrl";
+  row.innerHTML = `<label for="r_${c.key}">${c.label}</label>
+    <input type="range" id="r_${c.key}" min="${c.min}" max="${c.max}" step="${c.step}">
+    <div class="num"><input type="number" id="n_${c.key}" min="${c.min}" max="${c.max}" step="${c.step}"></div>
+    <div class="unit">${c.unit}</div>`;
+  host.appendChild(row);
+  const r = row.querySelector("input[type=range]"), n = row.querySelector("input[type=number]");
+  inputs[c.key] = {r, n, c};
+  r.addEventListener("input", () => { S[c.key] = parseFloat(r.value); n.value = S[c.key].toFixed(c.dec); update(); });
+  const fromNum = () => {
+    let v = parseFloat(n.value); if (!isFinite(v)) return;
+    v = Math.min(c.max, Math.max(c.min, v));
+    S[c.key] = v; r.value = v; update();
+  };
+  n.addEventListener("input", fromNum);
+  n.addEventListener("change", () => { fromNum(); n.value = S[c.key].toFixed(c.dec); });
+}
+CONTROLS.forEach(c => buildControl(c, document.getElementById("controls")));
+BODY_CONTROLS.forEach(c => buildControl(c, document.getElementById("bodyControls")));
+
+function syncInputs(){
+  for (const k in inputs){ const {r,n,c} = inputs[k]; r.value = S[k]; n.value = (+S[k]).toFixed(c.dec); }
+  document.getElementById("bodyToggle").checked = S.body;
+  document.getElementById("bodyControls").style.display = S.body ? "" : "none";
+  document.getElementById("bodyNote").style.display = S.body ? "" : "none";
+}
+function setVar(k, v){ S[k] = v; syncInputs(); update(); }
+
+document.getElementById("bodyToggle").addEventListener("change", e => { S.body = e.target.checked; syncInputs(); update(); });
+document.getElementById("resetBtn").addEventListener("click", () => { Object.assign(S, DEFAULTS); syncInputs(); update(); });
+const presetBtns = [...document.querySelectorAll(".presets button")];
+presetBtns.forEach(b => b.addEventListener("click", () => {
+  S.VGS = parseFloat(b.dataset.vgs); S.VDS = parseFloat(b.dataset.vds); syncInputs(); update();
+}));
+
+/* ---------------- Readout ---------------- */
+const f3 = x => (Math.abs(x) < 5e-7 ? 0 : x).toFixed(3);
+const REG = {
+  cutoff:{name:"CUTOFF", color:"var(--cut)"},
+  linear:{name:"LINEAR (TRIODE)", color:"var(--lin)"},
+  saturation:{name:"SATURATION", color:"var(--sat)"}
+};
+function updateReadout(op, VT, K, Leff){
+  const b = document.getElementById("badge");
+  b.textContent = REG[op.reg].name; b.style.background = REG[op.reg].color;
+  const rows = [
+    ["K<sub>n</sub>", f3(K)+" mA/V²"],
+    ["V<sub>T</sub>" + (S.body ? " (with body effect)" : ""), f3(VT)+" V"],
+    ["V<sub>ov</sub> = V<sub>GS</sub> − V<sub>T</sub>", f3(op.vov)+" V"],
+    ["V<sub>DSsat</sub>", f3(op.vdsat)+" V", true],
+    ["I<sub>D</sub>", f3(op.id)+" mA", true],
+    ["g<sub>m</sub>", f3(op.gm)+" mS", true],
+    ["g<sub>ds</sub>", f3(op.gds)+" mS"],
+    ["L<sub>eff</sub> / L", op.reg==="cutoff" ? "— (no channel)" : Leff.toFixed(4)]
+  ];
+  document.getElementById("readout").innerHTML = rows.map(([k,v,big]) =>
+    `<div class="row${big?" big":""}"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
+  presetBtns.forEach(btn => btn.classList.toggle("active",
+    Math.abs(S.VGS - btn.dataset.vgs) < 1e-6 && Math.abs(S.VDS - btn.dataset.vds) < 1e-6));
+}
+
+/* ---------------- Cross-section ---------------- */
+const X0 = 230, X1 = 590, LPX = X1 - X0;          // channel from source edge to drain edge
+const YS = 142;                                     // Si surface
+const JD = 205;                                     // junction depth of N+ regions
+let prof = null;                                    // current channel profile
+
+function makeProfile(op){
+  const VDS = S.VDS, vov = op.vov;
+  const inverted = op.reg !== "cutoff" && vov > 0;
+  let Lu = 1;                                       // L_eff / L
+  if (op.reg === "saturation" && inverted){
+    const dV = VDS - op.vdsat; Lu = 1/(1 + S.lam*dV);
+  }
+  let k = 10*(S.Cox/2);                              // px per volt of |Qi|/Cox (∝ Cox)
+  if (inverted && k*vov > 36) k = 36/vov;
+  const Q = u => {                                  // |Qi(u)|/Cox in volts, u = y/L
+    if (!inverted) return 0;
+    if (op.reg === "linear") return Math.sqrt(Math.max(0, vov*vov - u*(2*vov*VDS - VDS*VDS)));
+    return u < Lu ? vov*Math.sqrt(Math.max(0, 1 - u/Lu)) : 0;
+  };
+  const V = u => {                                  // channel potential V(y)
+    if (!inverted) return 0;
+    if (op.reg === "linear" || u < Lu) return vov - Q(u);
+    return vov + (VDS - vov)*(u - Lu)/Math.max(1e-6, 1 - Lu);
+  };
+  const t = u => k*Q(u);
+  return {inverted, Lu, Q, V, t, sat: op.reg==="saturation" && inverted, xp: X0 + LPX*Lu, op};
+}
+
+function f1(x){ return x.toFixed(1); }
+
+function drawXsec(op){
+  const p = prof, VSB = S.body ? S.VSB : 0, VT = VTeff();
+  const wS = 16*Math.sqrt(0.8 + VSB);
+  const wD = 16*Math.sqrt(0.8 + S.VDS + VSB);
+  let g = "";
+
+  // substrate
+  g += `<rect x="20" y="${YS}" width="780" height="198" fill="#ede9fe" stroke="#a78bfa" stroke-width="1"/>`;
+  g += `<text x="34" y="330" font-size="13" fill="#6d28d9">p-type Si substrate</text>`;
+
+  // channel depletion (gate-induced) under the channel
+  let dep = "";
+  const N = 80;
+  const depthAt = u => {
+    if (p.inverted) return p.t(u) + 12*Math.sqrt(PHI2 + VSB + p.V(u));
+    const frac = VT > 0 ? Math.min(1, Math.max(0, S.VGS/VT)) : 1;
+    return 12*Math.sqrt(VSB + PHI2*frac);
+  };
+  dep += `M${X0-2},${YS} `;
+  for (let i=0;i<=N;i++){ const u=i/N; dep += `L${f1(X0+u*LPX)},${f1(YS+depthAt(u))} `; }
+  dep += `L${X1+2},${YS} Z`;
+  g += `<g clip-path="url(#subClip)">`;
+  g += `<path d="${dep}" fill="#ffffff" fill-opacity="0.85" stroke="#64748b" stroke-dasharray="4 3" stroke-width="1"/>`;
+
+  // source junction depletion
+  g += `<path d="M20,${YS} L${f1(X0+wS)},${YS} L${f1(X0+wS)},${JD} A${f1(wS)} ${f1(wS)} 0 0 1 ${X0},${f1(JD+wS)} L20,${f1(JD+wS)} Z"
+        fill="#ffffff" fill-opacity="0.85" stroke="#64748b" stroke-dasharray="4 3" stroke-width="1"/>`;
+  // drain junction depletion (extends to pinch-off point at the surface in saturation)
+  const xs = p.sat ? Math.min(p.xp, X1 - wD) : X1 - wD;
+  g += `<path d="M800,${YS} L${f1(xs)},${YS} C${f1(X1-wD)},${YS} ${f1(X1-wD)},${YS+6} ${f1(X1-wD)},${YS+22} L${f1(X1-wD)},${JD} A${f1(wD)} ${f1(wD)} 0 0 0 ${X1},${f1(JD+wD)} L800,${f1(JD+wD)} Z"
+        fill="#ffffff" fill-opacity="0.9" stroke="#475569" stroke-dasharray="4 3" stroke-width="1.2"/>`;
+  g += `</g>`;
+
+  // N+ source / drain
+  g += `<path d="M20,${YS} L${X0},${YS} L${X0},${JD-14} Q${X0},${JD} ${X0-14},${JD} L20,${JD} Z" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>`;
+  g += `<path d="M800,${YS} L${X1},${YS} L${X1},${JD-14} Q${X1},${JD} ${X1+14},${JD} L800,${JD} Z" fill="#93c5fd" stroke="#2563eb" stroke-width="1.2"/>`;
+  g += `<text x="${(20+X0)/2}" y="${JD-14}" text-anchor="middle" font-size="14" font-weight="600" fill="#1e3a8a">N⁺ Source</text>`;
+  g += `<text x="${(X1+800)/2}" y="${JD-14}" text-anchor="middle" font-size="14" font-weight="600" fill="#1e3a8a">N⁺ Drain</text>`;
+
+  // inversion layer
+  if (p.inverted){
+    let top = `M${X0-3},${YS} L${X0},${YS} `, bot = "";
+    const end = p.sat ? p.Lu : 1;
+    const M = 120;
+    const pts = [];
+    for (let i=0;i<=M;i++){ const u = end*(i/M); pts.push([X0+u*LPX, YS+p.t(u)]); }
+    // ensure exact zero at pinch-off point
+    let d = `M${X0-4},${YS} L${f1(X0+end*LPX + (p.sat?0:4))},${YS} `;
+    if (!p.sat) d += `L${X1+4},${f1(YS+p.t(1))} `;
+    for (let i=pts.length-1;i>=0;i--) d += `L${f1(pts[i][0])},${f1(pts[i][1])} `;
+    d += `L${X0-4},${f1(YS+p.t(0))} Z`;
+    g += `<path d="${d}" fill="url(#invGrad)" stroke="#b45309" stroke-width="1"/>`;
+  }
+
+  // gate oxide & metal gate
+  g += `<rect x="${X0-6}" y="128" width="${LPX+12}" height="${YS-128}" fill="url(#oxHatch)" stroke="#94a3b8"/>`;
+  g += `<rect x="${X0-6}" y="96" width="${LPX+12}" height="32" rx="2" fill="#64748b" stroke="#334155"/>`;
+  g += `<text x="${(X0+X1)/2}" y="117" text-anchor="middle" font-size="13" fill="#f8fafc" font-weight="600">Metal Gate</text>`;
+  g += `<line x1="${X1+8}" y1="122" x2="${X1+1}" y2="134" stroke="#64748b"/><text x="${X1+10}" y="120" font-size="11" fill="#475569">SiO₂</text>`;
+
+  // contacts & wires
+  g += `<rect x="75" y="128" width="100" height="14" fill="#94a3b8" stroke="#475569"/>`;
+  g += `<rect x="645" y="128" width="100" height="14" fill="#94a3b8" stroke="#475569"/>`;
+  g += `<line x1="125" y1="128" x2="125" y2="46" stroke="#334155" stroke-width="2"/>`;
+  g += `<line x1="695" y1="128" x2="695" y2="46" stroke="#334155" stroke-width="2"/>`;
+  g += `<line x1="${(X0+X1)/2}" y1="96" x2="${(X0+X1)/2}" y2="46" stroke="#334155" stroke-width="2"/>`;
+  const term = (x, name, val) => `<g><circle cx="${x}" cy="40" r="5" fill="#fff" stroke="#334155" stroke-width="2"/>
+     <text x="${x}" y="24" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">${name}</text>
+     <text x="${x+10}" y="44" font-size="12.5" fill="#334155">${val}</text></g>`;
+  g += term(125, "S", "0 V");
+  g += term((X0+X1)/2, "G", `V<tspan font-size="9" dy="3">GS</tspan><tspan dy="-3"> = ${S.VGS.toFixed(2)} V</tspan>`);
+  g += term(695, "D", `V<tspan font-size="9" dy="3">DS</tspan><tspan dy="-3"> = ${S.VDS.toFixed(2)} V</tspan>`);
+  g += `<text x="790" y="330" text-anchor="end" font-size="12" fill="#6d28d9">B (body) = ${S.body && VSB>0 ? "−"+VSB.toFixed(1)+" V" : "0 V"}</text>`;
+
+  // labels
+  g += `<text x="${X0+8}" y="${YS+ (p.inverted? Math.max(p.t(0),8)+52 : 40)}" font-size="11.5" fill="#475569">depletion region</text>`;
+  if (p.inverted){
+    g += `<text x="${(X0+X1)/2-8}" y="88" text-anchor="end" font-size="12" fill="#b45309" font-weight="600">inversion layer (n-channel) ↓</text>`;
+  } else {
+    g += `<text x="${(X0+X1)/2-8}" y="88" text-anchor="end" font-size="12" fill="#64748b" font-weight="600">V<tspan font-size="9" dy="3">GS</tspan><tspan dy="-3"> &lt; V</tspan><tspan font-size="9" dy="3">T</tspan><tspan dy="-3"> : no inversion layer</tspan></text>`;
+  }
+
+  document.getElementById("xsDynamic").innerHTML = g;
+
+  /* overlay: pinch-off marker, L_eff bracket, current arrows */
+  let o = "";
+  if (p.sat){
+    o += `<circle cx="${f1(p.xp)}" cy="${YS+1}" r="4.5" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>`;
+    o += `<line x1="${f1(p.xp)}" y1="${YS+5}" x2="${f1(p.xp-30)}" y2="232" stroke="#dc2626" stroke-width="1.2"/>`;
+    o += `<text x="${f1(p.xp-34)}" y="240" text-anchor="end" font-size="12.5" font-weight="700" fill="#dc2626">Pinch-off point</text>`;
+    o += `<text x="${f1(p.xp-34)}" y="254" text-anchor="end" font-size="11" fill="#991b1b">V(y) = V<tspan font-size="8" dy="2">DSsat</tspan><tspan dy="-2"> = ${f3(op.vdsat)} V</tspan></text>`;
+  }
+  if (p.inverted){
+    const yb = 272;
+    o += `<line x1="${X0}" y1="${yb}" x2="${f1(p.xp)}" y2="${yb}" stroke="#475569" stroke-width="1.2" marker-start="url(#arGray)" marker-end="url(#arGray)"/>`;
+    o += `<text x="${f1((X0+p.xp)/2)}" y="${yb-5}" text-anchor="middle" font-size="12" fill="#334155">L<tspan font-size="9" dy="3">eff</tspan><tspan dy="-3"> = ${p.Lu.toFixed(3)} L</tspan></text>`;
+    const dLpx = X1 - p.xp;
+    if (dLpx > 2){
+      o += `<line x1="${f1(p.xp)}" y1="${yb+12}" x2="${X1}" y2="${yb+12}" stroke="#dc2626" stroke-width="1.4" ${dLpx>14?'marker-start="url(#arRed)" marker-end="url(#arRed)"':''}/>`;
+      o += `<text x="${f1(p.xp+dLpx/2)}" y="${yb+26}" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">ΔL</text>`;
+    }
+    o += `<line x1="${X0}" y1="${yb-12}" x2="${X0}" y2="${yb+4}" stroke="#94a3b8"/><line x1="${X1}" y1="${yb-12}" x2="${X1}" y2="${yb+16}" stroke="#94a3b8"/>`;
+  }
+  if (op.id > 1e-9){
+    // electron flow S->D, conventional current D->S
+    o += `<line x1="270" y1="304" x2="540" y2="304" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#arBlue)"/>`;
+    o += `<text x="405" y="298" text-anchor="middle" font-size="12" fill="#1d4ed8" font-weight="600">electron flow e⁻ : S → D</text>`;
+    o += `<line x1="540" y1="322" x2="270" y2="322" stroke="#dc2626" stroke-width="2.4" marker-end="url(#arRed)"/>`;
+    o += `<text x="405" y="338" text-anchor="middle" font-size="12" fill="#dc2626" font-weight="600">conventional current I<tspan font-size="9" dy="3">D</tspan><tspan dy="-3"> = ${f3(op.id)} mA : D → S</tspan></text>`;
+    // I_D into drain terminal, out of source terminal
+    o += `<line x1="712" y1="58" x2="712" y2="112" stroke="#dc2626" stroke-width="2.4" marker-end="url(#arRed)"/>`;
+    o += `<text x="718" y="90" font-size="12" font-weight="700" fill="#dc2626">I<tspan font-size="9" dy="3">D</tspan></text>`;
+    o += `<line x1="108" y1="112" x2="108" y2="58" stroke="#dc2626" stroke-width="2.4" marker-end="url(#arRed)"/>`;
+    o += `<text x="88" y="90" font-size="12" font-weight="700" fill="#dc2626">I<tspan font-size="9" dy="3">D</tspan></text>`;
+  }
+  document.getElementById("xsOverlay").innerHTML = o;
+
+  // caption
+  let cap;
+  if (!p.inverted) cap = "Cutoff: V_GS < V_T, no inversion layer — only the source/drain junction depletion regions. I_D = 0.";
+  else if (S.VDS < 1e-9) cap = "V_DS = 0: uniform inversion layer, |Q_i| = C_ox(V_GS − V_T) everywhere; no lateral field, no current.";
+  else if (op.reg === "linear") cap = `Linear: channel tapers toward the drain (|Q_i(L)|/|Q_i(0)| = ${(p.Q(1)/p.Q(0)).toFixed(3)}). Pinch-off will occur at V_DS = ${f3(op.vdsat)} V.`;
+  else if (p.Lu > 0.9999) cap = `Saturation: channel pinched off right at the drain (V_DS ${S.VDS - op.vdsat < 1e-9 ? "=" : "≥"} V_DSsat). With λ = 0 the pinch-off point stays at y = L; extra V_DS drops across the drain depletion region.`;
+  else cap = `Saturation with channel-length modulation: pinch-off point retracted by ΔL = ${(1-p.Lu).toFixed(3)} L toward the source; I_D ∝ 1/L_eff rises by ${( (1/p.Lu-1)*100).toFixed(1)} %.`;
+  document.getElementById("xsCaption").innerHTML = cap.replace(/_([A-Za-z]+)/g, "<sub>$1</sub>");
+}
+
+/* ---------------- Electron animation ---------------- */
+const NS = "http://www.w3.org/2000/svg";
+const eg = document.getElementById("electrons");
+const POOL = 160;
+const dots = [];
+for (let i=0;i<POOL;i++){
+  const c = document.createElementNS(NS, "circle");
+  c.setAttribute("r", "2.3"); c.setAttribute("fill", "#1e3a8a"); c.style.display = "none";
+  eg.appendChild(c); dots.push({el:c, alive:false, x:0, f:0});
+}
+let spawnAcc = 0, lastT = performance.now();
+const XA = 205, XB = 615;
+function electronStep(now){
+  const dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
+  const op = prof && prof.op;
+  const I = op ? op.id : 0;
+  const active = prof && prof.inverted && I > 1e-6;
+  const C_SPEED = 560, C_RATE = 4.8;
+  const tAtX = x => {
+    if (x <= X0) return prof.t(0);
+    if (x >= X1) return Math.max(prof.t(1), 0);
+    return prof.t((x - X0)/LPX);
+  };
+  if (active){
+    spawnAcc += Math.min(45, C_RATE*I) * dt;
+    while (spawnAcc >= 1){
+      spawnAcc -= 1;
+      const d = dots.find(d => !d.alive);
+      if (!d) break;
+      d.alive = true; d.x = XA; d.f = 0.15 + 0.7*Math.random();
+    }
+  }
+  for (const d of dots){
+    if (!d.alive){ d.el.style.display = "none"; continue; }
+    if (!active){ d.alive = false; d.el.style.display = "none"; continue; }
+    const t = tAtX(d.x);
+    const inPinch = prof.sat && d.x > prof.xp && d.x < X1;
+    let v = inPinch ? 420 : C_SPEED*I/Math.max(t, 2.5);
+    if (d.x < X0 || d.x > X1) v = Math.min(v, C_SPEED*I/Math.max(prof.t(0),2.5) * 1.2);
+    v = Math.min(v, 480);
+    d.x += v*dt;
+    if (d.x > XB){ d.alive = false; d.el.style.display = "none"; continue; }
+    let y;
+    if (inPinch) y = YS + 1.5 + d.f*3;
+    else if (d.x > X1) y = YS + 1.5 + d.f*Math.max(4, t);
+    else y = YS + 1 + d.f*Math.max(t - 2, 1);
+    const alpha = d.x < X0 ? (d.x - XA)/(X0 - XA) : d.x > X1 ? 1 - (d.x - X1)/(XB - X1) : 1;
+    d.el.setAttribute("cx", d.x.toFixed(1)); d.el.setAttribute("cy", y.toFixed(1));
+    d.el.setAttribute("opacity", Math.max(0, Math.min(1, alpha)).toFixed(2));
+    d.el.style.display = "";
+  }
+  requestAnimationFrame(electronStep);
+}
+
+/* ---------------- I-V plot ---------------- */
+const cv = document.getElementById("plot");
+const ctx = cv.getContext("2d");
+const PM = {l:62, r:66, t:18, b:46};
+let plotGeom = null, hoverV = null, dragging = false;
+
+function niceMax(v){
+  if (v <= 0) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1,1.2,1.5,2,2.5,3,4,5,6,8,10]) if (m*e >= v) return m*e;
+  return 10*e;
+}
+function niceStep(range, n){
+  const raw = range/n, e = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1,2,2.5,5,10]) if (m*e >= raw) return m*e;
+  return 10*e;
+}
+
+// draws text where "_XYZ" renders XYZ as a subscript (letters only)
+function subText(str, x, y, align){
+  const parts = str.split(/_([A-Za-z]+)/);
+  const font = ctx.font, m = font.match(/(\d+(?:\.\d+)?)px/), px = m ? parseFloat(m[1]) : 12;
+  const subFont = font.replace(/(\d+(?:\.\d+)?)px/, (px*0.72).toFixed(1)+"px");
+  let w = 0;
+  parts.forEach((t,i) => { ctx.font = i%2 ? subFont : font; w += ctx.measureText(t).width; });
+  const prevAlign = ctx.textAlign;
+  let cx = align === "center" ? x - w/2 : align === "right" ? x - w : x;
+  ctx.textAlign = "left";
+  parts.forEach((t,i) => { ctx.font = i%2 ? subFont : font; ctx.fillText(t, cx, i%2 ? y + px*0.28 : y); cx += ctx.measureText(t).width; });
+  ctx.font = font; ctx.textAlign = prevAlign;
+  return w;
+}
+function subWidth(str){
+  const parts = str.split(/_([A-Za-z]+)/), font = ctx.font, m = font.match(/(\d+(?:\.\d+)?)px/), px = m ? parseFloat(m[1]) : 12;
+  const subFont = font.replace(/(\d+(?:\.\d+)?)px/, (px*0.72).toFixed(1)+"px");
+  let w = 0; parts.forEach((t,i) => { ctx.font = i%2 ? subFont : font; w += ctx.measureText(t).width; }); ctx.font = font; return w;
+}
+function drawPlot(){
+  const box = document.getElementById("plotBox");
+  const W = box.clientWidth, H = Math.max(300, Math.min(420, W*0.55));
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){
+    cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.height = H + "px";
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  const VT = VTeff(), K = KnmA(), lam = S.lam;
+  const op = model(S.VGS, S.VDS, VT, K, lam);
+  const vgsList = FAMILY.slice();
+  const selInFamily = FAMILY.some(v => Math.abs(v - S.VGS) < 1e-6);
+  let maxI = 0;
+  for (const v of vgsList.concat([S.VGS])) maxI = Math.max(maxI, model(v, VDS_MAX, VT, K, lam).id);
+  maxI = Math.max(maxI, op.id);
+  if (maxI < 1e-6) maxI = Math.max(0.5*K*Math.pow(Math.max(4-VT,0.5),2), 0.1);
+  const yMax = niceMax(maxI*1.08);
+  const x0 = PM.l, x1 = W - PM.r, y0 = H - PM.b, y1 = PM.t;
+  const X = v => x0 + (v/VDS_MAX)*(x1-x0);
+  const Y = i => y0 - (i/yMax)*(y0-y1);
+  plotGeom = {x0,x1,y0,y1,X,Y,W,H,yMax};
+
+  // linear region shading (left of parabola)
+  const vb = Math.min(VDS_MAX, Math.sqrt(2*yMax/K));
+  ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+  for (let i=0;i<=100;i++){ const v = vb*i/100; ctx.lineTo(X(v), Y(0.5*K*v*v)); }
+  ctx.lineTo(X(vb), Y(yMax)); ctx.lineTo(X(0), Y(yMax)); ctx.closePath();
+  ctx.fillStyle = "rgba(5,150,105,0.06)"; ctx.fill();
+  ctx.fillStyle = "rgba(234,88,12,0.045)";
+  ctx.beginPath(); ctx.moveTo(X(0),Y(0));
+  for (let i=0;i<=100;i++){ const v = vb*i/100; ctx.lineTo(X(v), Y(0.5*K*v*v)); }
+  ctx.lineTo(X(VDS_MAX), Y(yMax)); ctx.lineTo(X(VDS_MAX), Y(0)); ctx.closePath(); ctx.fill();
+
+  // grid & axes
+  ctx.font = "12px -apple-system,Segoe UI,Roboto,Arial,sans-serif";
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1; ctx.fillStyle = "#475569";
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let v=0; v<=VDS_MAX+1e-9; v+=0.5){
+    ctx.beginPath(); ctx.moveTo(X(v), y0); ctx.lineTo(X(v), y1); ctx.stroke();
+    if (Math.abs(v - Math.round(v)) < 1e-9) ctx.fillText(v.toFixed(0), X(v), y0+6);
+  }
+  const ys = niceStep(yMax, 6);
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let i=0; i<=yMax+1e-9; i+=ys){
+    ctx.beginPath(); ctx.moveTo(x0, Y(i)); ctx.lineTo(x1, Y(i)); ctx.stroke();
+    ctx.fillText(+i.toFixed(3) + "", x0-6, Y(i));
+  }
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(x0,y1); ctx.lineTo(x0,y0); ctx.lineTo(x1,y0); ctx.stroke();
+  ctx.fillStyle = "#1e293b"; ctx.font = "italic 13px 'Times New Roman',serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  subText("V_DS (V)", (x0+x1)/2, H-10, "center");
+  ctx.save(); ctx.translate(16, (y0+y1)/2); ctx.rotate(-Math.PI/2); subText("I_D (mA)", 0, 0, "center"); ctx.restore();
+
+  // region labels
+  ctx.font = "600 12px -apple-system,Segoe UI,Roboto,Arial,sans-serif";
+  ctx.fillStyle = "rgba(5,150,105,0.9)"; ctx.textAlign = "left";
+  ctx.fillText("Linear (triode)", x0+8, y1+16);
+  ctx.fillStyle = "rgba(234,88,12,0.95)"; ctx.textAlign = "right";
+  ctx.fillText("Saturation", x1-8, y1+16);
+
+  // family curves
+  const curve = (vgs) => {
+    ctx.beginPath();
+    for (let i=0;i<=250;i++){ const v = VDS_MAX*i/250; const id = model(vgs, v, VT, K, lam).id; i ? ctx.lineTo(X(v), Y(id)) : ctx.moveTo(X(v), Y(id)); }
+    ctx.stroke();
+  };
+  ctx.lineWidth = 1.5; ctx.strokeStyle = "#94a3b8";
+  const labels = [];
+  for (const v of vgsList){
+    if (selInFamily && Math.abs(v - S.VGS) < 1e-6) continue;
+    curve(v); labels.push({v, id: model(v, VDS_MAX, VT, K, lam).id, sel:false});
+  }
+  // boundary parabola
+  ctx.save(); ctx.setLineDash([7,5]); ctx.strokeStyle = "#7c3aed"; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i=0;i<=120;i++){ const v = vb*i/120; i ? ctx.lineTo(X(v), Y(0.5*K*v*v)) : ctx.moveTo(X(v), Y(0)); }
+  ctx.stroke(); ctx.restore();
+  ctx.fillStyle = "#7c3aed"; ctx.font = "11.5px -apple-system,Segoe UI,Roboto,Arial,sans-serif"; ctx.textAlign = "left";
+  const vbl = vb*0.82;
+  subText("V_DS = V_DSsat", X(vbl)+8, Y(0.5*K*vbl*vbl)+4, "left");
+
+  // selected curve
+  ctx.lineWidth = 3.2; ctx.strokeStyle = "#2563eb"; curve(S.VGS);
+  labels.push({v:S.VGS, id: model(S.VGS, VDS_MAX, VT, K, lam).id, sel:true});
+
+  // curve labels at right edge (avoid overlap; selected wins)
+  labels.sort((a,b) => (b.sel - a.sel));
+  const placed = [];
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  for (const L of labels){
+    const yy = Y(L.id);
+    if (placed.some(p => Math.abs(p - yy) < 12)) continue;
+    placed.push(yy);
+    ctx.font = L.sel ? "700 12px -apple-system,Segoe UI,Roboto,Arial,sans-serif" : "11.5px -apple-system,Segoe UI,Roboto,Arial,sans-serif";
+    ctx.fillStyle = L.sel ? "#2563eb" : "#64748b";
+    ctx.fillText(L.v.toFixed(1) + " V", x1+6, yy);
+  }
+
+  // pinch-off point on selected curve
+  if (op.reg !== "cutoff" && op.vdsat <= VDS_MAX){
+    const ip = 0.5*K*op.vdsat*op.vdsat;
+    ctx.beginPath(); ctx.arc(X(op.vdsat), Y(ip), 4.5, 0, 2*Math.PI);
+    ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#7c3aed"; ctx.stroke();
+    ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle = "rgba(124,58,237,.55)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X(op.vdsat), Y(ip)); ctx.lineTo(X(op.vdsat), y0); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = "#7c3aed"; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.font = "11px -apple-system,Segoe UI,Arial,sans-serif";
+    subText("V_DSsat", X(op.vdsat), y0-8, "center");
+  }
+
+  // hover crosshair
+  if (hoverV !== null && !dragging){
+    const hi = model(S.VGS, hoverV, VT, K, lam);
+    ctx.save(); ctx.strokeStyle = "rgba(37,99,235,.35)"; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(X(hoverV), y0); ctx.lineTo(X(hoverV), y1); ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.arc(X(hoverV), Y(hi.id), 3.5, 0, 2*Math.PI); ctx.fillStyle = "#2563eb"; ctx.fill();
+    const txt = `V_DS=${hoverV.toFixed(2)} V, I_D=${f3(hi.id)} mA (${hi.reg})  · click to set`;
+    ctx.font = "11.5px -apple-system,Segoe UI,Arial,sans-serif";
+    const tw = subWidth(txt) + 12;
+    let tx = Math.min(X(hoverV)+8, x1 - tw); const ty = y0 - 40;
+    ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "#93c5fd"; ctx.lineWidth = 1;
+    ctx.fillRect(tx, ty, tw, 20); ctx.strokeRect(tx, ty, tw, 20);
+    ctx.fillStyle = "#1e3a8a"; ctx.textBaseline = "middle"; subText(txt, tx+6, ty+9, "left");
+  }
+
+  // operating point (glowing red dot + label)
+  const qx = X(S.VDS), qy = Y(op.id);
+  ctx.save();
+  ctx.shadowColor = "rgba(220,38,38,0.9)"; ctx.shadowBlur = 18;
+  ctx.beginPath(); ctx.arc(qx, qy, 7, 0, 2*Math.PI); ctx.fillStyle = "#dc2626"; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.arc(qx, qy, 11, 0, 2*Math.PI); ctx.strokeStyle = "rgba(220,38,38,.35)"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+  const lbl1 = `Q: ${REG[op.reg].name.split(" ")[0]}`;
+  const lbl2 = `(${S.VDS.toFixed(2)} V, ${f3(op.id)} mA)`;
+  ctx.font = "600 12px -apple-system,Segoe UI,Arial,sans-serif";
+  const w1 = ctx.measureText(lbl1).width; ctx.font = "12px ui-monospace,Menlo,Consolas,monospace"; const w2 = ctx.measureText(lbl2).width; ctx.font = "600 12px -apple-system,Segoe UI,Arial,sans-serif";
+  const bw = Math.max(w1, w2) + 16;
+  let bx = qx + 14, by = qy - 46;
+  if (bx + bw > x1) bx = qx - 14 - bw;
+  if (by < y1) by = qy + 14;
+  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, bw, 36, 6) : ctx.rect(bx, by, bw, 36); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = op.reg==="linear" ? "#059669" : op.reg==="saturation" ? "#ea580c" : "#64748b";
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText(lbl1, bx+7, by+11);
+  ctx.fillStyle = "#991b1b"; ctx.font = "12px ui-monospace,Menlo,Consolas,monospace";
+  ctx.fillText(lbl2, bx+7, by+26);
+}
+
+function vdsFromEvent(e){
+  if (!plotGeom) return null;
+  const r = cv.getBoundingClientRect();
+  const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+  const v = (x - plotGeom.x0)/(plotGeom.x1 - plotGeom.x0)*VDS_MAX;
+  return Math.round(Math.min(VDS_MAX, Math.max(0, v))*10)/10;
+}
+cv.addEventListener("mousemove", e => {
+  const v = vdsFromEvent(e);
+  if (dragging){ if (v !== S.VDS) setVar("VDS", v); }
+  else { hoverV = v; drawPlot(); }
+});
+cv.addEventListener("mouseleave", () => { hoverV = null; dragging = false; drawPlot(); });
+cv.addEventListener("mousedown", e => { dragging = true; setVar("VDS", vdsFromEvent(e)); });
+window.addEventListener("mouseup", () => { if (dragging){ dragging = false; drawPlot(); } });
+cv.addEventListener("touchstart", e => { e.preventDefault(); setVar("VDS", vdsFromEvent(e)); }, {passive:false});
+cv.addEventListener("touchmove", e => { e.preventDefault(); const v = vdsFromEvent(e); if (v !== S.VDS) setVar("VDS", v); }, {passive:false});
+window.addEventListener("resize", drawPlot);
+
+/* ---------------- Master update ---------------- */
+function update(){
+  const VT = VTeff(), K = KnmA();
+  const op = model(S.VGS, S.VDS, VT, K, S.lam);
+  prof = makeProfile(op);
+  updateReadout(op, VT, K, prof.Lu);
+  drawXsec(op);
+  drawPlot();
+}
+
+syncInputs();
+update();
+requestAnimationFrame(electronStep);
+// expose for testing / console exploration
+window.mosfetDemo = {state:S, model, update, setVar};
+})();
+</script>
+</body>
+</html>

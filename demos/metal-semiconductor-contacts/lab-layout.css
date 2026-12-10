@@ -1,0 +1,59 @@
+:root {
+  --paper: #f4f6f7;
+  --blue: #235b63;
+  --blue2: #34727a;
+  --shadow: none;
+}
+
+.topbar {
+  height: 48px;
+  padding-inline: max(20px, calc((100vw - 1080px) / 2));
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.hero, .lab, .compare { max-width: 1120px; }
+.hero { padding: 24px 20px 18px; }
+.hero h1 { font-size: clamp(1.65rem, 4vw, 2.15rem); line-height: 1.2; letter-spacing: -.02em; }
+.lede { margin: 7px 0 0; font-size: 1rem; }
+.lab { grid-template-columns: 290px minmax(0, 1fr); padding-inline: 20px; gap: 14px; margin-bottom: 24px; }
+.controls, .stage { border-radius: 8px; padding: 18px; }
+.controls { background: #edf1f2; }
+.panel-head h2, .stage-head h2 { font-size: 1.125rem; }
+.panel-head .kicker, .stage-head .kicker, .plot-head .kicker { display: none; }
+.field { padding-block: 14px; }
+.panel-head { margin-bottom: 14px; }
+.presets { padding-top: 14px; }
+.preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.preset-grid button { font-size: .875rem; }
+.badge { border-radius: 4px; letter-spacing: 0; text-transform: none; }
+.contact-visual { margin-top: 12px; height: 60px; border-radius: 5px; grid-template-columns: 1fr 6px 1.65fr; }
+.block { padding: 8px 14px; }
+.block strong { margin: 0; font-size: .85rem; }
+.metal { background: #364657; }
+.semiconductor { background: #386e79; }
+.interface i, .carriers { display: none; }
+.metrics { margin: 12px 0; }
+.metrics > div { padding: 10px 12px; }
+.metrics strong { font-size: 1.1rem; }
+.metrics > div:first-child { padding-left: 0; }
+.plot-head h3, .iv-card h3 { font-size: 1rem; }
+#bandPlot text[fill] { fill: #344054; }
+#bandPlot #barrierText { fill: #92400e; }
+.explanation { font-size: .9rem; }
+details.explanation { margin-top: 12px; }
+details summary { cursor: pointer; }
+.iv-card { margin-top: 16px; padding-top: 12px; }
+.compare { padding-inline: 20px; margin-bottom: 32px; }
+.compare h2 { font-size: 1rem; margin: 0; }
+.model-note { margin-top: 6px; }
+
+@media (max-width: 760px) {
+  .lab { grid-template-columns: 1fr; }
+  .controls { position: static; }
+  .metrics > div { padding-inline: 0; }
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .metrics { grid-template-columns: repeat(3, 1fr); }
+}

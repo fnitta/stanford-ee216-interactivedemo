@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recombination Lifetime Explorer · EE 216</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #ffffff;
+  --surface-1: #ffffff;
+  --surface-2: #f4f5f7;
+  --border: #e6e8eb;
+  --text-primary: #191919;
+  --text-secondary: #6b7075;
+  --grid: #f0f1f3;
+  --axis: #b4b8bd;
+  --hli: rgba(0, 0, 0, 0.035);
+  --s-srh: #257de0;
+  --s-aug: #f47230;
+  --s-rad: #00b894;
+  --s-total: #191919;
+  --accent: #191919;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #161616;
+    --surface-1: #161616;
+    --surface-2: #222222;
+    --border: #2c2c2c;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #232323;
+    --axis: #555555;
+    --hli: rgba(255, 255, 255, 0.045);
+    --s-srh: #338ced;
+    --s-aug: #e76624;
+    --s-rad: #00a888;
+    --s-total: #efefef;
+    --accent: #efefef;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--page); color: var(--text-primary);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 28px 48px; }
+header h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+header p { margin: 4px 0 0; color: var(--text-secondary); }
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; margin-top: 28px; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; gap: 24px; } .wrap { padding: 20px 16px 40px; } }
+
+/* controls */
+aside { align-self: start; }
+.toggle { display: flex; border: 1px solid var(--border); border-radius: 8px; padding: 2px; margin-bottom: 8px; }
+.toggle label { flex: 1; text-align: center; padding: 4px 0; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.toggle label:has(input:checked) { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+.toggle label:has(input:focus-visible) { outline: 2px solid var(--accent); }
+.ctl { margin: 16px 0 0; }
+.ctl .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.ctl .top label { color: var(--text-secondary); }
+.ctl .val { display: flex; align-items: baseline; gap: 4px; }
+.ctl input.num {
+  width: 64px; border: 0; border-bottom: 1px solid transparent; background: transparent; color: var(--text-primary);
+  font: 600 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: right; padding: 0;
+}
+.ctl input.num:hover, .ctl input.num:focus { border-bottom-color: var(--axis); outline: none; }
+.ctl .unit { font-size: 12px; color: var(--text-secondary); min-width: 30px; }
+.ctl input[type=range] { width: 100%; margin: 4px 0 0; accent-color: var(--accent); }
+.group { margin-top: 22px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+select {
+  width: 100%; margin-top: 26px; font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
+}
+
+/* result */
+.hero { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.hero .big { font-size: 40px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.hero .tag { font-size: 14px; color: var(--text-secondary); }
+.hero .tag b { color: var(--text-primary); font-weight: 600; }
+.parts { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 8px; font-size: 14px; color: var(--text-secondary); }
+.parts span { display: inline-flex; align-items: center; gap: 7px; }
+.parts b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.key { display: inline-block; width: 14px; height: 0; border-top: 2px solid; border-radius: 1px; }
+.key.thick { border-top-width: 3px; }
+.key.dash { border-top-style: dashed; }
+.why { margin: 10px 0 0; max-width: 760px; }
+.meta { margin: 4px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+
+.tabs { display: flex; gap: 22px; margin-top: 30px; border-bottom: 1px solid var(--border); }
+.tabs button {
+  background: none; border: 0; padding: 8px 0; margin-bottom: -1px; font: inherit; font-size: 13.5px; color: var(--text-secondary);
+  cursor: pointer; border-bottom: 2px solid transparent;
+}
+.tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); font-weight: 600; }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.plotwrap { position: relative; margin-top: 14px; }
+.plotwrap canvas { display: block; width: 100%; touch-action: none; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; line-height: 1.45;
+  box-shadow: 0 4px 14px rgba(0,0,0,.10); white-space: nowrap; display: none; z-index: 5;
+}
+.tip .t { color: var(--text-secondary); margin-bottom: 2px; }
+.tip .r { display: flex; align-items: center; gap: 6px; }
+.tip .r b { font-variant-numeric: tabular-nums; min-width: 60px; }
+.tip .r span.n { color: var(--text-secondary); }
+.caption { margin: 10px 0 0; font-size: 13.5px; max-width: 760px; }
+.caption p { margin: 0 0 4px; }
+.caption .muted { color: var(--text-secondary); }
+
+details.more { margin-top: 36px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 13.5px; }
+details.more summary { cursor: pointer; color: var(--text-secondary); }
+details.more h4 { margin: 16px 0 6px; font-size: 13.5px; }
+.eq { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 15px; margin: 2px 0; }
+.note { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 6px; }
+th, td { padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+ul { margin: 4px 0; padding-left: 18px; } li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Recombination Lifetime Explorer</h1>
+  <p>Which process kills excess carriers: radiative, Auger, or trap-assisted (SRH)? · EE 216, Lectures 4–5</p>
+</header>
+
+<div class="layout">
+<aside aria-label="Inputs">
+  <div class="toggle" role="radiogroup" aria-label="Material">
+    <label><input type="radio" name="mat" value="Si" checked>Si</label>
+    <label><input type="radio" name="mat" value="GaAs">GaAs</label>
+  </div>
+  <div class="toggle" role="radiogroup" aria-label="Doping type">
+    <label><input type="radio" name="type" value="n">n-type</label>
+    <label><input type="radio" name="type" value="p" checked>p-type</label>
+  </div>
+  <div id="controls"></div>
+  <select id="examples" aria-label="Load an example"></select>
+</aside>
+
+<main>
+  <section aria-live="polite">
+    <div class="hero"><span class="big" id="tauEff"></span><span class="tag" id="tag"></span></div>
+    <div class="parts" id="parts"></div>
+    <p class="why" id="why"></p>
+    <p class="meta" id="meta"></p>
+  </section>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="plotwrap"><canvas id="cv" role="img" aria-label="Lifetime plot"></canvas><div class="tip"></div></div>
+  <div class="caption" id="caption"></div>
+
+  <details class="more">
+    <summary>Model, assumptions, sources and data table</summary>
+    <h4>Equations</h4>
+    <div class="eq">np − n<sub>i</sub>² = Δn (n<sub>0</sub> + p<sub>0</sub> + Δn) &nbsp;&nbsp; (Δn = Δp)</div>
+    <div class="eq">τ<sub>rad</sub> = 1 / [B (n<sub>0</sub> + p<sub>0</sub> + Δn)]</div>
+    <div class="eq">τ<sub>Aug</sub> = 1 / [C (n + p)(n<sub>0</sub> + p<sub>0</sub> + Δn)] &nbsp;&nbsp; (eeh: Cn²p, hhe: Cp²n)</div>
+    <div class="eq">U<sub>SRH</sub> = (np − n<sub>i</sub>²) / [τ<sub>p0</sub>(n + n<sub>1</sub>) + τ<sub>n0</sub>(p + p<sub>1</sub>)], &nbsp;τ<sub>n0,p0</sub> = 1/(σ v<sub>th,e/h</sub> N<sub>T</sub>)</div>
+    <div class="eq">n<sub>1</sub> = n<sub>i</sub>e<sup>(E<sub>T</sub>−E<sub>i</sub>)/k<sub>B</sub>T</sup>, &nbsp;p<sub>1</sub> = n<sub>i</sub>e<sup>(E<sub>i</sub>−E<sub>T</sub>)/k<sub>B</sub>T</sup></div>
+    <div class="eq">1/τ<sub>eff</sub> = 1/τ<sub>rad</sub> + 1/τ<sub>Aug</sub> + 1/τ<sub>SRH</sub>, &nbsp;G<sub>L</sub> = Δn/τ<sub>eff</sub>, &nbsp;dΔn/dt = −Δn/τ<sub>eff</sub>(Δn) after light off</div>
+    <p class="note">With v<sub>th,e</sub> = v<sub>th,h</sub> the SRH rate is the lecture form σv<sub>th</sub>N<sub>T</sub>(np − n<sub>i</sub>²)/[n + p + 2n<sub>i</sub>cosh((E<sub>T</sub>−E<sub>i</sub>)/k<sub>B</sub>T)].
+      Dotted lines on the trap plot: E<sub>T</sub> − E<sub>i</sub> = k<sub>B</sub>T ln[(n + p v<sub>th,h</sub>/v<sub>th,e</sub>)/n<sub>i</sub>] and −k<sub>B</sub>T ln[(p + n v<sub>th,e</sub>/v<sub>th,h</sub>)/n<sub>i</sub>], where τ<sub>SRH</sub> doubles.
+      n<sub>0</sub>, p<sub>0</sub> from exact charge neutrality. ½m*v<sub>th</sub>² = (3/2)k<sub>B</sub>T. Si: E<sub>G</sub>(T) = 1.17 − 3.83×10⁻⁴T²/(T+453) eV, n<sub>i</sub> = 5.7×10¹⁵T<sup>3/2</sup>e<sup>−E<sub>G</sub>/2k<sub>B</sub>T</sup>.
+      GaAs: E<sub>G</sub>(T) = 1.519 − 5.405×10⁻⁴T²/(T+204) eV, n<sub>i</sub> = √(N<sub>C</sub>N<sub>V</sub>)e<sup>−E<sub>G</sub>/2k<sub>B</sub>T</sup>, N<sub>C</sub>, N<sub>V</sub> = 4.7×10¹⁷, 9.0×10¹⁸ cm⁻³ (300 K, ∝T<sup>3/2</sup>).</p>
+    <h4>Parameters</h4>
+    <p class="note">Si: B = 5×10⁻¹⁵ cm³/s, C = 1×10⁻³⁰ cm⁶/s, v<sub>th,e</sub> = 2.0×10⁷ and v<sub>th,h</sub> = 1.68×10⁷ cm/s at 300 K.
+      GaAs: B = 3×10⁻¹⁰ cm³/s, C = 2×10⁻³⁰ cm⁶/s, m*<sub>e</sub> = 0.067, m*<sub>h</sub> ≈ 0.5 m<sub>0</sub>. B and C fixed at 300 K values; v<sub>th</sub> ∝ √T.</p>
+    <h4>Assumptions</h4>
+    <ul class="note">
+      <li>Uniform sample: no diffusion, no surfaces. Δn = Δp; trapped charge negligible.</li>
+      <li>One trap level; equal electron and hole cross-sections σ.</li>
+      <li>Full ionisation and Boltzmann statistics (no degeneracy or band-gap narrowing), so treat N ≳ 10¹⁹ cm⁻³ qualitatively. No photon recycling.</li>
+    </ul>
+    <h4>Sources</h4>
+    <p class="note">EE 216 lecture notes L3–L6 and HW3 with solutions; J. A. del Alamo, <i>Integrated Microelectronic Devices</i>, ch. 3; S. M. Sze &amp; K. K. Ng, <i>Physics of Semiconductor Devices</i>, 3rd ed. (GaAs parameters).</p>
+    <h4>Data table (current settings)</h4>
+    <div id="tables"></div>
+  </details>
+</main>
+</div>
+</div>
+
+<script>
+"use strict";
+// ======================= MODEL START =======================
+const KB = 8.617333262e-5;      // Boltzmann constant, eV/K
+const QE = 1.602176634e-19;     // C
+const M0 = 9.1093837015e-31;    // kg
+const MATERIALS = {
+  Si: {
+    label: "Si", gap: "indirect",
+    B: 5e-15,   // cm^3/s  (lecture L4)
+    C: 1e-30,   // cm^6/s  (lecture L4/L5)
+    me: 0.3410, mh: 0.4833, // conductivity masses chosen to give v_th = 2.0e7 / 1.68e7 cm/s at 300 K (L5, HW3 sol.)
+    EG(T) { return 1.17 - 3.83e-4 * T * T / (T + 453); },
+    ni(T) { return 5.7e15 * Math.pow(T, 1.5) * Math.exp(-this.EG(T) / (2 * KB * T)); }
+  },
+  GaAs: {
+    label: "GaAs", gap: "direct",
+    B: 3e-10,   // cm^3/s  (lecture L4)
+    C: 2e-30,   // cm^6/s  (lecture L4/L5)
+    me: 0.067, mh: 0.50,
+    EG(T) { return 1.519 - 5.405e-4 * T * T / (T + 204); },
+    ni(T) { return Math.sqrt(4.7e17 * 9.0e18) * Math.pow(T / 300, 1.5) * Math.exp(-this.EG(T) / (2 * KB * T)); }
+  }
+};
+
+function vth(mstar, T) { return 100 * Math.sqrt(3 * KB * T * QE / (mstar * M0)); } // cm/s
+
+// Everything that depends on material, doping, traps and T (not on dn)
+function model(s) {
+  const m = MATERIALS[s.mat], T = s.T, kT = KB * T, ni = m.ni(T);
+  const maj = s.N / 2 + Math.sqrt(s.N * s.N / 4 + ni * ni);
+  const mino = ni * ni / maj;
+  const n0 = s.type === "n" ? maj : mino;
+  const p0 = s.type === "n" ? mino : maj;
+  const ve = vth(m.me, T), vh = vth(m.mh, T);
+  const tn0 = 1 / (s.sigma * ve * s.NT), tp0 = 1 / (s.sigma * vh * s.NT);
+  return { m, T, kT, ni, n0, p0, maj, mino, ve, vh, tn0, tp0, EG: m.EG(T), ET: s.ET };
+}
+
+// Lifetimes (s) at excess density dn; optional trap level override ET (eV from Ei)
+function taus(md, dn, ET) {
+  const E = ET === undefined ? md.ET : ET;
+  const n = md.n0 + dn, p = md.p0 + dn, S = md.n0 + md.p0 + dn;   // (np - ni^2)/dn = S
+  const n1 = md.ni * Math.exp(E / md.kT), p1 = md.ni * Math.exp(-E / md.kT);
+  const rad = 1 / (md.m.B * S);
+  const aug = 1 / (md.m.C * (n + p) * S);
+  const srh = (md.tp0 * (n + n1) + md.tn0 * (p + p1)) / S;
+  const eff = 1 / (1 / rad + 1 / aug + 1 / srh);
+  return { rad, aug, srh, eff, n, p };
+}
+
+// Trap levels (eV from Ei) where tau_SRH reaches twice its midgap-plateau value
+function trapMarks(md, dn) {
+  const n = md.n0 + dn, p = md.p0 + dn;
+  return {
+    up: md.kT * Math.log((n + p * md.vh / md.ve) / md.ni),
+    lo: -md.kT * Math.log((p + n * md.ve / md.vh) / md.ni)
+  };
+}
+
+function lowInjectionTau(md) { return taus(md, 1e-6 * (md.n0 + md.p0)); }
+
+// Free decay after light off: d(dn)/dt = -dn/tau_eff(dn), integrated in y = ln(dn) with RK4.
+// Runs until dn is ~e^-5 below the smaller of (start, majority density), i.e. well into the low-injection tail.
+function decay(md, dn0) {
+  const tauL = lowInjectionTau(md).eff;
+  const f = y => -1 / taus(md, Math.exp(y)).eff;
+  const yStop = Math.log(Math.min(dn0, md.maj) * Math.exp(-5));
+  const tMax = 1e3 * tauL;
+  const pts = [[0, dn0]];
+  let t = 0, y = Math.log(dn0), guard = 0;
+  while (y > yStop && t < tMax && guard++ < 50000) {
+    const h = Math.min(0.02 * taus(md, Math.exp(y)).eff, 0.05 * tauL);
+    const k1 = f(y), k2 = f(y + h * k1 / 2), k3 = f(y + h * k2 / 2), k4 = f(y + h * k3);
+    y += h * (k1 + 2 * k2 + 2 * k3 + k4) / 6;
+    t += h;
+    pts.push([t, Math.exp(y)]);
+  }
+  return { pts, tEnd: t, tauL };
+}
+// ======================= MODEL END =======================
+
+const state = { mat: "Si", type: "p", N: 1e16, dn: 1e13, NT: 1e12, ET: 0, sigma: 1e-15, T: 300 };
+let tab = "N";
+
+const CONTROLS = [
+  { group: "Doping & light" },
+  { key: "N", label: "Doping N", unit: "cm⁻³", log: true, min: 1e13, max: 1e20 },
+  { key: "dn", label: "Excess carriers Δn", unit: "cm⁻³", log: true, min: 1e8, max: 1e19 },
+  { group: "Traps" },
+  { key: "NT", label: "Density N_T", unit: "cm⁻³", log: true, min: 1e8, max: 1e16 },
+  { key: "ET", label: "Level E_T − E_i", unit: "eV", log: false, min: -0.55, max: 0.55, step: 0.005 },
+  { key: "sigma", label: "Cross-section σ", unit: "cm²", log: true, min: 1e-17, max: 1e-13 },
+  { group: "Temperature" },
+  { key: "T", label: "T", unit: "K", log: false, min: 200, max: 500, step: 1 }
+];
+
+const EXAMPLES = [
+  { name: "Lightly doped p-Si (default)", tab: "N", s: { mat: "Si", type: "p", N: 1e16, dn: 1e13, NT: 1e12, ET: 0, sigma: 1e-15, T: 300 } },
+  { name: "Heavily doped n-Si: Auger", tab: "N", s: { mat: "Si", type: "n", N: 1e19, dn: 1e14, NT: 1e12, ET: 0, sigma: 1e-15, T: 300 } },
+  { name: "GaAs: radiative (direct gap)", tab: "N", s: { mat: "GaAs", type: "p", N: 1e17, dn: 1e13, NT: 1e12, ET: 0, sigma: 1e-15, T: 300 } },
+  { name: "Ultra-clean Si: radiative", tab: "N", s: { mat: "Si", type: "n", N: 3e15, dn: 1e12, NT: 1e8, ET: 0, sigma: 1e-15, T: 300 } },
+  { name: "High injection in p-Si", tab: "dn", s: { mat: "Si", type: "p", N: 1e15, dn: 1e17, NT: 1e12, ET: 0, sigma: 1e-15, T: 300 } },
+  { name: "Decay from high injection", tab: "t", s: { mat: "Si", type: "p", N: 1e15, dn: 1e18, NT: 1e12, ET: 0, sigma: 1e-15, T: 300 } },
+  { name: "Shallow trap (0.45 eV)", tab: "ET", s: { mat: "Si", type: "p", N: 5e15, dn: 1e10, NT: 1e12, ET: 0.45, sigma: 1e-15, T: 300 } },
+  { name: "Hot, nearly intrinsic Si (480 K)", tab: "ET", s: { mat: "Si", type: "n", N: 1e14, dn: 1e10, NT: 1e12, ET: 0.25, sigma: 1e-15, T: 480 } },
+  { name: "Check: HW3 Problem 2 trap level", tab: "ET", s: { mat: "Si", type: "p", N: 5e15, dn: 1e10, NT: 1e12, ET: 0.333, sigma: 1e-15, T: 300 } },
+  { name: "Check: README hand calculation", tab: "N", s: { mat: "Si", type: "p", N: 1e17, dn: 1e13, NT: 1e12, ET: 0, sigma: 1e-15, T: 300 } }
+];
+
+const TABS = [
+  { id: "N", label: "Doping",
+    look: "SRH is flat at low doping; Auger falls as 1/N² (2 decades per decade) and takes over at heavy doping. Radiative falls only as 1/N. In GaAs, radiative wins almost everywhere.",
+    why: "A trap only has to catch the minority carrier, so τ<sub>SRH</sub> ≈ 1/(σv<sub>th</sub>N<sub>T</sub>) doesn't depend on N. Auger needs two majority carriers at once. GaAs is direct-gap, so a photon alone carries off the energy (B is ~6×10⁴ larger than Si)." },
+  { id: "dn", label: "Injection",
+    look: "Everything is flat until Δn reaches the doping (shaded = high injection). Then radiative ∝ 1/Δn, Auger ∝ 1/Δn², and SRH <i>rises</i> to τ<sub>n0</sub> + τ<sub>p0</sub>.",
+    why: "With n ≈ p ≈ Δn, two- and three-carrier rates grow faster than Δn, while a trap must now wait for both an electron and a hole capture." },
+  { id: "ET", label: "Trap level",
+    look: "Midgap traps give the shortest τ<sub>SRH</sub>. Past the dotted lines it rises exponentially.",
+    why: "A trap near a band edge re-emits its captured carrier to that band before the other carrier arrives. For p-type, the upper line is HW3 Problem 2's level (emission = hole capture); the lower line sits at E<sub>F</sub>." },
+  { id: "t", label: "Decay after light off",
+    look: "From low injection: one straight line on this log axis, Δn(0)e<sup>−t/τ</sup>. From high injection: a fast Auger drop, a slower SRH stretch, then the low-injection slope (dashed).",
+    why: "τ depends on Δn once Δn exceeds the doping, so the decay is no longer a single exponential." }
+];
+
+const SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+function sup(str) { return String(str).split("").map(c => SUP[c] || c).join(""); }
+function fmtSci(v, d = 2) {
+  if (!isFinite(v)) return "—";
+  if (v === 0) return "0";
+  const e = Math.floor(Math.log10(Math.abs(v)));
+  const mant = v / Math.pow(10, e);
+  let ms = mant.toFixed(d - 1), ee = e;
+  if (Math.abs(parseFloat(ms)) >= 10) { ee = e + 1; ms = (mant / 10).toFixed(d - 1); }
+  return (parseFloat(ms) === 1 ? "" : ms + "×") + "10" + sup(ee);
+}
+function fmtTime(s, d = 3) {
+  if (!isFinite(s)) return "—";
+  const a = Math.abs(s);
+  const u = a >= 1 ? [1, "s"] : a >= 1e-3 ? [1e-3, "ms"] : a >= 1e-6 ? [1e-6, "µs"] : a >= 1e-9 ? [1e-9, "ns"] : [1e-12, "ps"];
+  const x = s / u[0];
+  if (x >= 1e4) return fmtSci(s) + " s";
+  return (x >= 1000 ? String(Math.round(x)) : x.toPrecision(d)) + " " + u[1];
+}
+function fmtTyped(key, v) {
+  if (key === "ET") return v.toFixed(3);
+  if (key === "T") return String(Math.round(v));
+  const e = Math.floor(Math.log10(v)); const m = v / Math.pow(10, e);
+  return parseFloat(m.toFixed(2)).toString() + "e" + e;
+}
+
+
+
+// ---------------------------------------------------------- controls
+function buildControls() {
+  const host = document.getElementById("controls");
+  for (const c of CONTROLS) {
+    if (c.group) { const g = document.createElement("div"); g.className = "group"; g.textContent = c.group; host.appendChild(g); continue; }
+    const id = "in-" + c.key;
+    const d = document.createElement("div"); d.className = "ctl";
+    const top = document.createElement("div"); top.className = "top";
+    const lab = document.createElement("label"); lab.htmlFor = id; lab.appendChild(richDom(c.label));
+    const val = document.createElement("span"); val.className = "val";
+    const t = document.createElement("input"); t.className = "num"; t.type = "text"; t.inputMode = "decimal"; t.id = id + "-t";
+    t.setAttribute("aria-label", c.label.replace(/_/g, "") + " (" + c.unit + ")");
+    const u = document.createElement("span"); u.className = "unit"; u.textContent = c.unit;
+    val.append(t, u); top.append(lab, val);
+    const r = document.createElement("input"); r.type = "range"; r.id = id;
+    if (c.log) { r.min = Math.log10(c.min); r.max = Math.log10(c.max); r.step = 0.01; } else { r.min = c.min; r.max = c.max; r.step = c.step; }
+    d.append(top, r); host.appendChild(d);
+    c.range = r; c.text = t;
+    r.addEventListener("input", () => { state[c.key] = c.log ? Math.pow(10, +r.value) : +r.value; syncControls(c.key); update(); });
+    t.addEventListener("change", () => {
+      const v = parseFloat(t.value.replace(/\s/g, "").replace("×10^", "e").replace("x10^", "e").replace("*10^", "e"));
+      if (isFinite(v) && (!c.log || v > 0)) state[c.key] = Math.min(c.max, Math.max(c.min, v));
+      syncControls(); update();
+    });
+  }
+  document.querySelectorAll("input[name=mat]").forEach(el => el.addEventListener("change", () => { state.mat = el.value; syncControls(); update(); }));
+  document.querySelectorAll("input[name=type]").forEach(el => el.addEventListener("change", () => { state.type = el.value; update(); }));
+  const sel = document.getElementById("examples");
+  const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Examples…"; sel.appendChild(o0);
+  EXAMPLES.forEach((e, i) => { const o = document.createElement("option"); o.value = i; o.textContent = e.name; sel.appendChild(o); });
+  sel.addEventListener("change", () => {
+    if (sel.value === "") return;
+    const e = EXAMPLES[+sel.value]; Object.assign(state, e.s); tab = e.tab; sel.value = "";
+    syncControls(); renderTabs(); update();
+  });
+}
+function etLimit() { return Math.floor((MATERIALS[state.mat].EG(state.T) / 2 - 0.02) * 1000) / 1000; }
+function syncControls(skip) {
+  const lim = etLimit(); const etc = CONTROLS.find(c => c.key === "ET");
+  etc.min = -lim; etc.max = lim; etc.range.min = -lim; etc.range.max = lim;
+  state.ET = Math.max(-lim, Math.min(lim, state.ET));
+  for (const c of CONTROLS) {
+    if (!c.key) continue;
+    if (c.key !== skip) c.range.value = c.log ? Math.log10(state[c.key]) : state[c.key];
+    c.text.value = fmtTyped(c.key, state[c.key]);
+  }
+  document.querySelector(`input[name=mat][value=${state.mat}]`).checked = true;
+  document.querySelector(`input[name=type][value=${state.type}]`).checked = true;
+}
+function renderTabs() {
+  const host = document.getElementById("tabs"); host.replaceChildren();
+  for (const t of TABS) {
+    const b = document.createElement("button"); b.type = "button"; b.role = "tab"; b.textContent = t.label;
+    b.setAttribute("aria-selected", t.id === tab ? "true" : "false");
+    b.addEventListener("click", () => { tab = t.id; renderTabs(); update(); });
+    host.appendChild(b);
+  }
+}
+
+// ---------------------------------------------------------- plotting helpers
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function colors() {
+  return { rad: cssVar("--s-rad"), aug: cssVar("--s-aug"), srh: cssVar("--s-srh"), total: cssVar("--s-total"),
+           text: cssVar("--text-primary"), text2: cssVar("--text-secondary"), grid: cssVar("--grid"), axis: cssVar("--axis"),
+           surface: cssVar("--surface-1"), hli: cssVar("--hli") };
+}
+const SERIES = [
+  { key: "rad", name: "Radiative" }, { key: "aug", name: "Auger" }, { key: "srh", name: "SRH" }, { key: "eff", name: "Total", colorKey: "total" }
+];
+const FONT = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+const FONT_S = '9px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+
+// "_x" or "_{xyz}" marks a subscript in labels
+function richParts(str) {
+  const parts = []; let buf = "", i = 0;
+  while (i < str.length) {
+    if (str[i] === "_" && i + 1 < str.length) {
+      if (buf) { parts.push({ t: buf, sub: false }); buf = ""; }
+      if (str[i + 1] === "{") { const k = str.indexOf("}", i + 2); parts.push({ t: str.slice(i + 2, k), sub: true }); i = k + 1; }
+      else { parts.push({ t: str[i + 1], sub: true }); i += 2; }
+    } else { buf += str[i++]; }
+  }
+  if (buf) parts.push({ t: buf, sub: false });
+  return parts;
+}
+const FAM = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+function drawRich(ctx, str, x, y, align, size, weight) {
+  size = size || 12; weight = weight || "";
+  const fMain = `${weight} ${size}px ${FAM}`, fSub = `${weight} ${Math.round(size * 0.75)}px ${FAM}`;
+  const parts = richParts(str); let wsum = 0;
+  for (const p of parts) { ctx.font = p.sub ? fSub : fMain; p.w = ctx.measureText(p.t).width; wsum += p.w; }
+  let cx = align === "right" ? x - wsum : align === "center" ? x - wsum / 2 : x;
+  ctx.textAlign = "left";
+  for (const p of parts) { ctx.font = p.sub ? fSub : fMain; ctx.fillText(p.t, cx, y + (p.sub ? size * 0.3 : 0)); cx += p.w; }
+  ctx.font = FONT;
+  return wsum;
+}
+function richWidth(ctx, str, size) {
+  size = size || 12; let w = 0;
+  for (const p of richParts(str)) { ctx.font = `${p.sub ? Math.round(size * 0.75) : size}px ${FAM}`; w += ctx.measureText(p.t).width; }
+  ctx.font = FONT; return w;
+}
+function richDom(str) {
+  const frag = document.createDocumentFragment();
+  for (const p of richParts(str)) {
+    if (p.sub) { const e = document.createElement("sub"); e.textContent = p.t; frag.appendChild(e); }
+    else frag.appendChild(document.createTextNode(p.t));
+  }
+  return frag;
+}
+
+function prepCanvas(cv, h) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(280, cv.parentElement.clientWidth);
+  cv.style.height = h + "px";
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function scale(min, max, log, a, b) {
+  if (log) { const l0 = Math.log10(min), l1 = Math.log10(max); return { f: v => a + (Math.log10(v) - l0) / (l1 - l0) * (b - a), inv: p => Math.pow(10, l0 + (p - a) / (b - a) * (l1 - l0)) }; }
+  return { f: v => a + (v - min) / (max - min) * (b - a), inv: p => min + (p - a) / (b - a) * (max - min) };
+}
+function niceStep(range, target) {
+  const raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw))), r = raw / mag;
+  return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * mag;
+}
+function drawPow(ctx, e, x, y, align) {
+  ctx.font = FONT; const wb = ctx.measureText("10").width;
+  ctx.font = FONT_S; const we = ctx.measureText(String(e)).width;
+  const tot = wb + we + 1;
+  const x0 = align === "right" ? x - tot : align === "center" ? x - tot / 2 : x;
+  ctx.textAlign = "left";
+  ctx.font = FONT; ctx.fillText("10", x0, y);
+  ctx.font = FONT_S; ctx.fillText(String(e), x0 + wb + 1, y - 5);
+  ctx.font = FONT;
+}
+function logTicks(min, max) {
+  const a = Math.ceil(Math.log10(min) - 1e-9), b = Math.floor(Math.log10(max) + 1e-9);
+  const n = b - a + 1, every = n > 12 ? 3 : n > 7 ? 2 : 1;
+  const t = []; for (let e = a; e <= b; e++) t.push({ v: Math.pow(10, e), e, lab: (e - a) % every === 0 }); return t;
+}
+
+// Generic line plot. cfg: {xlog,ylog,xmin,xmax,ymin,ymax,xlabel,ylabel,series:[{xs,ys,color,width,dash,name,label}], vmarks:[{x,label,dash}], hmarks, bands:[{x0,x1,label}], xfmt, tipX, tipRows}
+function linePlot(cv, cfg) {
+  const { ctx, w, h } = prepCanvas(cv, cfg.height || 290);
+  const C = colors();
+  const L = 58, R = cfg.rightPad || 78, T = 14, B = 44;
+  const box = { x0: L, x1: w - R, y0: T, y1: h - B };
+  const X = scale(cfg.xmin, cfg.xmax, cfg.xlog, box.x0, box.x1);
+  const Y = scale(cfg.ymin, cfg.ymax, cfg.ylog, box.y1, box.y0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = FONT; ctx.textBaseline = "alphabetic";
+  // bands
+  for (const b of cfg.bands || []) {
+    const a = Math.max(box.x0, X.f(Math.max(b.x0, cfg.xmin))), c = Math.min(box.x1, X.f(Math.min(b.x1, cfg.xmax)));
+    if (c > a) { ctx.fillStyle = C.hli; ctx.fillRect(a, box.y0, c - a, box.y1 - box.y0);
+      if (b.label && c - a > 60) { ctx.fillStyle = C.text2; ctx.textAlign = "left"; ctx.fillText(b.label, a + 6, box.y0 + 14); } }
+  }
+  // grid + ticks
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.fillStyle = C.text2;
+  const xt = cfg.xlog ? logTicks(cfg.xmin, cfg.xmax) : linTicks(cfg.xmin, cfg.xmax, Math.max(3, Math.floor((box.x1 - box.x0) / 80)));
+  for (const t of xt) {
+    const x = Math.round(X.f(t.v)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(x, box.y0); ctx.lineTo(x, box.y1); ctx.stroke();
+    if (t.lab) { if (cfg.xlog) drawPow(ctx, t.e, x, box.y1 + 16, "center"); else { ctx.textAlign = "center"; ctx.fillText(cfg.xfmt ? cfg.xfmt(t.v) : String(t.s), x, box.y1 + 16); } }
+  }
+  const yt = cfg.ylog ? logTicks(cfg.ymin, cfg.ymax) : linTicks(cfg.ymin, cfg.ymax, 5);
+  for (const t of yt) {
+    const y = Math.round(Y.f(t.v)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(box.x0, y); ctx.lineTo(box.x1, y); ctx.stroke();
+    if (t.lab) { if (cfg.ylog) drawPow(ctx, t.e, box.x0 - 6, y + 4, "right"); else { ctx.textAlign = "right"; ctx.fillText(String(t.s), box.x0 - 6, y + 4); } }
+  }
+  ctx.strokeStyle = C.axis; ctx.beginPath(); ctx.moveTo(box.x0 + 0.5, box.y0); ctx.lineTo(box.x0 + 0.5, box.y1 + 0.5); ctx.lineTo(box.x1, box.y1 + 0.5); ctx.stroke();
+  ctx.fillStyle = C.text2; drawRich(ctx, cfg.xlabel, (box.x0 + box.x1) / 2, h - 10, "center");
+  ctx.save(); ctx.translate(14, (box.y0 + box.y1) / 2); ctx.rotate(-Math.PI / 2); drawRich(ctx, cfg.ylabel, 0, 0, "center"); ctx.restore();
+  // horizontal marks
+  for (const m of cfg.hmarks || []) {
+    if (m.y < cfg.ymin || m.y > cfg.ymax) continue;
+    const y = Y.f(m.y); ctx.setLineDash([4, 4]); ctx.strokeStyle = C.text2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(box.x0, y); ctx.lineTo(box.x1, y); ctx.stroke(); ctx.setLineDash([]);
+    if (m.label) { ctx.fillStyle = C.text2; drawRich(ctx, m.label, box.x0 + 6, y - 5, "left", 11); }
+  }
+  // series
+  ctx.save(); ctx.beginPath(); ctx.rect(box.x0, box.y0 - 1, box.x1 - box.x0, box.y1 - box.y0 + 2); ctx.clip();
+  for (const s of cfg.series) {
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 2; ctx.setLineDash(s.dash || []); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath(); let pen = false;
+    for (let i = 0; i < s.xs.length; i++) {
+      const yv = s.ys[i];
+      if (!isFinite(yv) || (cfg.ylog && yv <= 0)) { pen = false; continue; }
+      const px = X.f(s.xs[i]), py = Y.f(Math.min(Math.max(yv, cfg.ymin / 1e3), cfg.ymax * 1e3));
+      if (!pen) { ctx.moveTo(px, py); pen = true; } else ctx.lineTo(px, py);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.restore();
+  // vertical marks
+  for (const m of cfg.vmarks || []) {
+    if (m.x < cfg.xmin || m.x > cfg.xmax) continue;
+    const x = X.f(m.x); ctx.setLineDash(m.dash || [4, 4]); ctx.strokeStyle = m.color || C.text2; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, box.y0); ctx.lineTo(x, box.y1); ctx.stroke(); ctx.setLineDash([]);
+    if (m.label) {
+      ctx.fillStyle = C.text2;
+      const tw = richWidth(ctx, m.label, 11);
+      const left = m.side === "left" || x + 4 + tw > box.x1;
+      drawRich(ctx, m.label, left ? x - 4 : x + 4, box.y0 + (m.row || 0) * 14 + 11, left ? "right" : "left", 11);
+    }
+  }
+  // points (current value dots with surface ring)
+  for (const p of cfg.points || []) {
+    if (!isFinite(p.y) || p.y < cfg.ymin || p.y > cfg.ymax || p.x < cfg.xmin || p.x > cfg.xmax) continue;
+    const x = X.f(p.x), y = Y.f(p.y);
+    ctx.fillStyle = C.surface; ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.fill();
+  }
+  // end labels (direct labels, de-overlapped)
+  const labs = [];
+  for (const s of cfg.series) {
+    if (!s.label) continue;
+    let i = s.xs.length - 1; while (i > 0 && !(isFinite(s.ys[i]) && s.ys[i] > 0)) i--;
+    const yv = Math.min(Math.max(s.ys[i], cfg.ymin), cfg.ymax);
+    labs.push({ y: Y.f(yv), s });
+  }
+  labs.sort((a, b) => a.y - b.y);
+  for (let k = 1; k < labs.length; k++) if (labs[k].y - labs[k - 1].y < 14) labs[k].y = labs[k - 1].y + 14;
+  for (let k = labs.length - 2; k >= 0; k--) if (labs[k].y > box.y1 - 2 - 14 * (labs.length - 1 - k)) labs[k].y = Math.min(labs[k].y, labs[k + 1].y - 14);
+  for (const l of labs) {
+    ctx.strokeStyle = l.s.color; ctx.lineWidth = 2; ctx.setLineDash(l.s.dash || []);
+    ctx.beginPath(); ctx.moveTo(box.x1 + 6, l.y); ctx.lineTo(box.x1 + 16, l.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.text; drawRich(ctx, l.s.label, box.x1 + 20, l.y + 4, "left");
+  }
+  // hover
+  const tip = cv.parentElement.querySelector(".tip");
+  cv._hover = ev => {
+    const r = cv.getBoundingClientRect(); const px = ev.clientX - r.left, py = ev.clientY - r.top;
+    if (px < box.x0 || px > box.x1 || py < box.y0 || py > box.y1) { tip.style.display = "none"; linePlot(cv, cfg); return; }
+    const xv = X.inv(px);
+    const s0 = cfg.series[0]; let best = 0, bd = Infinity;
+    for (let i = 0; i < s0.xs.length; i++) { const d = Math.abs(X.f(s0.xs[i]) - px); if (d < bd) { bd = d; best = i; } }
+    linePlot(cv, cfg);
+    const c2 = cv.getContext("2d");
+    const hx = X.f(s0.xs[best]);
+    c2.strokeStyle = C.axis; c2.lineWidth = 1; c2.beginPath(); c2.moveTo(hx, box.y0); c2.lineTo(hx, box.y1); c2.stroke();
+    tip.replaceChildren();
+    const head = document.createElement("div"); head.className = "t"; head.appendChild(richDom(cfg.tipX(s0.xs[best], xv))); tip.appendChild(head);
+    for (const s of cfg.series) {
+      if (s.noTip) continue;
+      const row = document.createElement("div"); row.className = "r";
+      const k = document.createElement("i"); k.className = "key" + (s.dash ? " dash" : ""); k.style.borderColor = s.color;
+      const v = document.createElement("b"); v.textContent = cfg.tipY(s.ys[best]);
+      const nm = document.createElement("span"); nm.className = "n"; nm.appendChild(richDom(s.name));
+      row.append(k, v, nm); tip.appendChild(row);
+    }
+    tip.style.display = "block";
+    const tw = tip.offsetWidth;
+    tip.style.left = (hx + 12 + tw > w ? hx - 12 - tw : hx + 12) + "px";
+    tip.style.top = Math.max(0, Math.min(py - 20, h - tip.offsetHeight)) + "px";
+  };
+  if (!cv._bound) {
+    cv.addEventListener("pointermove", e => cv._hover && cv._hover(e));
+    cv.addEventListener("pointerleave", () => { cv.parentElement.querySelector(".tip").style.display = "none"; if (cv._redraw) cv._redraw(); });
+    cv._bound = true;
+  }
+  cv._redraw = () => linePlot(cv, cfg);
+}
+function linTicks(min, max, n) {
+  const st = niceStep(max - min, n), t = [];
+  const dec = Math.max(0, -Math.floor(Math.log10(st) + 1e-9));
+  for (let v = Math.ceil(min / st - 1e-9) * st; v <= max + 1e-9 * st; v += st) t.push({ v, lab: true, s: (Math.abs(v) < st / 1e6 ? 0 : v).toFixed(dec) });
+  return t;
+}
+function logspace(a, b, n) { const out = []; const la = Math.log10(a), lb = Math.log10(b); for (let i = 0; i < n; i++) out.push(Math.pow(10, la + (lb - la) * i / (n - 1))); return out; }
+function rangeOf(arrs, lo, hi) {
+  let mn = Infinity, mx = -Infinity;
+  for (const a of arrs) for (const v of a) if (isFinite(v) && v > 0) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
+  mn = Math.max(mn, lo); mx = Math.min(mx, hi);
+  return [Math.pow(10, Math.floor(Math.log10(mn))), Math.pow(10, Math.ceil(Math.log10(mx)))];
+}
+
+
+
+// ---------------------------------------------------------- the chart
+const H = 360;
+function seriesFrom(xs, rows, C) {
+  return SERIES.map(S => ({
+    xs, ys: rows.map(r => r[S.key]), color: C[S.colorKey || S.key], width: S.key === "eff" ? 2.5 : 1.6,
+    name: S.name, label: S.name
+  }));
+}
+function yRange(rows, extraHi) {
+  const eff = rows.map(r => r.eff);
+  return rangeOf([eff, rows.map(r => r.srh), rows.map(r => r.aug), rows.map(r => r.rad)], Math.min(...eff) / 10, Math.max(...eff) * (extraHi || 1e4));
+}
+function drawChart(C) {
+  const cv = document.getElementById("cv");
+  const md = model(state), cur = taus(md, state.dn);
+  const NA = state.type === "n" ? "N_D" : "N_A";
+  if (tab === "N") {
+    const xs = logspace(1e13, 1e20, 220), rows = xs.map(N => taus(model({ ...state, N }), state.dn));
+    const [lo, hi] = yRange(rows);
+    linePlot(cv, { height: H, xlog: true, ylog: true, xmin: 1e13, xmax: 1e20, ymin: lo, ymax: hi,
+      xlabel: `Doping ${NA} (cm⁻³)`, ylabel: "Lifetime τ (s)", series: seriesFrom(xs, rows, C),
+      vmarks: [{ x: state.N, label: "now" }], points: [{ x: state.N, y: cur.eff, color: C.total }],
+      tipX: x => `${NA} = ${fmtSci(x)} cm⁻³`, tipY: v => fmtTime(v) });
+  } else if (tab === "dn") {
+    const xs = logspace(1e8, 1e19, 220), rows = xs.map(d => taus(md, d));
+    const [lo, hi] = yRange(rows);
+    linePlot(cv, { height: H, xlog: true, ylog: true, xmin: 1e8, xmax: 1e19, ymin: lo, ymax: hi,
+      xlabel: "Excess carriers Δn = Δp (cm⁻³)", ylabel: "Lifetime τ (s)", series: seriesFrom(xs, rows, C),
+      bands: [{ x0: md.maj, x1: 1e19, label: "high injection" }],
+      vmarks: [{ x: state.dn, label: "now" }], points: [{ x: state.dn, y: cur.eff, color: C.total }],
+      tipX: x => `Δn = ${fmtSci(x)} cm⁻³`, tipY: v => fmtTime(v) });
+  } else if (tab === "ET") {
+    const lim = etLimit(), xs = [];
+    for (let i = 0; i <= 240; i++) xs.push(-lim + 2 * lim * i / 240);
+    const rows = xs.map(E => taus(md, state.dn, E)), mk = trapMarks(md, state.dn);
+    const srh = rows.map(r => r.srh);
+    const [lo, hi] = rangeOf([rows.map(r => r.eff), srh, [cur.rad, cur.aug]], Math.min(...srh) / 10, Math.min(...srh) * 1e7);
+    linePlot(cv, { height: H, xlog: false, ylog: true, xmin: -lim, xmax: lim, ymin: lo, ymax: hi,
+      xlabel: "Trap level E_T − E_i (eV)   ← E_V side · E_C side →", ylabel: "Lifetime τ (s)", series: seriesFrom(xs, rows, C),
+      xfmt: v => (Math.abs(v) < 1e-9 ? "0" : v.toFixed(1)),
+      vmarks: [{ x: mk.lo, dash: [1, 3], color: C.srh, label: mk.lo.toFixed(3) + " eV", row: 1, side: "left" }, { x: mk.up, dash: [1, 3], color: C.srh, label: "+" + mk.up.toFixed(3) + " eV", row: 1 }, { x: state.ET, label: "now" }],
+      points: [{ x: state.ET, y: cur.srh, color: C.srh }],
+      tipX: x => `E_T − E_i = ${x.toFixed(3)} eV`, tipY: v => fmtTime(v) });
+  } else {
+    const d = decay(md, state.dn);
+    const unit = d.tEnd < 1e-6 ? [1e-9, "ns"] : d.tEnd < 1e-3 ? [1e-6, "µs"] : d.tEnd < 1 ? [1e-3, "ms"] : [1, "s"];
+    const xs = d.pts.map(p => p[0] / unit[0]), ys = d.pts.map(p => p[1]);
+    const lli = xs.map(t => state.dn * Math.exp(-t * unit[0] / d.tauL));
+    const lo = Math.pow(10, Math.floor(Math.log10(Math.max(ys[ys.length - 1] / 3, 1e-3)))), hi = Math.pow(10, Math.ceil(Math.log10(state.dn * 3)));
+    const tauAt = ys.map(v => taus(md, v).eff);
+    linePlot(cv, { height: H, xlog: false, ylog: true, xmin: 0, xmax: d.tEnd / unit[0], ymin: lo, ymax: hi, rightPad: 96,
+      xlabel: `Time after light off (${unit[1]})`, ylabel: "Δn (cm⁻³)",
+      series: [
+        { xs, ys, color: C.total, width: 2.5, name: "Δn(t)", label: "Δn(t)" },
+        { xs, ys: lli, color: C.text2, width: 1.5, dash: [5, 4], name: `e^(−t/τ), τ = ${fmtTime(d.tauL)}`, label: `τ = ${fmtTime(d.tauL)}` }
+      ],
+      hmarks: [{ y: md.maj, label: "Δn = doping" }],
+      xfmt: v => String(+v.toPrecision(3)),
+      tipX: x => { const i = xs.indexOf(x); return `t = ${+x.toPrecision(3)} ${unit[1]}, local τ = ${fmtTime(tauAt[i])}`; },
+      tipY: v => fmtSci(v, 3) + " cm⁻³" });
+  }
+  const T = TABS.find(t => t.id === tab);
+  document.getElementById("caption").innerHTML = `<p><b>Look for:</b> ${T.look}</p><p class="muted"><b>Why:</b> ${T.why}</p>`;
+}
+
+// ---------------------------------------------------------- readout
+function renderReadout(C) {
+  const md = model(state), t = taus(md, state.dn);
+  const r = { rad: 1 / t.rad, aug: 1 / t.aug, srh: 1 / t.srh }, tot = r.rad + r.aug + r.srh;
+  let win = "srh"; if (r.aug > r[win]) win = "aug"; if (r.rad > r[win]) win = "rad";
+  const ratio = state.dn / md.maj, hi = ratio > 1;
+  const regime = ratio < 0.1 ? "low injection" : hi ? "high injection" : "moderate injection";
+  const names = { rad: "Radiative", aug: "Auger", srh: "SRH" };
+  document.getElementById("tauEff").textContent = "τ = " + fmtTime(t.eff);
+  document.getElementById("tag").innerHTML = `<b>${names[win]}-limited</b> · ${(100 * r[win] / tot).toFixed(0)}% of recombination`;
+  const parts = document.getElementById("parts"); parts.replaceChildren();
+  for (const k of ["rad", "aug", "srh"]) {
+    const s = document.createElement("span");
+    const i = document.createElement("i"); i.className = "key thick"; i.style.borderColor = C[k];
+    const b = document.createElement("b"); b.textContent = fmtTime(t[k]);
+    s.append(i, document.createTextNode(names[k] + " "), b); parts.appendChild(s);
+  }
+  const isN = state.type === "n", mino = isN ? "hole" : "electron";
+  let why;
+  if (win === "srh") why = hi
+    ? `Traps must wait for both an electron and a hole, so τ approaches τ<sub>n0</sub> + τ<sub>p0</sub> = ${fmtTime(md.tn0 + md.tp0)}.`
+    : `Each trap only needs to catch a minority ${mino}: τ ≈ 1/(σv<sub>th</sub>N<sub>T</sub>) = ${fmtTime(isN ? md.tp0 : md.tn0)} for a midgap trap, whatever the doping.`;
+  else if (win === "aug") why = hi
+    ? `Three carriers meet far more often when n ≈ p ≈ Δn: τ ≈ 1/(2CΔn²).`
+    : `Auger needs two majority carriers next to the minority carrier: τ = 1/(CN²) collapses at heavy doping.`;
+  else why = MATERIALS[state.mat].gap === "direct"
+    ? `Direct gap: an electron and hole recombine by emitting a photon alone, no phonon needed (τ = 1/(BN)).`
+    : `Almost no traps and too little doping for Auger: this is the intrinsic radiative limit of pure Si.`;
+  document.getElementById("why").innerHTML = why;
+  document.getElementById("meta").innerHTML =
+    `${regime} (Δn/${isN ? "n" : "p"}<sub>0</sub> = ${fmtSci(ratio)}) · n<sub>0</sub> = ${fmtSci(md.n0)}, p<sub>0</sub> = ${fmtSci(md.p0)} cm⁻³ · ` +
+    `n<sub>i</sub> = ${fmtSci(md.ni)} cm⁻³ · light needed G<sub>L</sub> = ${fmtSci(state.dn / t.eff)} cm⁻³s⁻¹`;
+
+  const tbl = (title, xs, xlab, fn) => {
+    let s = `<p class="note" style="margin-top:10px">${title}</p><table><thead><tr><th>${xlab}</th><th>τ_rad</th><th>τ_Aug</th><th>τ_SRH</th><th>τ_eff</th></tr></thead><tbody>`;
+    for (const x of xs) { const q = fn(x); s += `<tr><td>${fmtSci(x)}</td><td>${fmtTime(q.rad)}</td><td>${fmtTime(q.aug)}</td><td>${fmtTime(q.srh)}</td><td>${fmtTime(q.eff)}</td></tr>`; }
+    return s + "</tbody></table>";
+  };
+  document.getElementById("tables").innerHTML =
+    tbl(`Lifetime vs doping (Δn = ${fmtSci(state.dn)} cm⁻³)`, [1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20], "N (cm⁻³)", N => taus(model({ ...state, N }), state.dn)) +
+    tbl(`Lifetime vs injection (N = ${fmtSci(state.N)} cm⁻³)`, [1e8, 1e10, 1e12, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19], "Δn (cm⁻³)", d => taus(md, d));
+}
+
+let raf = 0;
+function update() { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }
+function render() { const C = colors(); renderReadout(C); drawChart(C); }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+window.addEventListener("resize", update);
+buildControls(); renderTabs(); syncControls(); render();
+</script>
+</body>
+</html>

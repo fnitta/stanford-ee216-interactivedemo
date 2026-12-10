@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOS capacitor: where does the gate voltage go?</title>
+<style>
+  :root { --ink:#1d2430; --muted:#5b6575; --line:#dfe3e8; --bg:#f6f7f9; --card:#fff;
+          --accent:#2f6f68; --ox:#7f77dd; --si:#d85a30; --blue:#2d6cc0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         color:var(--ink); background:var(--bg); line-height:1.5; }
+  header { display:flex; justify-content:space-between; align-items:flex-start;
+           max-width:1240px; margin:0 auto; padding:24px 24px 12px; }
+  h1 { margin:0; font-size:28px; font-weight:600; letter-spacing:-0.01em; }
+  .byline { color:var(--muted); margin-top:2px; }
+  button { font:inherit; cursor:pointer; background:#fff; border:1px solid var(--line);
+           border-radius:8px; padding:6px 12px; color:var(--ink); }
+  button:hover { background:#f0f2f4; }
+  .wrap { max-width:1240px; margin:0 auto; padding:0 24px 24px; }
+  .card { display:grid; grid-template-columns: 300px minmax(0,1fr); background:var(--card);
+          border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  aside { background:#f1f4f5; padding:20px; border-right:1px solid var(--line); }
+  aside h2 { font-size:12px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted);
+             margin:0 0 14px; }
+  .ctl { margin-bottom:18px; }
+  .ctl .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .ctl label { font-weight:600; font-size:14px; }
+  .ctl .val { font-weight:600; color:var(--accent); font-size:14px; white-space:nowrap; }
+  .ctl input[type=range] { width:100%; accent-color:var(--accent); margin:6px 0 2px; }
+  .ctl .hint { font-size:12px; color:var(--muted); }
+  .ctl select { width:100%; font:inherit; padding:5px 8px; border:1px solid var(--line);
+                border-radius:8px; margin-top:6px; background:#fff; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .chips button { padding:3px 8px; font-size:12px; }
+  .check { display:flex; gap:8px; align-items:flex-start; font-size:14px; margin-bottom:16px; }
+  .cases { display:flex; flex-wrap:wrap; gap:6px; }
+  .cases button { font-size:13px; }
+  section.out { padding:20px 24px; }
+  .metrics { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; }
+  .m { border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  .m .l { font-size:12px; color:var(--muted); }
+  .m .v { font-size:20px; font-weight:600; }
+  .m .v small { font-size:12px; font-weight:400; color:var(--muted); }
+  .m .s { font-size:12px; color:var(--muted); }
+  .badge { display:inline-block; padding:1px 8px; border-radius:6px; font-size:16px; }
+  .split { margin:14px 0 6px; }
+  .split .lbl { font-size:13px; color:var(--muted); margin-bottom:4px; }
+  .bar { display:flex; height:22px; border-radius:6px; overflow:hidden; border:1px solid var(--line); }
+  .bar div { display:flex; align-items:center; justify-content:center; font-size:12px; color:#fff;
+             white-space:nowrap; overflow:hidden; }
+  .panel-title { display:flex; justify-content:space-between; align-items:center; margin:14px 0 4px; }
+  .panel-title h3 { margin:0; font-size:17px; }
+  .tabs { display:flex; gap:2px; background:#eef1f3; padding:3px; border-radius:9px; }
+  .tabs button { border:none; background:transparent; padding:4px 10px; font-size:13px; }
+  .tabs button.on { background:#fff; box-shadow:0 0 0 1px var(--line); }
+  svg { width:100%; height:auto; display:block; font-family:inherit; }
+  .look { background:#f6f8f9; border:1px solid var(--line); border-radius:10px; padding:10px 14px;
+          font-size:14px; margin-top:8px; }
+  .look b { color:var(--accent); }
+  .foot { display:flex; justify-content:space-between; font-size:13px; color:var(--muted);
+          border-top:1px solid var(--line); margin-top:12px; padding-top:8px; }
+  .foot a { color:var(--accent); }
+  .desc { max-width:1240px; margin:0 auto; padding:8px 24px 40px; }
+  .desc h2 { font-size:20px; }
+  .desc p, .desc li { font-size:15px; }
+  .desc code { background:#eef1f3; padding:0 4px; border-radius:4px; }
+  @media (max-width: 900px) { .card { grid-template-columns:1fr; } aside { border-right:none; }
+    .metrics { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>MOS capacitor: where does the gate voltage go?</h1>
+    <div class="byline">by Zara Jahan · EE 216 interactive demo</div>
+  </div>
+  <button id="reset">Reset demo</button>
+</header>
+
+<div class="wrap">
+<div class="card">
+  <aside>
+    <h2>The inputs</h2>
+    <div class="ctl">
+      <div class="top"><label for="na">Substrate doping N<sub>A</sub></label><span class="val" id="na-v"></span></div>
+      <input type="range" id="na" min="15" max="18" step="0.01" value="17">
+      <div class="hint">p-type, log scale, acceptors in cm⁻³</div>
+    </div>
+    <div class="ctl">
+      <label for="diel">Gate dielectric</label>
+      <select id="diel">
+        <option value="SiO2">SiO₂ (κ = 3.9)</option>
+        <option value="Al2O3">Al₂O₃ (κ = 9)</option>
+        <option value="HfO2">HfO₂ (κ = 20)</option>
+      </select>
+    </div>
+    <div class="ctl">
+      <div class="top"><label for="tox">Dielectric thickness x<sub>ox</sub></label><span class="val" id="tox-v"></span></div>
+      <input type="range" id="tox" min="1" max="50" step="0.5" value="10">
+      <div class="hint" id="eot"></div>
+    </div>
+    <div class="ctl">
+      <div class="top"><label for="phim">Gate work function Φ<sub>M</sub></label><span class="val" id="phim-v"></span></div>
+      <input type="range" id="phim" min="3.9" max="5.3" step="0.01" value="4.10">
+      <div class="chips"><button data-phim="4.05">n⁺ poly 4.05</button><button data-phim="4.10">Al 4.10</button><button data-phim="5.17">p⁺ poly 5.17</button></div>
+    </div>
+    <div class="ctl">
+      <div class="top"><label for="qf">Fixed interface charge Q<sub>f</sub>/q</label><span class="val" id="qf-v"></span></div>
+      <input type="range" id="qf" min="-10" max="10" step="0.5" value="0">
+      <div class="hint">At the dielectric/Si interface, in 10¹¹ cm⁻² (SiO₂ is usually positive)</div>
+    </div>
+    <div class="ctl">
+      <div class="top"><label for="vg">Gate voltage V<sub>G</sub></label><span class="val" id="vg-v"></span></div>
+      <input type="range" id="vg" min="-3" max="3" step="0.01" value="0">
+      <div class="hint">Gate relative to the grounded substrate</div>
+    </div>
+    <label class="check"><input type="checkbox" id="noox"> <span>Remove the dielectric: metal directly on Si (Schottky contact, depletion only)</span></label>
+    <h2>Try a case</h2>
+    <div class="cases">
+      <button data-case="eq">Equilibrium (V = 0)</button>
+      <button data-case="fb">Flat band</button>
+      <button data-case="th">Threshold</button>
+      <button data-case="inv">Strong inversion</button>
+      <button data-case="thick">Thick oxide</button>
+      <button data-case="hik">High-κ, same EOT</button>
+      <button data-case="qf">Positive Q<sub>f</sub></button>
+      <button data-case="sch">No oxide (Schottky)</button>
+    </div>
+  </aside>
+
+  <section class="out">
+    <div class="metrics">
+      <div class="m"><div class="l">Regime</div><div class="v" id="m-reg"></div><div class="s" id="m-reg-s"></div></div>
+      <div class="m"><div class="l">Flat-band voltage V<sub>FB</sub></div><div class="v" id="m-vfb"></div><div class="s" id="m-vfb-s"></div></div>
+      <div class="m"><div class="l">Threshold voltage V<sub>T</sub></div><div class="v" id="m-vt"></div><div class="s" id="m-vt-s"></div></div>
+      <div class="m"><div class="l">Depletion width x<sub>d</sub></div><div class="v" id="m-xd"></div><div class="s" id="m-xd-s"></div></div>
+      <div class="m"><div class="l">Surface potential φ<sub>s</sub></div><div class="v" id="m-phis"></div><div class="s" id="m-phis-s"></div></div>
+      <div class="m"><div class="l">Fields ℰ<sub>ox</sub> / ℰ<sub>s</sub></div><div class="v" id="m-e"></div><div class="s" id="m-e-s"></div></div>
+      <div class="m"><div class="l" id="m-q-l">Mobile sheet charge</div><div class="v" id="m-q"></div><div class="s" id="m-q-s"></div></div>
+      <div class="m"><div class="l">Capacitance C<sub>HF</sub> / C<sub>LF</sub></div><div class="v" id="m-c"></div><div class="s" id="m-c-s"></div></div>
+    </div>
+
+    <div class="split">
+      <div class="lbl" id="split-lbl"></div>
+      <div class="bar"><div id="bar-ox" style="background:var(--ox)"></div><div id="bar-si" style="background:var(--si)"></div></div>
+    </div>
+
+    <div class="panel-title"><h3>The device</h3><span style="font-size:12px;color:var(--muted)">Field lines run from + charge to − charge</span></div>
+    <svg id="dev" viewBox="0 0 760 200" role="img" aria-label="Cross-section of gate metal, dielectric and p-type silicon with charges and field lines"></svg>
+
+    <div class="panel-title">
+      <h3 id="chart-title">Charge density</h3>
+      <div class="tabs" id="tabs">
+        <button data-tab="charge" class="on">Charge</button>
+        <button data-tab="field">Field</button>
+        <button data-tab="potential">Potential</button>
+        <button data-tab="bands">Bands</button>
+        <button data-tab="cv">C–V</button>
+      </div>
+    </div>
+    <svg id="chart" viewBox="0 0 760 340" role="img" aria-label="Plot for the selected tab"></svg>
+    <div class="look" id="look"></div>
+    <div class="foot"><span id="foot-l">300 K · p-type Si · depletion approximation</span><a href="#" id="csv">Download plotted data (.csv)</a></div>
+  </section>
+</div>
+</div>
+
+<section class="desc">
+  <h2>Description</h2>
+  <p><b>Overview.</b> A MOS capacitor is a metal–semiconductor contact with an insulator in the middle. The gate voltage beyond flat band, <code>V − Φ<sub>MS</sub>/q</code>, splits into a drop across the dielectric, <code>φ<sub>ox</sub></code>, and band bending in the silicon, <code>φ<sub>s</sub></code>. This demo shows that split alongside the physical charges, the field lines that connect them, and the resulting charge, field, potential, band and C–V plots, all on one depth axis.</p>
+  <p><b>What to look for.</b></p>
+  <ul>
+    <li><b>A voltage divider.</b> The dielectric and the depletion region act like two capacitors in series that carry the same charge. Thinner or higher-κ dielectrics (larger C<sub>ox</sub>) send more of the gate voltage into the silicon.</li>
+    <li><b>Depletion grows, then stops.</b> Below threshold, x<sub>d</sub> grows with gate voltage. At φ<sub>s</sub> = 2φ<sub>f</sub> the surface becomes as n-type as the bulk is p-type, and electrons respond so steeply (n<sub>s</sub> ∝ e<sup>qφ<sub>s</sub>/kT</sup>) that x<sub>d</sub> and φ<sub>s</sub> freeze. Every extra volt then drops across the oxide and adds inversion charge Q<sub>inv</sub> = C<sub>ox</sub>(V − V<sub>T</sub>).</li>
+    <li><b>The field jumps at the interface.</b> Gauss's law (ε<sub>ox</sub>ℰ<sub>ox</sub> = ε<sub>s</sub>ℰ<sub>s</sub> with no interface charge) makes the dielectric field larger by ε<sub>s</sub>/ε<sub>ox</sub>: 3× for SiO₂, smaller for high-κ. Field lines end one by one on exposed acceptors, so the field in Si falls linearly to zero at x<sub>d</sub>.</li>
+    <li><b>Fixed charge shifts everything.</b> Positive Q<sub>f</sub> shifts V<sub>FB</sub>, V<sub>T</sub> and the whole C–V curve by −Q<sub>f</sub>/C<sub>ox</sub>.</li>
+    <li><b>Remove the oxide to get a Schottky contact.</b> The silicon part of every plot keeps the same shape (same box, triangle and parabola), so the silicon equations are identical. The only change is that all of the voltage now bends the silicon bands.</li>
+  </ul>
+  <p><b>Model and assumptions.</b> p-type Si at 300 K with uniform N<sub>A</sub>, full ionization, nondegenerate statistics (kT/q = 0.025852 V, n<sub>i</sub> = 10¹⁰ cm⁻³, ε<sub>s</sub> = 11.7ε<sub>0</sub>, χ<sub>Si</sub> = 4.05 eV, E<sub>G</sub> = 1.12 eV, E<sub>i</sub> at midgap). φ<sub>f</sub> = (kT/q)ln(N<sub>A</sub>/n<sub>i</sub>), Φ<sub>S</sub> = χ + E<sub>G</sub>/2 + qφ<sub>f</sub>, C<sub>ox</sub> = κε<sub>0</sub>/x<sub>ox</sub>, V<sub>FB</sub> = Φ<sub>MS</sub>/q − Q<sub>f</sub>/C<sub>ox</sub>. Depletion (V<sub>FB</sub> &lt; V &lt; V<sub>T</sub>): x<sub>d</sub> = (ε<sub>s</sub>/C<sub>ox</sub>)[√(1 + 2(V − V<sub>FB</sub>)C<sub>ox</sub>²/(ε<sub>s</sub>qN<sub>A</sub>)) − 1], φ<sub>s</sub> = qN<sub>A</sub>x<sub>d</sub>²/2ε<sub>s</sub>. Inversion: φ<sub>s</sub> = 2φ<sub>f</sub>, x<sub>d,max</sub> = √(4ε<sub>s</sub>φ<sub>f</sub>/qN<sub>A</sub>), V<sub>T</sub> = V<sub>FB</sub> + qN<sub>A</sub>x<sub>d,max</sub>/C<sub>ox</sub> + 2φ<sub>f</sub>. Accumulation and inversion layers are treated as sheets (φ<sub>s</sub> ≈ 0 and 2φ<sub>f</sub>), so the C–V curve has sharp corners rather than the smooth real curve; the real curve passes C<sub>FB</sub> = (1/C<sub>ox</sub> + L<sub>D</sub>/ε<sub>s</sub>)<sup>−1</sup> at V<sub>FB</sub>. No interface traps, mobile ions or oxide-trapped charge; no gate leakage or quantum effects. The no-oxide mode shows the metal–Si (Schottky) depletion region only.</p>
+  <p><b>Source.</b> EE 216 original lecture notes by Prof. Dan Congreve: "MOS capacitors" (pp. 3–9: electrostatics, regimes, V<sub>FB</sub>, V<sub>T</sub>; pp. 10–13: C–V; pp. 14–15: fixed charge) and "Metal–semiconductor contacts" (pp. 5–7: Schottky depletion and capacitance). Background: R. F. Pierret, <i>Semiconductor Device Fundamentals</i>, ch. 16–18.</p>
+  <p><b>Check.</b> For N<sub>A</sub> = 10¹⁷ cm⁻³, 10 nm SiO₂ and an Al gate (Φ<sub>M</sub> = 4.10 eV), by hand: φ<sub>f</sub> = 0.0259 ln(10⁷) = 0.417 V, Φ<sub>S</sub> = 5.027 eV, V<sub>FB</sub> = −0.927 V, x<sub>d,max</sub> = 104 nm, qN<sub>A</sub>x<sub>d,max</sub>/C<sub>ox</sub> = 0.482 V, V<sub>T</sub> = 0.388 V. The demo gives the same values. Adding Q<sub>f</sub> = 5×10¹¹ cm⁻² shifts V<sub>FB</sub> by −0.23 V, matching the example on p. 15 of Prof. Congreve's MOS capacitors notes (≈ −0.2 V).</p>
+  <p><b>LLM use.</b> Claude (Anthropic, Claude Opus 5.5) wrote the code and the first draft of this writeup. The physics was checked against the equations in Prof. Congreve's MOS capacitors notes and a hand calculation (above).</p>
+</section>
+
+<script src="mosphysics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

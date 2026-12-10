@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive comparison of ohmic and Schottky metal–semiconductor contacts.">
+  <title>Metal Contact Lab</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="lab-layout.css">
+</head>
+<body>
+  <header class="topbar">
+    <span>EE 216 · Interactive demos</span>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <h1>Metal–semiconductor contacts</h1>
+      <p class="lede">Compare Schottky and ohmic contacts by changing the metal work function, silicon doping, and applied bias.</p>
+    </section>
+
+    <section class="lab" aria-label="Interactive contact simulator">
+      <aside class="controls">
+        <div class="panel-head">
+          <div><p class="kicker">The inputs</p><h2>Interface controls</h2></div>
+          <button id="reset" class="text-button" type="button">Reset</button>
+        </div>
+
+        <div class="field">
+          <div class="field-row"><label for="type">Semiconductor</label><output id="typeOut">n-type Si</output></div>
+          <div class="segmented" id="typeGroup">
+            <button type="button" data-type="n" class="active" aria-pressed="true">n-type</button>
+            <button type="button" data-type="p" aria-pressed="false">p-type</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row"><label for="work">Metal work function Φ<sub>M</sub></label><output id="workOut">4.75 eV</output></div>
+          <input id="work" type="range" min="4.05" max="5.35" step="0.01" value="4.75">
+          <div class="range-labels"><span>4.05 eV</span><span>5.35 eV</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-row"><label for="doping">Doping concentration</label><output id="dopingOut">1.0 × 10¹⁶ cm⁻³</output></div>
+          <input id="doping" type="range" min="14" max="20" step="0.05" value="16">
+          <div class="range-labels"><span>10¹⁴</span><span>10²⁰ cm⁻³</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-row"><label for="bias">Applied bias V</label><output id="biasOut">0.00 V</output></div>
+          <input id="bias" type="range" min="-1" max="1" step="0.01" value="0">
+          <div class="range-labels"><span>−1.00 V</span><span>+1.00 V</span></div>
+          <p class="hint">Positive bias is metal relative to semiconductor.</p>
+        </div>
+
+        <div class="presets">
+          <p class="kicker">Try a case</p>
+          <div class="preset-grid">
+            <button type="button" data-preset="schottky">Clear barrier</button>
+            <button type="button" data-preset="ohmic">Heavy doping</button>
+            <button type="button" data-preset="reverse">Reverse bias</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="stage">
+        <div class="stage-head">
+          <div><p class="kicker">Live interpretation</p><h2 id="verdict">Schottky-like contact</h2></div>
+          <span id="badge" class="badge schottky">Rectifying</span>
+        </div>
+
+        <div class="metrics">
+          <div><span>Barrier height Φ<sub>B</sub></span><strong id="barrierMetric">0.70 eV</strong><small id="barrierNote">for majority carriers</small></div>
+          <div><span>Depletion width W</span><strong id="widthMetric">0.30 µm</strong><small id="widthNote">moderate space-charge region</small></div>
+          <div><span>Contact behavior</span><strong id="ratioMetric">High asymmetry</strong><small id="ratioNote">current favors one polarity</small></div>
+        </div>
+
+        <div class="plot-card">
+          <div class="plot-head"><div><p class="kicker">Energy-band view</p><h3 id="plotTitle">Band bending at the interface</h3></div><div class="legend"><span><i class="ec"></i>E<sub>C</sub></span><span><i class="ef"></i>E<sub>F</sub></span><span><i class="ev"></i>E<sub>V</sub></span></div></div>
+          <svg id="bandPlot" viewBox="0 0 760 310" role="img" aria-labelledby="plotTitle plotDesc">
+            <desc id="plotDesc">Energy band diagram across a metal semiconductor contact.</desc>
+            <defs><linearGradient id="metalBg" x1="0" x2="1"><stop offset="0" stop-color="#1d2939"/><stop offset="1" stop-color="#344054"/></linearGradient><linearGradient id="semiBg" x1="0" x2="1"><stop offset="0" stop-color="#eef6ff"/><stop offset="1" stop-color="#f8fbff"/></linearGradient></defs>
+            <rect x="42" y="30" width="210" height="230" fill="#f2f4f7"/>
+            <rect x="252" y="30" width="466" height="230" rx="14" fill="url(#semiBg)"/>
+            <line x1="252" y1="30" x2="252" y2="260" stroke="#f79009" stroke-width="3" stroke-dasharray="6 7"/>
+            <line id="metalEf" x1="62" y1="140" x2="252" y2="140" stroke="#087443" stroke-width="2" stroke-dasharray="8 7"/>
+            <line id="metalVacuum" x1="62" y1="97" x2="252" y2="97" stroke="#475467" stroke-width="1.5"/>
+            <path id="semiVacuum" fill="none" stroke="#475467" stroke-width="1.5"/>
+            <text id="semiVacuumLabel" x="687" y="64" text-anchor="end" fill="#344054">E₀ · Silicon vacuum level</text>
+            <path id="workBracket" d="M74 97 H84 M79 97 V140 M74 140 H84" fill="none" stroke="#344054" stroke-width="1.5"/>
+            <text id="vacuumLabel" x="62" y="91" fill="#344054">E₀ · Vacuum level</text>
+            <text id="workLabel" x="90" y="123" fill="#344054">ΦM = 4.75 eV</text>
+            <text id="metalFermiLabel" x="62" y="157" fill="#344054">EF · Metal Fermi level</text>
+            <path id="ecPath" d="M260 80 C360 80 390 108 500 108 L690 108" fill="none" stroke="#1570ef" stroke-width="4" stroke-linecap="round"/>
+            <path id="evPath" d="M260 210 C360 210 390 238 500 238 L690 238" fill="none" stroke="#7f56d9" stroke-width="4" stroke-linecap="round"/>
+            <line id="semiEf" x1="260" y1="150" x2="690" y2="150" stroke="#12b76a" stroke-width="3" stroke-dasharray="8 7"/>
+            <text x="62" y="21" fill="#344054">METAL</text><text id="semiLabel" x="276" y="21" fill="#475467">n-type silicon</text>
+            <text id="barrierText" x="698" y="55" text-anchor="end" fill="#b54708">ΦB = 0.70 eV</text>
+            <text id="builtInLabel" x="698" y="124" text-anchor="end" fill="#344054">Vbi = 0.495 V</text>
+            <path d="M42 275 H718 M711 270 L718 275 L711 280 M252 269 V281" fill="none" stroke="#475467" stroke-width="1.5"/>
+            <text x="252" y="298" text-anchor="middle" fill="#344054">x = 0 · Interface</text>
+            <text x="718" y="298" text-anchor="end" fill="#344054">Position x</text>
+          </svg>
+          <p class="hint">The metal work function Φ<sub>M</sub> is the energy gap from the metal Fermi level to vacuum, E₀ − E<sub>F,M</sub>. Both materials share the same vertical energy scale. Horizontal distances are schematic.</p>
+          <p id="explanation" class="explanation"><strong>What you’re seeing:</strong> the bands bend upward near this n-type interface, creating a depletion barrier. Majority electrons must overcome it, so current rectifies.</p>
+        </div>
+
+        <details class="explanation">
+          <summary><strong>Equations behind the plots</strong></summary>
+          <p><strong>Interface barrier.</strong> The ideal Schottky–Mott energies are Bₙ = Φ<sub>M</sub> − χ and Bₚ = E<sub>g</sub> − Bₙ. The barrier readout shows max(0, B) in eV for the selected carrier.</p>
+          <p><strong>Built-in potential and bias.</strong> The bulk Fermi-level offset Δ is k<sub>B</sub>T ln(N<sub>C</sub>/N<sub>D</sub>) for electrons or k<sub>B</sub>T ln(N<sub>V</sub>/N<sub>A</sub>) for holes. V<sub>bi</sub> = (B − Δ)/q, with energies converted to joules, or simply B − Δ numerically for energies in eV. The signed potential drop U = V<sub>bi</sub> − V for n-type or V<sub>bi</sub> + V for p-type. <strong>Current U: <output id="bendMetric">0.495 V</output>.</strong> Bias changes U while leaving B fixed.</p>
+          <p><strong>Depletion width.</strong> W = √[2ε<sub>Si</sub> max(0, U)/(qN)], where N is the donor or acceptor density. With ε<sub>Si</sub> = 12ε<sub>0</sub> = 12 × (8.85 × 10⁻¹⁴) = 1.062 × 10⁻¹² F/cm and N in cm⁻³, W is in cm before conversion. W = 0 indicates no depletion in this approximation. The band drawing is schematic.</p>
+          <p><strong>I–V.</strong> The sketches illustrate thermionic emission, I = sI<sub>S</sub>[exp(sqV/k<sub>B</sub>T) − 1], with I<sub>S</sub> = A<sub>j</sub>A*T² exp(−B/k<sub>B</sub>T) in consistent energy units, and ideal ohmic response, I = V/R<sub>C</sub>. Here s = +1 for n-type and −1 for p-type, A<sub>j</sub> is junction area, A* is the effective Richardson constant, and R<sub>C</sub> is contact resistance. The plot has no calibrated current scale.</p>
+          <p><strong>Ohmic-like rule.</strong> The demo flags a contact if V<sub>bi</sub> ≤ 0 or its equilibrium depletion width is positive and at most 5 nm. The latter is a teaching cutoff based on the lecture’s 2.5–5 nm tunneling scale. At heavy doping the nondegenerate Fermi-level estimate is approximate.</p>
+          <p><strong>Reference.</strong> EE 216, <cite>Metal–semiconductor contacts</cite>, pp. 2–9 and 10–15. The notes also discuss Fermi-level pinning and measured contact resistivity.</p>
+        </details>
+        <div class="iv-card">
+          <div><p class="kicker">Qualitative I–V signature</p><h3 id="ivTitle">Rectifying response</h3><p id="ivCopy">Forward current rises rapidly; reverse current stays small.</p></div>
+          <svg id="ivPlot" viewBox="0 0 300 180" role="img" aria-label="Qualitative current voltage curve"><line x1="28" y1="92" x2="280" y2="92"/><line x1="150" y1="15" x2="150" y2="165"/><path id="ivPath" d="M35 102 C90 102 125 101 148 96 C185 87 210 70 230 30 C245 17 260 14 275 13"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="compare">
+      <h2>Model assumptions</h2>
+      <p class="model-note"><strong>Teaching model.</strong> Uses the ideal Schottky–Mott barrier, silicon electron affinity χ = 4.05 eV, E<sub>g</sub> = 1.12 eV, 300 K, and a depletion approximation. Interface states, image-force lowering, Fermi-level pinning, and exact contact resistivity are outside this simplified visual model.</p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

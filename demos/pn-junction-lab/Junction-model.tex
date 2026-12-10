@@ -1,0 +1,77 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath}
+\pagestyle{plain}
+\begin{document}
+\section*{Silicon PN junction: model and assumptions}
+The visualizer models a one-dimensional abrupt silicon junction in steady state at uniform temperature \(T\). Position \(x\) increases from p to n, with the metallurgical junction at \(x=0\). Positive applied voltage \(V\) gives forward bias. Both \(J_n\) and \(J_p\) denote conventional current densities in \(\mathrm{A/cm^2}\).
+
+\subsection*{Current transfer across the depletion region}
+Let \(U=R-G\) be the net recombination rate in \(\mathrm{cm^{-3}\,s^{-1}}\) and \(q>0\) the elementary charge. Steady-state continuity requires
+\[
+  \frac{dJ_n}{dx}=qU,\qquad \frac{dJ_p}{dx}=-qU,\qquad
+  J_n(x)+J_p(x)=J_{\mathrm{terminal}}.
+\]
+The space-charge region (SCR) extends from \(a=-x_p\) to \(b=x_n\). The two SCR traces measure the signed changes accumulated since the p-side edge. As carriers are lost to recombination, current is transferred from hole movement to electron movement. Hence, total current delta incurred by recombination is 0. An analogous argument can be made for generation. The visualizer depicts charge transferrence through the gradual loss in SCR hole current, mirrored by an equivalent gain in electron current. For \(a\le x\le b\),
+\[
+ \Delta J_{n,\mathrm{SCR}}(x)=q\int_a^x U(s)\,ds,\qquad
+ \Delta J_{p,\mathrm{SCR}}(x)=-\Delta J_{n,\mathrm{SCR}}(x).
+\]
+For a uniform net rate \(U_0\), the traces are straight lines with slopes \(+qU_0\) and \(-qU_0\). Their edge values are \(+qU_0W\) and \(-qU_0W\), where \(W=b-a\). Net generation reverses both slopes. The display holds each trace at zero to the left of the SCR and at its accumulated value to the right.
+
+\subsection*{Analytical mode}
+With thermal voltage \(V_T=k_BT/q\), intrinsic concentration \(n_i(T)\), silicon permittivity \(\varepsilon_s\), and uniform acceptor and donor densities \(N_A,N_D\), the depletion approximation gives the built-in voltage \(\phi_{\mathrm{bi}}\) and width \(W\):
+\[
+ \phi_{\mathrm{bi}}=V_T\ln\!\frac{N_A N_D}{n_i^2},\qquad
+ W=\sqrt{\frac{2\varepsilon_s}{q}
+ \left(\frac{1}{N_A}+\frac{1}{N_D}\right)(\phi_{\mathrm{bi}}-V)}.
+\]
+
+The excess concentrations are \(\Delta_n=n-n_0\) for electrons and \(\Delta_p=p-p_0\) for holes, measured relative to equilibrium. Under low injection, minority carriers in the two neutral bases obey
+\begin{align*}
+ D_n\Delta_n''-\Delta_n/\tau_{n,\mathrm{eff}}&=0, &
+ \Delta_n(a)&=\frac{n_i^2}{N_A}(e^{V/V_T}-1) &&\text{(p base)},\\
+ D_p\Delta_p''-\Delta_p/\tau_{p,\mathrm{eff}}&=0, &
+ \Delta_p(b)&=\frac{n_i^2}{N_D}(e^{V/V_T}-1) &&\text{(n base)}.
+\end{align*}
+In the long-base approximation the excess densities decay away from the depletion edges:
+\[
+ \Delta_n(x)=\Delta_n(a)e^{(x-a)/L_n}\quad(x\le a),\qquad
+ \Delta_p(x)=\Delta_p(b)e^{-(x-b)/L_p}\quad(x\ge b),
+\]
+where \(D_i=\mu_i V_T\) and \(L_i=\sqrt{D_i\tau_{i,\mathrm{eff}}}\).
+Evaluating the minority diffusion currents at the edges and integrating the SCR loss gives
+\[
+ \boxed{J_{\rm total}=q n_i^2(e^{V/V_T}-1)
+ \left(\frac{D_n}{N_A L_n}+\frac{D_p}{N_D L_p}\right)
+ +q\int_a^b U(x)\,dx.}
+\]
+The two injection terms include quasi-neutral-region (QNR) recombination. The analytical base lengths specify the plotted intervals. This approximation describes physical contacts many diffusion lengths from the junction. With QNR recombination disabled, the model uses its zero-loss limit, \(L_i\to\infty\), with constant excess and zero minority diffusion current on that side.
+
+\newpage
+\subsection*{Recombination law}
+For trap energy \(E_t\) relative to intrinsic level \(E_i\), the Shockley--Read--Hall rate is
+\[
+ U_{\rm SRH}=\frac{np-n_i^2}{\tau_p(n+n_1)+\tau_n(p+p_1)},\qquad
+ n_1=n_i e^{(E_t-E_i)/(k_BT)},\quad p_1=n_i^2/n_1 .
+\]
+Here \(n,p\) are local electron and hole densities and \(\tau_n,\tau_p\) are capture lifetimes. At thermal equilibrium \(np=n_i^2\), so this rate vanishes. Optional radiative and Auger contributions are
+\[
+ U_{\rm rad}=B(np-n_i^2),\qquad
+ U_{\rm Auger}=(C_n n+C_p p)(np-n_i^2).
+\]
+Inside the SCR, the model uses prescribed carrier profiles with \(np=n_i^2 e^{V/V_T}\). Users may replace the SCR SRH term with a signed constant. The current-transfer integral uses the sum of all enabled contributions.
+
+\subsection*{Self-consistent numerical mode}
+The numerical solver couples continuity to Poisson's equation and the drift--diffusion laws:
+\begin{align*}
+ E&=-d\phi/dx, &
+ \frac{dE}{dx}&=\frac{q}{\varepsilon_s}(p-n+N_D^+-N_A^-),\\
+ J_n&=q\mu_n nE+qD_n\,dn/dx, &
+ J_p&=q\mu_p pE-qD_p\,dp/dx .
+\end{align*}
+Ideal ohmic contacts impose charge neutrality and \(np=n_i^2\) at each end. Bias reduces the contact-to-contact potential drop from its equilibrium value by \(V\). The plotted SCR boundaries remain depletion-approximation estimates.
+
+\subsection*{Scope and simplifying assumptions}
+Both modes assume fully ionized dopants, Boltzmann carrier statistics and the Einstein relation. The simulator omits self-heating, tunneling, avalanche multiplication and bandgap narrowing. High injection also limits the analytical base solution. In analytical mode, the QNR potential drop is neglected and the SCR concentrations are prescribed. Its drift and diffusion curves can therefore differ in sum from the continuity-based carrier currents. The numerical mode solves the field and carrier densities together.
+\end{document}

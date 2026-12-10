@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recombination &amp; Generation Explorer (EE216)</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #191919; --ink2: #5b5f66; --ink3: #8a8f97;
+    --line: #e3e6ea; --grid: #eef0f3;
+    --rad: #257de0; --aug: #f47230; --srh: #00a383; --surf: #6a4ce2; --gen: #e09a00; --tot: #191919;
+    --warn-bg: #fff6e0; --warn-ink: #7a5300;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 14px 22px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
+  header h1 { font-size: 19px; margin: 0; font-weight: 650; }
+  header .sub { color: var(--ink2); font-size: 13px; }
+  main { padding: 16px 22px 40px; max-width: 1500px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 8px; font-weight: 650; }
+  .card h3 { font-size: 13.5px; margin: 0; font-weight: 650; }
+  .row { display: grid; gap: 14px; }
+  .top { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-bottom: 14px; }
+  .main { grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.25fr); align-items: start; }
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
+  label.ctl { display: block; font-size: 12.5px; color: var(--ink2); margin-top: 8px; }
+  label.ctl .v { float: right; color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  input[type=range] { width: 100%; margin: 4px 0 0; }
+  select, button { font: inherit; padding: 5px 9px; border: 1px solid #cfd3d9; border-radius: 6px; background: #fff; color: var(--ink); }
+  button { cursor: pointer; }
+  button:hover { background: #f1f3f6; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .seg { display: inline-flex; border: 1px solid #cfd3d9; border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 5px 12px; }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .mech { border-left: 4px solid var(--c); padding: 10px 12px 10px 12px; margin-bottom: 10px; border-radius: 8px; background: #fbfbfc; border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .mech.off { opacity: .55; }
+  .mech .hd { display: flex; align-items: center; gap: 10px; }
+  .mech .hd .tau { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .switch { position: relative; width: 36px; height: 20px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: #c9cdd3; border-radius: 20px; transition: .15s; cursor: pointer; }
+  .switch span:before { content: ""; position: absolute; width: 16px; height: 16px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .15s; }
+  .switch input:checked + span { background: var(--c); }
+  .switch input:checked + span:before { transform: translateX(16px); }
+  .formula { font-family: "Cambria Math", "STIX Two Math", Cambria, Georgia, serif; font-size: 15px; color: var(--ink); margin: 6px 0 2px; }
+  .small { font-size: 12px; color: var(--ink2); }
+  .tiny { font-size: 11.5px; color: var(--ink3); }
+  .eqbox { font-family: "Cambria Math", "STIX Two Math", Cambria, Georgia, serif; font-size: 19px; line-height: 1.9; text-align: center; padding: 8px 4px; }
+  .eqbox .t { padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+  .eqbox .t.off { text-decoration: line-through; color: var(--ink3); }
+  #eqNum .t.off { text-decoration: none; }
+  .eqnum { font-size: 15px; }
+  .big { text-align: center; margin: 6px 0 2px; }
+  .big .lbl { color: var(--ink2); font-size: 13px; }
+  .big .val { font-size: 42px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+  .sharebar { display: flex; height: 22px; border-radius: 5px; overflow: hidden; gap: 2px; background: var(--card); margin: 8px 0 4px; }
+  .sharebar div { height: 100%; min-width: 0; transition: width .2s; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink2); justify-content: center; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+  .stat { background: #fbfbfc; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  .stat .k { font-size: 12px; color: var(--ink2); }
+  .stat .n { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .note { background: var(--warn-bg); color: var(--warn-ink); border-radius: 7px; padding: 7px 10px; font-size: 12.5px; margin-top: 8px; }
+  .note:empty { display: none; }
+  canvas { display: block; width: 100%; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 10px; }
+  .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .panel { display: none; }
+  .panel.on { display: block; }
+  .chartwrap { position: relative; }
+  .tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 12px rgba(0,0,0,.1); padding: 6px 9px; font-size: 12px; white-space: nowrap; display: none; z-index: 5; }
+  .tip b { font-weight: 650; }
+  .tip i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+  .notes h3 { margin: 16px 0 4px; font-size: 14.5px; }
+  .notes p, .notes li { max-width: 900px; }
+  .notes .m { font-family: "Cambria Math", "STIX Two Math", Cambria, Georgia, serif; font-size: 15.5px; display: block; margin: 4px 0 4px 18px; }
+  .presetText { margin-top: 8px; font-size: 13px; color: var(--ink2); }
+  details summary { cursor: pointer; color: var(--ink2); font-size: 12.5px; margin-top: 8px; }
+  table.vals { border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
+  table.vals td, table.vals th { border-bottom: 1px solid var(--line); padding: 4px 10px 4px 0; text-align: left; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Recombination &amp; Generation Explorer</h1>
+  <span class="sub">EE216 · steady state under uniform light, T = 300 K · notation: e/h subscripts, o = equilibrium</span>
+</header>
+<main>
+
+<!-- ============ TOP CONTROLS ============ -->
+<div class="row top">
+  <div class="card">
+    <h2>Preset scenario</h2>
+    <select id="preset" style="width:100%"></select>
+    <div class="presetText" id="presetText"></div>
+  </div>
+  <div class="card">
+    <h2>Material &amp; doping</h2>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+      <div class="seg" id="matSeg"><button data-v="Si">Si</button><button data-v="GaAs">GaAs</button></div>
+      <div class="seg" id="typeSeg"><button data-v="n">n-type</button><button data-v="p">p-type</button></div>
+    </div>
+    <label class="ctl"><span id="dopLbl">Doping</span> <span class="v" id="dopV"></span>
+      <input type="range" id="dop" min="12" max="19" step="0.05"></label>
+    <div class="tiny" id="eqV" style="margin-top:4px"></div>
+  </div>
+  <div class="card">
+    <h2>Generation (light)</h2>
+    <div style="display:flex; gap:10px; align-items:center">
+      <div class="seg" id="lightSeg"><button data-v="1">Light on</button><button data-v="0">Light off</button></div>
+    </div>
+    <label class="ctl">G<sub>L</sub>, optical generation rate <span class="v" id="glV"></span>
+      <input type="range" id="gl" min="12" max="26" step="0.05"></label>
+    <details><summary>Set G<sub>L</sub> from photon flux and absorption</summary>
+      <label class="ctl">Photon flux Φ₀ (photons cm⁻² s⁻¹) <span class="v" id="phiV"></span>
+        <input type="range" id="phi" min="12" max="22" step="0.05" value="17.6"></label>
+      <label class="ctl">Absorption coefficient α (cm⁻¹) <span class="v" id="alphaV"></span>
+        <input type="range" id="alpha" min="1" max="5" step="0.05" value="3"></label>
+      <label class="ctl">Depth z (μm) <span class="v" id="zV"></span>
+        <input type="range" id="z" min="0" max="500" step="1" value="0"></label>
+      <div class="small" id="gcalc" style="margin:6px 0"></div>
+      <button id="useG">Use this G<sub>L</sub></button>
+    </details>
+  </div>
+</div>
+
+<!-- ============ MAIN: MECHANISMS + EQUATION ============ -->
+<div class="row main">
+  <div class="card">
+    <h2>Recombination mechanisms</h2>
+    <div class="small" style="margin-bottom:8px">Turn each one on or off and change its strength. Each card shows its own lifetime τᵢ = Δn / Uᵢ at the current operating point (the full solution, not just the LLI formula printed on the card).</div>
+
+    <div class="mech" id="m-rad" style="--c: var(--rad)">
+      <div class="hd"><label class="switch"><input type="checkbox" id="on-rad" checked><span></span></label>
+        <h3>Radiative (band-to-band)</h3><span class="tau" id="tau-rad"></span></div>
+      <div class="formula">U<sub>rad</sub> = k<sub>rad</sub>(np − nᵢ²)  →  LLI: τ<sub>rad</sub> = 1 / [k<sub>rad</sub>(n<sub>o</sub> + p<sub>o</sub>)]</div>
+      <label class="ctl">k<sub>rad</sub> (cm³/s) <span class="v" id="kradV"></span>
+        <input type="range" id="krad" min="-16" max="-9" step="0.05"></label>
+      <div class="tiny">Course values: Si (indirect) 5×10⁻¹⁵, GaAs (direct) 3×10⁻¹⁰ cm³/s</div>
+    </div>
+
+    <div class="mech" id="m-aug" style="--c: var(--aug)">
+      <div class="hd"><label class="switch"><input type="checkbox" id="on-aug" checked><span></span></label>
+        <h3>Auger (three-carrier)</h3><span class="tau" id="tau-aug"></span></div>
+      <div class="formula">U<sub>Auger</sub> = α<sub>Auger</sub>(n + p)(np − nᵢ²)  →  LLI: τ<sub>Auger</sub> = 1 / [α<sub>Auger</sub>(n<sub>o</sub> + p<sub>o</sub>)²]</div>
+      <label class="ctl">α<sub>Auger</sub>, Auger coefficient (cm⁶/s) <span class="v" id="cV"></span>
+        <input type="range" id="caug" min="-32" max="-28" step="0.05"></label>
+      <div class="tiny">Course values: Si 1×10⁻³⁰, GaAs 2×10⁻³⁰ cm⁶/s (same α<sub>Auger</sub> used for eeh and ehh)</div>
+    </div>
+
+    <div class="mech" id="m-srh" style="--c: var(--srh)">
+      <div class="hd"><label class="switch"><input type="checkbox" id="on-srh" checked><span></span></label>
+        <h3>SRH (trap-assisted)</h3><span class="tau" id="tau-srh"></span></div>
+      <div class="formula">U<sub>SRH</sub> = v<sub>th</sub>σN<sub>T</sub>(np − nᵢ²) / [n + p + 2nᵢ cosh((E<sub>T</sub> − Eᵢ)/kT)]</div>
+      <div class="formula" style="font-size:14px">→ LLI, mid-gap trap: τ<sub>SRH</sub> = 1 / (v<sub>th</sub>σN<sub>T</sub>)</div>
+      <label class="ctl">N<sub>T</sub>, trap density (cm⁻³) <span class="v" id="ntV"></span>
+        <input type="range" id="nt" min="8" max="16" step="0.05"></label>
+      <label class="ctl">σ, capture cross-section (cm²) <span class="v" id="sigV"></span>
+        <input type="range" id="sig" min="-17" max="-13" step="0.05"></label>
+      <label class="ctl">E<sub>T</sub> − Eᵢ, trap level (eV) <span class="v" id="etV"></span>
+        <input type="range" id="et" min="-0.5" max="0.5" step="0.005"></label>
+      <div class="tiny">v<sub>th</sub> = 2×10⁷ cm/s (course value); assumes c<sub>e</sub> = c<sub>h</sub> = v<sub>th</sub>σ, as in lecture</div>
+    </div>
+
+    <div class="mech" id="m-surf" style="--c: var(--surf)">
+      <div class="hd"><label class="switch"><input type="checkbox" id="on-surf" checked><span></span></label>
+        <h3>Surface (both faces of a wafer)</h3><span class="tau" id="tau-surf"></span></div>
+      <div class="formula"><span id="surfEq">Surface (n-type): U<sub>s</sub> = s[p(0) − p<sub>o</sub>]</span> (per cm²)  →  τ<sub>surf</sub> = W/(2s) + W²/(12D)</div>
+      <div class="tiny">Steady state under uniform G<sub>L</sub>, wafer of thickness W. The formula is exact with no bulk recombination. With a bulk lifetime τ<sub>b</sub> the app uses the exact low-level-injection result τ<sub>surf</sub> = W/(2s) + τ<sub>b</sub>(h coth h − 1), h = W/(2√(Dτ<sub>b</sub>)), which reduces to it when the diffusion length ≫ W. The Transient tab instead solves the full time-dependent diffusion equation across the wafer (see notes §7).</div>
+      <label class="ctl">s, surface recombination velocity (cm/s) <span class="v" id="sV"></span>
+        <input type="range" id="s" min="0" max="7" step="0.05"></label>
+      <label class="ctl">W, wafer thickness (μm) <span class="v" id="wV"></span>
+        <input type="range" id="w" min="1" max="3" step="0.02"></label>
+      <label class="ctl">D, minority diffusion coefficient (cm²/s) <span class="v" id="dV"></span>
+        <input type="range" id="dcoef" min="0" max="2.5" step="0.01"></label>
+      <div class="tiny">Course values for s: unpassivated Si 2×10⁵, SiO₂-passivated 50 to 500, record 20 to 50 cm/s</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Total lifetime: rates add, so inverse lifetimes add</h2>
+      <div class="eqbox" id="eqSym"></div>
+      <div class="eqbox eqnum" id="eqNum"></div>
+      <div class="sharebar" id="share"></div>
+      <div class="legend" id="shareLeg"></div>
+      <div class="big"><div class="lbl">Actual effective lifetime τ = Δn / G<sub>L</sub></div><div class="val" id="tauBig"></div></div>
+      <div class="stats" id="stats"></div>
+      <div class="note" id="warn"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>What the carriers are doing <span class="small" style="font-weight:400">(event mix drawn in proportion to each rate)</span></h2>
+      <canvas id="band" height="300"></canvas>
+      <div class="legend" style="margin-top:6px">
+        <span><i style="background:var(--gen)"></i>generation (photon absorbed)</span>
+        <span><i style="background:var(--rad)"></i>radiative (photon out)</span>
+        <span><i style="background:var(--aug)"></i>Auger (3rd carrier takes the energy: e or h in proportion to n and p, so the majority carrier at LLI)</span>
+        <span><i style="background:var(--srh)"></i>SRH (via trap, heat out)</span>
+        <span><i style="background:var(--surf)"></i>surface states</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TABS ============ -->
+<div class="tabs" id="tabs">
+  <button data-p="p-dop" class="on">τ vs doping</button>
+  <button data-p="p-inj">τ vs injection (LLI → HLI)</button>
+  <button data-p="p-tr">Transient: light on / off</button>
+  <button data-p="p-sp">Surface: Δp(x) near a surface</button>
+  <button data-p="p-notes">Physics notes &amp; assumptions</button>
+</div>
+
+<div class="card panel on" id="p-dop">
+  <h2>Lifetime of each mechanism vs doping, at the current G<sub>L</sub></h2>
+  <div class="small">Each curve is τᵢ = Δn/Uᵢ from the full steady-state solution at that doping. The black curve is the total, 1/τ = Σ 1/τᵢ: it always sits below the smallest term. Dot = current doping.</div>
+  <div class="chartwrap"><canvas id="cDop" height="380"></canvas><div class="tip" id="tDop"></div></div>
+</div>
+
+<div class="card panel" id="p-inj">
+  <h2>Lifetime of each mechanism vs excess carrier density Δn, at the current doping</h2>
+  <div class="small">Far left of the dashed line (Δn ≪ majority density) is low-level injection, where τ is constant. At and right of it (Δn ≥ majority density) is high-level injection: radiative τ ∝ 1/Δn, Auger τ ∝ 1/Δn², and SRH τ approaches τ<sub>e</sub> + τ<sub>h</sub>, with τ<sub>e</sub> = τ<sub>h</sub> = 1/(v<sub>th</sub>σN<sub>T</sub>) (a rise, for a mid-gap trap). Dot = current operating point.</div>
+  <div class="chartwrap"><canvas id="cInj" height="380"></canvas><div class="tip" id="tInj"></div></div>
+</div>
+
+<div class="card panel" id="p-tr">
+  <h2>Transient response: solving dΔn/dt = G<sub>L</sub> − U(Δn) (with the surface on, the diffusion equation across the wafer)</h2>
+  <div class="small">Solid: numerical solution with every mechanism that is on. With the surface off it solves dΔn/dt = G<sub>L</sub> − U(Δn) directly. With the surface on, Δn is not uniform across the wafer, so it solves the full diffusion equation ∂Δn/∂t = D ∂²Δn/∂x² + G<sub>L</sub> − U<sub>bulk</sub>(Δn) with sΔn lost at each face, and plots the wafer-average Δn (finite volumes, accurate to better than 0.5%). Dashed ("fixed-τ exp."): a single exponential using the steady-state τ = Δn/G<sub>L</sub>. With the surface on, the dashed curve and the t = τ line use the full-solve steady-state Δn; at low-level injection that equals the headline τ, and away from it the difference is the one shown in the surface warning above. With the surface off it is exact at low-level injection. With the surface on and large s it is not, even at low-level injection: right after the light turns on, carriers near the faces are not yet depleted, so Δn rises more slowly than the exponential, and after the light turns off the profile relaxes to the slowest diffusion mode, which decays more slowly than τ (notes §7). At low-level injection the two solid curves always add up to the steady-state Δn. On a log axis an exponential is a straight line, so curvature means τ depends on Δn (high injection) or, with the surface on, that faster diffusion modes are dying out.</div>
+  <div class="two" style="margin-top:8px">
+    <div><h3>Light turned on at t = 0</h3><div class="chartwrap"><canvas id="cOn" height="300"></canvas><div class="tip" id="tOn"></div></div></div>
+    <div><h3>Light turned off at t = 0 (start from steady state)</h3><div class="chartwrap"><canvas id="cOff" height="300"></canvas><div class="tip" id="tOff"></div></div></div>
+  </div>
+</div>
+
+<div class="card panel" id="p-sp">
+  <h2>Excess minority carriers near one surface (semi-infinite sample, low-level injection; written for n-type, swap Δp → Δn for p-type)</h2>
+  <div class="small">Steady-state minority diffusion equation D d²Δp/dx² − Δp/τ<sub>b</sub> + G<sub>L</sub> = 0 with the surface condition D dΔp/dx|₀ = sΔp(0). Solution: Δp(x) = G<sub>L</sub>τ<sub>b</sub>[1 − (sτ<sub>b</sub>/(L + sτ<sub>b</sub>)) e⁻ˣᐟᴸ], with L = √(Dτ<sub>b</sub>). τ<sub>b</sub> = bulk (radiative + Auger + SRH) low-level lifetime. Carriers diffuse toward the surface because it eats them. This panel treats the sample as thick (it ignores a wafer's back face), so its x-axis can run past the wafer thickness W used elsewhere.</div>
+  <div class="chartwrap"><canvas id="cSp" height="360"></canvas><div class="tip" id="tSp"></div></div>
+  <div class="stats" id="spStats"></div>
+</div>
+
+<div class="card panel notes" id="p-notes">
+  <h2>Physics notes (talking points) and model assumptions</h2>
+
+  <h3>1. Equilibrium: generation and recombination balance</h3>
+  <p>In thermal equilibrium every process is balanced by its reverse (detailed balance, which holds for each mechanism separately), so thermal generation equals recombination and np = nᵢ². For the radiative mechanism:</p>
+  <span class="m">G<sub>o</sub> = R<sub>o</sub> = k<sub>rad</sub> n<sub>o</sub> p<sub>o</sub> = k<sub>rad</sub> nᵢ²</span>
+  <p>Equilibrium carriers come from charge neutrality with full ionization: for n-type, n<sub>o</sub> = N<sub>D</sub>/2 + √(N<sub>D</sub>²/4 + nᵢ²) and p<sub>o</sub> = nᵢ²/n<sub>o</sub> (swap roles for p-type).</p>
+
+  <h3>2. Shine light: generation G<sub>L</sub>, excess carriers, net recombination U</h3>
+  <p>Light adds electron-hole pairs in equal numbers, so Δn = Δp. At steady state the extra generation must be removed by extra recombination:</p>
+  <span class="m">G<sub>L</sub> = U = R − R<sub>o</sub>,    n = n<sub>o</sub> + Δn,  p = p<sub>o</sub> + Δp</span>
+  <p>All mechanisms are driven by the same "distance from equilibrium" term, which the app evaluates exactly as</p>
+  <span class="m">np − nᵢ² = Δn(n<sub>o</sub> + p<sub>o</sub> + Δn)</span>
+  <p>The app solves G<sub>L</sub> = U<sub>rad</sub> + U<sub>Auger</sub> + U<sub>SRH</sub> + U<sub>surf</sub> for Δn numerically (bisection to about 10⁻¹³ relative precision), then reports τ = Δn/G<sub>L</sub>. That is the defining relation Δn = G<sub>L</sub>τ.</p>
+  <p>Generation from light: photons are absorbed as Φ(z) = Φ₀e⁻ᵅᶻ (1/α is the absorption length), so the local generation rate is G<sub>L</sub>(z) = −dΦ/dz = αΦ₀e⁻ᵅᶻ.</p>
+
+  <h3>3. Why the lifetimes add as inverses</h3>
+  <p>The mechanisms act in parallel on the same excess carriers, so their rates add: U = ΣUᵢ. Defining each τᵢ = Δn/Uᵢ and dividing U = G<sub>L</sub> by Δn gives</p>
+  <span class="m">1/τ = 1/τ<sub>rad</sub> + 1/τ<sub>Auger</sub> + 1/τ<sub>SRH</sub> + 1/τ<sub>surf</sub></span>
+  <p>So the fastest (shortest-τ) mechanism dominates and τ is always shorter than every individual τᵢ. Like resistors in parallel. The colored bar shows each term's share of 1/τ, which is also its share of the total recombination rate.</p>
+
+  <h3>4. Radiative</h3>
+  <span class="m">U<sub>rad</sub> = k<sub>rad</sub>(np − nᵢ²) = k<sub>rad</sub>Δn(n<sub>o</sub> + p<sub>o</sub> + Δn)</span>
+  <p>LLI (Δn ≪ n<sub>o</sub> + p<sub>o</sub>): τ<sub>rad</sub> = 1/[k<sub>rad</sub>(n<sub>o</sub> + p<sub>o</sub>)], so more majority carriers means a shorter minority lifetime (more partners to meet). HLI: τ<sub>rad</sub> ≈ 1/(k<sub>rad</sub>Δn). Direct gap (GaAs) k<sub>rad</sub> (3×10⁻¹⁰) is about 6×10⁴ times larger than indirect Si (5×10⁻¹⁵), because an indirect transition needs a phonon to supply momentum.</p>
+
+  <h3>5. Auger</h3>
+  <span class="m">U<sub>Auger</sub> = α<sub>Auger</sub>(n + p)(np − nᵢ²)</span>
+  <p>Three carriers: the recombining pair hands its energy and momentum to a third carrier, which then thermalizes (heat). Because momentum is conserved by the third carrier, direct vs indirect barely matters (α<sub>Auger</sub> ≈ 10⁻³⁰ cm⁶/s for both). LLI: τ<sub>Auger</sub> = 1/[α<sub>Auger</sub>(n<sub>o</sub> + p<sub>o</sub>)²]. The square makes Auger dominate at high doping (try 10¹⁸ to 10¹⁹ cm⁻³) and at high injection (τ ∝ 1/Δn²). Lecture writes the p-type case as R<sub>Auger</sub> = α<sub>Auger</sub>p²n, so at LLI τ = 1/(α<sub>Auger</sub>p<sub>o</sub>²). The general form above reduces to exactly that for p-type (and to τ = 1/(α<sub>Auger</sub>n<sub>o</sub>²) for n-type).</p>
+
+  <h3>6. Shockley-Read-Hall (trap-assisted)</h3>
+  <span class="m">U<sub>SRH</sub> = v<sub>th</sub>σN<sub>T</sub>(np − nᵢ²) / [n + p + 2nᵢ cosh((E<sub>T</sub> − Eᵢ)/kT)]</span>
+  <p>Four processes (electron capture, electron emission, hole capture, hole emission) with c<sub>e</sub> = c<sub>h</sub> = v<sub>th</sub>σ. A localized trap state can absorb momentum, so SRH is usually the dominant path in indirect-gap Si. U is largest when E<sub>T</sub> = Eᵢ (mid-gap traps are the most efficient): a trap near E<sub>C</sub> captures electrons easily but re-emits them before a hole arrives. Try the E<sub>T</sub> − Eᵢ slider. LLI, mid-gap: τ<sub>SRH</sub> = 1/(v<sub>th</sub>σN<sub>T</sub>), independent of doping. HLI: τ<sub>SRH</sub> → 2/(v<sub>th</sub>σN<sub>T</sub>) = τ<sub>e</sub> + τ<sub>h</sub>.</p>
+
+  <h3>7. Surface</h3>
+  <span class="m">U<sub>s</sub> = v<sub>th</sub>σN<sub>TS</sub>[p(0) − p<sub>o</sub>] = s[p(0) − p<sub>o</sub>]    (cm⁻² s⁻¹, n-type example)</span>
+  <p>Dangling bonds at the surface create traps (N<sub>TS</sub> per cm²), giving a recombination <em>velocity</em> s in cm/s. Excess carriers drop near the surface, so carriers diffuse toward it. Passivation (e.g. SiO₂ on Si) lowers s from about 2×10⁵ to 50 to 500 cm/s. To fold the surface into a volume lifetime for a wafer of thickness W with both faces recombining, the app solves the steady-state diffusion equation D d²Δn/dx² − Δn/τ<sub>b</sub> + G<sub>L</sub> = 0 with D|dΔn/dx| = sΔn at each face, and averages Δn over the wafer. That gives 1/τ = 1/τ<sub>b</sub> + 1/τ<sub>surf</sub> exactly, with τ<sub>surf</sub> = W/(2s) + τ<sub>b</sub>(h coth h − 1), h = W/(2L), L = √(Dτ<sub>b</sub>). With no bulk recombination (or L ≫ W) this is τ<sub>surf</sub> = W/(2s) + W²/(12D). For small s it is W/(2s) (each face removes sΔn per cm² out of WΔn per cm²); for large s it is limited by how fast carriers can diffuse to the faces, W²/(12D) (Δn is a parabola that is zero at the faces). After the light is switched off, the profile relaxes to the slowest decay mode, Δn(x) ∝ cos(βx) from the wafer center, with tan(βW/2) = s/(Dβ) and decay time 1/(Dβ²) (β is the mode's wavenumber, not the absorption α). It is what a photoconductance-decay measurement sees at late times. Sproul's (1994) approximation for it, W/(2s) + W²/(π²D), is within about 5%. With no bulk recombination this decay time exceeds the steady-state W/(2s) + W²/(12D) by up to 12/π² − 1 ≈ 22% (at large s); including bulk, the total light-off τ is at most about 22% longer than the steady-state τ. Because of this, the Transient tab does not lump the surface into one τ: it solves the time-dependent diffusion equation across the wafer.</p>
+
+  <h3>8. Quasi-Fermi levels</h3>
+  <span class="m">E<sub>Fe</sub> − Eᵢ = kT ln(n/nᵢ),    Eᵢ − E<sub>Fh</sub> = kT ln(p/nᵢ),    E<sub>Fe</sub> − E<sub>Fh</sub> = kT ln(np/nᵢ²)</span>
+  <p>Under light the single Fermi level splits. The majority quasi-Fermi level barely moves at LLI; the minority one moves a lot. The splitting is zero exactly when np = nᵢ², which is when every U above is zero.</p>
+
+  <h3>9. Other generation mechanisms (from lecture, not simulated)</h3>
+  <p>Impact ionization: a high-energy carrier creates a new pair (reverse Auger). Zener tunneling: when E<sub>C</sub> and E<sub>V</sub> are very close in space (&lt; 10 nm), electrons tunnel across the gap.</p>
+
+  <h3>Model assumptions (say these when presenting)</h3>
+  <ul>
+    <li>T = 300 K, kT = 0.02585 eV. Nondegenerate (Boltzmann) statistics and full dopant ionization, so the results become approximate above about 10¹⁸ cm⁻³ (band-gap narrowing and degeneracy are not modeled).</li>
+    <li>Δn = Δp (pairs created together, trap density small enough that traps don't store significant charge; the app warns if N<sub>T</sub> is not small compared with the carrier densities).</li>
+    <li>The default minority diffusion coefficient D is the undoped value (lecture 7). Real D drops at high doping (ionized impurity scattering lowers mobility), so use the D slider if you need a doped value. D only affects the surface term and the Δp(x) panel.</li>
+    <li>Coefficients k<sub>rad</sub>, α<sub>Auger</sub>, σ, v<sub>th</sub> are constants (the course values). In real Si they vary somewhat with doping and injection.</li>
+    <li>Uniform generation through the sample for the main solver. The surface term is the wafer-averaged steady-state result (exact when the bulk lifetime does not depend on Δn; otherwise the bulk τ at the current Δn is used). With the surface on, the transient solves the full diffusion equation across the wafer. The Δp(x) panel is the exact LLI solution for one surface of a thick sample (it ignores the wafer's back face).</li>
+    <li>The surface term and the Δp(x) panel use the minority-carrier D (an LLI picture). At high injection the right coefficient is the ambipolar one (not covered in lecture), so they are approximate there. Also, at high injection the bulk τ varies across the wafer, so the lumped surface term no longer matches a full diffusion solve exactly; the app shows a warning with the full-solve Δn when the two differ by more than 0.5%.</li>
+    <li>Quasi-Fermi levels: drawn from the same Boltzmann expressions; if they would pass a band edge the material is degenerate and the drawing is clipped.</li>
+  </ul>
+  <h3>Material constants used</h3>
+  <table class="vals" id="consts"></table>
+</div>
+
+</main>
+
+<script>
+"use strict";
+// ================= constants =================
+const kT = 0.025852;           // eV at 300 K
+const VTH = 2e7;               // cm/s, course value
+const MAT = {
+  Si:   { name: "Si",   Eg: 1.12, ni: 1.07e10, Nc: 2.86e19, Nv: 3.1e19, krad: 5e-15, C: 1e-30, De: 37,  Dh: 12.4, note: "N<sub>C</sub>, N<sub>V</sub>, nᵢ from lecture 2 (Pop); k<sub>rad</sub>, α<sub>Auger</sub> from lectures 3/4; D<sub>e</sub>, D<sub>h</sub> (undoped Si) from lecture 7" },
+  GaAs: { name: "GaAs", Eg: 1.42, ni: 2.1e6,  Nc: 4.7e17,  Nv: 9.0e18, krad: 3e-10, C: 2e-30, De: 220, Dh: 10.3, note: "E<sub>G</sub>, nᵢ, N<sub>C</sub>, N<sub>V</sub>: standard 300 K values (Sze; same as Ioffe); k<sub>rad</sub>, α<sub>Auger</sub> from lectures 3/4; D from μ<sub>e</sub> ≈ 8500, μ<sub>h</sub> ≈ 400 cm²/Vs via Einstein (D = μkT/q)" }
+};
+const COL = { rad: "#257de0", aug: "#f47230", srh: "#00a383", surf: "#6a4ce2", gen: "#e09a00", tot: "#191919" };
+const NAMES = { rad: "radiative", aug: "Auger", srh: "SRH", surf: "surface" };
+const KEYS = ["rad", "aug", "srh", "surf"];
+
+// ================= formatting =================
+const SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+const sup = s => String(s).split("").map(c => SUP[c] || c).join("");
+function sci(x, d = 2) {
+  if (!isFinite(x)) return "∞";
+  if (x === 0) return "0";
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  const ms = m.toFixed(d);
+  if (e === 0) return ms;
+  return (ms === (1).toFixed(d) ? "" : ms + "×") + "10" + sup(e);
+}
+function sciFull(x, d = 2) { // always mantissa
+  if (!isFinite(x)) return "∞"; if (x === 0) return "0";
+  let e = Math.floor(Math.log10(Math.abs(x))); let m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  if (e === 0) return m.toFixed(d);
+  return m.toFixed(d) + "×10" + sup(e);
+}
+function fmtT(t) {
+  if (!isFinite(t)) return "∞";
+  const u = [[1, "s"], [1e-3, "ms"], [1e-6, "μs"], [1e-9, "ns"], [1e-12, "ps"]];
+  if (t >= 1e3) return sciFull(t, 2) + " s";
+  for (const [f, n] of u) if (t >= f * 0.9995) { const v = t / f; return (v >= 99.95 ? v.toFixed(0) : v >= 9.995 ? v.toFixed(1) : v.toFixed(2)) + " " + n; }
+  return sciFull(t, 2) + " s";
+}
+function sig3(v) { const a = Math.abs(v); return a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2); }
+const $ = id => document.getElementById(id);
+
+// ================= model =================
+function equilibrium(m, type, N) {
+  const ni = m.ni;
+  const maj = N / 2 + Math.sqrt(N * N / 4 + ni * ni);
+  const min = ni * ni / maj;
+  return type === "n" ? { n0: maj, p0: min } : { n0: min, p0: maj };
+}
+// p = parameter object; returns per-mechanism net rates at excess density d (cm^-3)
+function rates(p, d) {
+  const n = p.n0 + d, pp = p.p0 + d;
+  const X = d * (p.n0 + p.p0 + d);              // np − ni², exact, no cancellation
+  const r = { rad: 0, aug: 0, srh: 0, surf: 0 };
+  if (p.on.rad) r.rad = p.krad * X;
+  if (p.on.aug) r.aug = p.C * (n + pp) * X;
+  if (p.on.srh) r.srh = VTH * p.sig * p.NT * X / (n + pp + 2 * p.ni * Math.cosh(p.ET / kT));
+  if (p.on.surf) {
+    const ub = r.rad + r.aug + r.srh; r.surf = d / surfTauSS(p.s, p.Wcm, p.D, ub > 0 ? d / ub : Infinity);
+  }
+  return r;
+}
+const Utot = (p, d) => { const r = rates(p, d); return r.rad + r.aug + r.srh + r.surf; };
+// Steady state under uniform G, wafer of thickness W, equal s on both faces, bulk lifetime τb:
+// solving D Δn'' − Δn/τb + G = 0 with D|Δn'| = sΔn at the faces and averaging over W gives
+// 1/τeff = 1/τb + 1/τsurf exactly, with τsurf = W/(2s) + τb(h coth h − 1), h = W/(2√(Dτb)).
+// No bulk (τb → ∞): τsurf = W/(2s) + W²/(12D).
+function surfTauSS(s, Wcm, D, tb) {
+  if (s <= 0) return Infinity;
+  let g;
+  if (!isFinite(tb)) g = Wcm * Wcm / (12 * D);
+  else {
+    const h = Wcm / (2 * Math.sqrt(D * tb));
+    const hc = h < 1e-3 ? h * h / 3 - Math.pow(h, 4) / 45 : h > 20 ? h - 1 : h / Math.tanh(h) - 1;
+    g = tb * hc;
+  }
+  return Wcm / (2 * s) + g;
+}
+// Light-off decay: slowest diffusion mode, tan(aW/2) = s/(D a), decay rate D a²
+// (Sproul's W/(2s) + W²/(π²D) approximates 1/(D a²) within ~5%)
+function surfTau(s, Wcm, D) {
+  if (s <= 0) return Infinity;
+  const f = a => Math.tan(a * Wcm / 2) - s / (D * a);
+  let lo = 1e-12 / Wcm, hi = Math.PI / Wcm * (1 - 1e-12);
+  for (let i = 0; i < 200; i++) { const m = 0.5 * (lo + hi); if (f(m) < 0) lo = m; else hi = m; }
+  const a = 0.5 * (lo + hi);
+  return 1 / (D * a * a);
+}
+function anyOn(p) { return KEYS.some(k => p.on[k]); }
+// solve G = U(d) for d by bisection in log space (U strictly increasing in d)
+function solveDn(p, G) {
+  if (G <= 0) return 0;
+  if (!anyOn(p)) return Infinity;
+  let lo = -30, hi = 30;  // log10 d
+  if (Utot(p, Math.pow(10, hi)) < G) return Infinity;
+  for (let i = 0; i < 200; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (Utot(p, Math.pow(10, mid)) < G) lo = mid; else hi = mid;
+    if (hi - lo < 1e-13) break;
+  }
+  return Math.pow(10, 0.5 * (lo + hi));
+}
+// low-level-injection limit lifetimes (d → 0), analytic
+function lliTaus(p) {
+  const S = p.n0 + p.p0;
+  const t = {};
+  t.rad = p.on.rad ? 1 / (p.krad * S) : Infinity;
+  t.aug = p.on.aug ? 1 / (p.C * S * S) : Infinity;
+  t.srh = p.on.srh ? (S + 2 * p.ni * Math.cosh(p.ET / kT)) / (VTH * p.sig * p.NT * S) : Infinity;
+  const bInv = (t.rad < Infinity ? 1 / t.rad : 0) + (t.aug < Infinity ? 1 / t.aug : 0) + (t.srh < Infinity ? 1 / t.srh : 0);
+  t.surf = p.on.surf ? surfTauSS(p.s, p.Wcm, p.D, bInv > 0 ? 1 / bInv : Infinity) : Infinity;
+  return t;
+}
+
+// Transient with the surface on: the wafer-average lumping is not exact in time, so solve the
+// 1-D diffusion equation itself, ∂Δn/∂t = D ∂²Δn/∂x² + G − Ub(Δn), with D ∂Δn/∂x = ∓sΔn at both
+// faces (Ub = radiative + Auger + SRH at the local Δn). Half wafer by symmetry, finite volumes
+// refined toward the surface, backward Euler + Newton, Richardson-extrapolated to 2nd order.
+function wafGrid(Q, dRef) {
+  const half = Q.Wcm / 2, N = 200;
+  const Qb = { ...Q, on: { ...Q.on, surf: false } }, Ub = d => { const r = rates(Qb, d); return r.rad + r.aug + r.srh; };
+  let kmax = 0; for (const d of [1e-6 * Math.max(Q.n0 + Q.p0, 1), dRef]) if (d > 0) kmax = Math.max(kmax, Ub(d) / d);
+  const L = kmax > 0 ? Math.sqrt(Q.D / kmax) : Infinity;
+  const h0 = Math.min(half / N, L / 60, Q.s > 0 ? Q.D / Q.s / 10 : Infinity);
+  let r = 1;
+  if (h0 * N < half) { let lo = 1, hi = 2; while (h0 * (Math.pow(hi, N) - 1) / (hi - 1) < half) hi *= 2; for (let i = 0; i < 200; i++) { const m = 0.5 * (lo + hi); if (h0 * (Math.pow(m, N) - 1) / (m - 1) < half) lo = m; else hi = m; } r = 0.5 * (lo + hi); }
+  const h = new Float64Array(N); // h[N-1] is the surface cell (width h0); widths grow toward the center
+  let sum = 0; for (let i = 0; i < N; i++) { h[N - 1 - i] = h0 * Math.pow(r, i); sum += h[N - 1 - i]; }
+  for (let i = 0; i < N; i++) h[i] *= half / sum;
+  const cpl = new Float64Array(N - 1); for (let i = 0; i < N - 1; i++) cpl[i] = Q.D / (0.5 * (h[i] + h[i + 1]));
+  const hs = h[N - 1], kap = Q.s > 0 ? Q.s * (2 * Q.D / hs) / (2 * Q.D / hs + Q.s) : 0; // outflow = kap·Δn(last cell)
+  return { N, h, cpl, kap, half, Ub };
+}
+function wafAvg(g, u) { let a = 0; for (let i = 0; i < g.N; i++) a += g.h[i] * u[i]; return a / g.half; }
+// one backward-Euler step of size dt (dt = Infinity gives the steady state), Newton on the tridiagonal system
+function wafStep(g, u0, G, dt) {
+  const N = g.N, u = Float64Array.from(u0), a = new Float64Array(N), b = new Float64Array(N), c = new Float64Array(N), f = new Float64Array(N);
+  const inv = isFinite(dt) ? 1 / dt : 0;
+  for (let it = 0; it < 60; it++) {
+    let maxRel = 0;
+    for (let i = 0; i < N; i++) {
+      const ui = Math.max(u[i], 0), U = g.Ub(ui), e = Math.max(ui * 1e-6, 1e-20), dU = (g.Ub(ui + e) - U) / e;
+      let flux = 0, diag = 0;
+      if (i > 0) { flux += g.cpl[i - 1] * (u[i - 1] - u[i]); diag += g.cpl[i - 1]; a[i] = -g.cpl[i - 1]; } else a[i] = 0;
+      if (i < N - 1) { flux += g.cpl[i] * (u[i + 1] - u[i]); diag += g.cpl[i]; c[i] = -g.cpl[i]; } else { flux -= g.kap * u[i]; diag += g.kap; c[i] = 0; }
+      f[i] = g.h[i] * (inv * (u[i] - u0[i]) - G + U) - flux;   // residual
+      b[i] = g.h[i] * (inv + dU) + diag;
+    }
+    // Thomas solve J δ = −f
+    for (let i = 1; i < N; i++) { const m = a[i] / b[i - 1]; b[i] -= m * c[i - 1]; f[i] -= m * f[i - 1]; }
+    const del = new Float64Array(N); del[N - 1] = -f[N - 1] / b[N - 1];
+    for (let i = N - 2; i >= 0; i--) del[i] = (-f[i] - c[i] * del[i + 1]) / b[i];
+    for (let i = 0; i < N; i++) { const nu = Math.max(u[i] + del[i], 0.1 * u[i]); maxRel = Math.max(maxRel, Math.abs(nu - u[i]) / Math.max(nu, 1e-30)); u[i] = nu; }
+    if (maxRel < 1e-12) break;
+  }
+  return u;
+}
+function wafSteady(Q, G, dGuess) {
+  const g = wafGrid(Q, dGuess);
+  const u = wafStep(g, new Float64Array(g.N).fill(dGuess), G, Infinity);
+  return { g, u, avg: wafAvg(g, u) };
+}
+// average Δn(t) at nOut+1 evenly spaced times from u0 under constant G
+function wafRun(g, u0, G, tEnd, nOut, sub) {
+  const run = k => { let u = Float64Array.from(u0); const out = [wafAvg(g, u)]; const dt = tEnd / (nOut * k); for (let j = 1; j <= nOut; j++) { for (let q = 0; q < k; q++) u = wafStep(g, u, G, dt); out.push(wafAvg(g, u)); } return out; };
+  const c1 = run(sub), c2 = run(2 * sub);
+  return c1.map((v, j) => [j * tEnd / nOut, Math.max(0, 2 * c2[j] - v)]);
+}
+
+// ================= state =================
+const st = {
+  mat: "Si", type: "n", logN: 15, light: true, logG: 19,
+  logK: Math.log10(5e-15), logC: -30, logNT: 12, logSig: -15, ET: 0,
+  logS: 2, logW: Math.log10(200), logD: Math.log10(12.4),
+  on: { rad: true, aug: true, srh: true, surf: true }
+};
+function params() {
+  const m = MAT[st.mat];
+  const N = Math.pow(10, st.logN);
+  const eq = equilibrium(m, st.type, N);
+  const D = Math.pow(10, st.logD);
+  const Wcm = Math.pow(10, st.logW) * 1e-4;
+  const s = Math.pow(10, st.logS);
+  return {
+    m, N, ni: m.ni, n0: eq.n0, p0: eq.p0, type: st.type,
+    krad: Math.pow(10, st.logK), C: Math.pow(10, st.logC), NT: Math.pow(10, st.logNT),
+    sig: Math.pow(10, st.logSig), ET: st.ET, s, Wcm, D,
+    on: { ...st.on }, G: st.light ? Math.pow(10, st.logG) : 0, Gset: Math.pow(10, st.logG)
+  };
+}
+
+// ================= presets =================
+const PRESETS = [
+  { name: "Silicon wafer, oxide-passivated (n-type)", text: "Lightly doped Si under moderate light (low-level injection). SRH from a small trap density dominates, the passivated surface is second, and radiative is tiny because Si is indirect. Turn SRH off to see what limits τ next.",
+    set: { mat: "Si", type: "n", logN: 15, light: true, logG: 18, logK: Math.log10(5e-15), logC: -30, logNT: 12, logSig: -15, ET: 0, logS: 2, logW: Math.log10(200), logD: Math.log10(12.4), on: { rad: true, aug: true, srh: true, surf: true } } },
+  { name: "GaAs LED material (p-type)", text: "Direct gap: k<sub>rad</sub> is about 6×10⁴ times bigger than in Si, so radiative recombination wins and τ is nanoseconds. This is why LEDs and lasers use direct-gap materials.",
+    set: { mat: "GaAs", type: "p", logN: 17, light: true, logG: 22, logK: Math.log10(3e-10), logC: Math.log10(2e-30), logNT: 12, logSig: -15, ET: 0, logS: 2, logW: Math.log10(200), logD: Math.log10(220), on: { rad: true, aug: true, srh: true, surf: false } } },
+  { name: "Heavily doped Si (Auger wins)", text: "At 10¹⁹ cm⁻³, τ<sub>Auger</sub> = 1/[α<sub>Auger</sub>(n<sub>o</sub> + p<sub>o</sub>)²] ≈ 10 ns, far below SRH. Rule of thumb: Auger dominates at high doping and high injection.",
+    set: { mat: "Si", type: "n", logN: 19, light: true, logG: 19, logK: Math.log10(5e-15), logC: -30, logNT: 12, logSig: -15, ET: 0, logS: 2, logW: Math.log10(200), logD: Math.log10(12.4), on: { rad: true, aug: true, srh: true, surf: false } } },
+  { name: "Contaminated Si (mid-gap traps)", text: "N<sub>T</sub> = 10¹⁵ cm⁻³ of mid-gap traps: τ<sub>SRH</sub> = 1/(v<sub>th</sub>σN<sub>T</sub>) = 50 ns. Now slide E<sub>T</sub> − Eᵢ toward a band edge and watch SRH get weaker.",
+    set: { mat: "Si", type: "n", logN: 16, light: true, logG: 19, logK: Math.log10(5e-15), logC: -30, logNT: 15, logSig: -15, ET: 0, logS: 2, logW: Math.log10(200), logD: Math.log10(12.4), on: { rad: true, aug: true, srh: true, surf: false } } },
+  { name: "Unpassivated Si surface", text: "s = 2×10⁵ cm/s (bare Si). The surface term is diffusion-limited, τ<sub>surf</sub> ≈ W²/(12D) ≈ 2.7 μs, and wipes out the good bulk lifetime. Lower s to 100 cm/s (SiO₂) to see passivation work.",
+    set: { mat: "Si", type: "n", logN: 15, light: true, logG: 19, logK: Math.log10(5e-15), logC: -30, logNT: 11, logSig: -15, ET: 0, logS: Math.log10(2e5), logW: Math.log10(200), logD: Math.log10(12.4), on: { rad: true, aug: true, srh: true, surf: true } } },
+  { name: "High-level injection (Si)", text: "Δn ≫ n<sub>o</sub>: under light n ≈ p ≈ Δn, so doping no longer sets the lifetime. τ now depends on Δn (here Auger, τ ∝ 1/Δn², takes over), so it changes with G<sub>L</sub>. Look at the injection chart and the curved light-off transient.",
+    set: { mat: "Si", type: "n", logN: 14, light: true, logG: 22.5, logK: Math.log10(5e-15), logC: -30, logNT: 11, logSig: -15, ET: 0, logS: 2, logW: Math.log10(200), logD: Math.log10(12.4), on: { rad: true, aug: true, srh: true, surf: false } } },
+];
+function applyPreset(i) {
+  const s = PRESETS[i].set;
+  Object.assign(st, JSON.parse(JSON.stringify(s)));
+  $("presetText").innerHTML = PRESETS[i].text;
+  syncControls(); update(true);
+}
+
+// ================= controls =================
+const sliders = {
+  dop: "logN", gl: "logG", krad: "logK", caug: "logC", nt: "logNT", sig: "logSig", et: "ET", s: "logS", w: "logW", dcoef: "logD"
+};
+function syncControls() {
+  for (const [id, k] of Object.entries(sliders)) $(id).value = st[k];
+  for (const k of KEYS) $("on-" + k).checked = st.on[k];
+  setSeg("matSeg", st.mat); setSeg("typeSeg", st.type); setSeg("lightSeg", st.light ? "1" : "0");
+}
+function setSeg(id, v) { for (const b of $(id).children) b.classList.toggle("on", b.dataset.v === v); }
+function bindSeg(id, fn) { for (const b of $(id).children) b.onclick = () => { fn(b.dataset.v); setSeg(id, b.dataset.v); $("preset").value = ""; $("presetText").textContent = "Custom settings."; update(true); }; }
+bindSeg("matSeg", v => { st.mat = v; const m = MAT[v]; st.logK = Math.log10(m.krad); st.logC = Math.log10(m.C); st.logD = Math.log10(st.type === "n" ? m.Dh : m.De); syncControls(); });
+bindSeg("typeSeg", v => { st.type = v; const m = MAT[st.mat]; st.logD = Math.log10(v === "n" ? m.Dh : m.De); syncControls(); });
+bindSeg("lightSeg", v => { st.light = v === "1"; });
+for (const [id, k] of Object.entries(sliders)) $(id).addEventListener("input", e => { st[k] = parseFloat(e.target.value); $("preset").value = ""; $("presetText").textContent = "Custom settings."; update(false); });
+for (const k of KEYS) $("on-" + k).addEventListener("change", e => { st.on[k] = e.target.checked; $("preset").value = ""; $("presetText").textContent = "Custom settings."; update(false); });
+PRESETS.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = p.name; $("preset").appendChild(o); });
+{ const o = document.createElement("option"); o.value = ""; o.textContent = "Custom"; o.hidden = true; $("preset").appendChild(o); }
+$("preset").onchange = e => { if (e.target.value !== "") applyPreset(+e.target.value); };
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === b.dataset.p));
+  drawCharts();
+});
+function genCalc() {
+  const phi = Math.pow(10, +$("phi").value), a = Math.pow(10, +$("alpha").value), z = +$("z").value * 1e-4;
+  const G = a * phi * Math.exp(-a * z);
+  $("phiV").textContent = sci(phi); $("alphaV").textContent = sci(a) + " (1/α = " + sig3(1e4 / a) + " μm)"; $("zV").textContent = $("z").value;
+  let note = "";
+  if (!(G > 0)) note = "<br>This underflows to 0 (the light is fully absorbed before depth z), so the button does nothing.";
+  else if (G < 1e12) note = "<br>Below the G<sub>L</sub> slider range: the button will set G<sub>L</sub> = 10¹² cm⁻³ s⁻¹.";
+  else if (G > 1e26) note = "<br>Above the G<sub>L</sub> slider range: the button will set G<sub>L</sub> = 10²⁶ cm⁻³ s⁻¹.";
+  $("gcalc").innerHTML = "G<sub>L</sub>(z) = αΦ₀e⁻ᵅᶻ = " + (G > 0 ? sciFull(G) : "0") + " cm⁻³ s⁻¹" + note;
+  return G;
+}
+["phi", "alpha", "z"].forEach(id => $(id).addEventListener("input", genCalc));
+$("useG").onclick = () => { const G = genCalc(); if (G > 0) { st.logG = Math.max(12, Math.min(26, Math.log10(G))); st.light = true; $("preset").value = ""; $("presetText").textContent = "Custom settings."; syncControls(); update(true); } };
+
+// ================= main update =================
+let P, DN, R, TAUS;
+function update(full) {
+  P = params();
+  const m = P.m;
+  // labels
+  $("surfEq").innerHTML = st.type === "n" ? "Surface (n-type): U<sub>s</sub> = s[p(0) − p<sub>o</sub>]" : "Surface (p-type): U<sub>s</sub> = s[n(0) − n<sub>o</sub>]";
+  $("dopLbl").innerHTML = st.type === "n" ? "Donor doping N<sub>D</sub> (cm⁻³)" : "Acceptor doping N<sub>A</sub> (cm⁻³)";
+  $("dopV").textContent = sci(P.N);
+  $("eqV").innerHTML = `n<sub>o</sub> = ${sciFull(P.n0)},  p<sub>o</sub> = ${sciFull(P.p0)} cm⁻³ (nᵢ = ${sciFull(m.ni)})`;
+  $("glV").textContent = sci(P.Gset) + " cm⁻³ s⁻¹" + (st.light ? "" : " (off)");
+  $("kradV").textContent = sci(P.krad); $("cV").textContent = sci(P.C);
+  $("ntV").textContent = sci(P.NT); $("sigV").textContent = sci(P.sig);
+  $("etV").textContent = (P.ET >= 0 ? "+" : "−") + Math.abs(P.ET).toFixed(3);
+  $("sV").textContent = sci(P.s); $("wV").textContent = sig3(P.Wcm * 1e4); $("dV").textContent = sig3(P.D);
+  genCalc();
+  for (const k of KEYS) $("m-" + k).classList.toggle("off", !P.on[k]);
+
+  // solve at the light-on G (for lifetimes) even if light is off, so τ is always defined
+  const Guse = P.Gset;
+  DN = solveDn(P, Guse);
+  R = rates(P, isFinite(DN) ? DN : 0);
+  const lli = lliTaus(P);
+  TAUS = {};
+  for (const k of KEYS) TAUS[k] = !P.on[k] ? Infinity : (isFinite(DN) && R[k] > 0 ? DN / R[k] : lli[k]);
+  const tauTot = isFinite(DN) ? DN / Guse : Infinity;
+
+  for (const k of KEYS) $("tau-" + k).textContent = P.on[k] ? "τ = " + fmtT(TAUS[k]) : "off";
+
+  // equation
+  const sub = { rad: "rad", aug: "Auger", srh: "SRH", surf: "surf" };
+  $("eqSym").innerHTML = "1/τ = " + KEYS.map(k => `<span class="t ${P.on[k] ? "" : "off"}" style="${P.on[k] ? "background:" + COL[k] + "1f" : ""}">1/τ<sub>${sub[k]}</sub></span>`).join(" + ");
+  const inv = {}; let sumInv = 0;
+  for (const k of KEYS) { inv[k] = P.on[k] && isFinite(TAUS[k]) ? 1 / TAUS[k] : 0; sumInv += inv[k]; }
+  $("eqNum").innerHTML = "1/τ = " + KEYS.map(k => `<span class="t ${P.on[k] ? "" : "off"}">${P.on[k] ? sciFull(inv[k]) : "0"}</span>`).join(" + ") +
+    ` <br>= <b>${sumInv > 0 ? sciFull(sumInv, 3) : "0"} s⁻¹</b>`;
+  // share bar
+  $("share").innerHTML = KEYS.filter(k => inv[k] > 0).map(k => `<div title="${NAMES[k]}: ${(100 * inv[k] / sumInv).toFixed(1)}%" style="width:${100 * inv[k] / sumInv}%;background:${COL[k]}"></div>`).join("");
+  $("shareLeg").innerHTML = KEYS.map(k => `<span><i style="background:${COL[k]}"></i>${NAMES[k]} ${P.on[k] && sumInv > 0 ? (100 * inv[k] / sumInv).toFixed(1) + "%" : "off"}</span>`).join("");
+  $("tauBig").textContent = fmtT(tauTot);
+
+  // stats
+  const majo = st.type === "n" ? P.n0 : P.p0;
+  const showDn = st.light ? DN : 0, noPath = st.light && !isFinite(DN);
+  const n = P.n0 + (isFinite(showDn) ? showDn : 0), pp = P.p0 + (isFinite(showDn) ? showDn : 0);
+  const Efe = kT * Math.log(n / m.ni), Efh = -kT * Math.log(pp / m.ni);
+  const ratio = DN / majo;
+  const lvl = !isFinite(DN) ? "—" : ratio < 0.1 ? "low-level (Δn ≪ " + (st.type === "n" ? "n<sub>o</sub>" : "p<sub>o</sub>") + ")" : ratio >= 1 ? "high-level (Δn ≥ " + (st.type === "n" ? "n<sub>o</sub>" : "p<sub>o</sub>") + ")" : "approaching high-level (Δn not ≪ " + (st.type === "n" ? "n<sub>o</sub>" : "p<sub>o</sub>") + ")";
+  const stats = [
+    ["Δn = Δp = G<sub>L</sub>τ", st.light ? sciFull(DN) + " cm⁻³" : "0 (light off)"],
+    ["Injection level", st.light ? lvl + `<div class="tiny">Δn / ${st.type === "n" ? "n<sub>o</sub>" : "p<sub>o</sub>"} = ${sci(ratio)}</div>` : "equilibrium"],
+    noPath ? ["Total U", "0 (no recombination path, so U never catches up with G<sub>L</sub>)"] : ["Total U = G<sub>L</sub>", st.light ? sciFull(P.Gset) + " cm⁻³ s⁻¹" : "0 (G = R = G<sub>o</sub>)"],
+    ["np / nᵢ²", noPath ? "—" : st.light ? sciFull(n * pp / (m.ni * m.ni)) : "1 (equilibrium)"],
+    ["E<sub>Fe</sub> − Eᵢ", noPath ? "—" : (Efe >= 0 ? "+" : "−") + Math.abs(Efe).toFixed(3) + " eV"],
+    ["Eᵢ − E<sub>Fh</sub>", noPath ? "—" : (-Efh >= 0 ? "+" : "−") + Math.abs(Efh).toFixed(3) + " eV"],
+    ["Quasi-Fermi splitting E<sub>Fe</sub> − E<sub>Fh</sub>", noPath ? "—" : (Efe - Efh).toFixed(3) + " eV"],
+    ["Radiative thermal generation G<sub>o</sub> = k<sub>rad</sub>nᵢ²", sciFull(P.krad * m.ni * m.ni) + " cm⁻³ s⁻¹"],
+  ];
+  $("stats").innerHTML = stats.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="n">${v}</div></div>`).join("");
+  if (!st.light) $("tauBig").parentElement.querySelector(".lbl").innerHTML = "Lifetime τ (computed at the G<sub>L</sub> setting; light is off so Δn = 0 now)";
+  else $("tauBig").parentElement.querySelector(".lbl").innerHTML = "Actual effective lifetime τ = Δn / G<sub>L</sub>";
+
+  // warnings
+  const w = [];
+  if (!anyOn(P)) w.push("Every mechanism is off: nothing removes the excess carriers, so Δn grows without limit (τ → ∞). That is why at least one path must exist.");
+  if (P.N > 1e18) w.push("Doping above 10¹⁸ cm⁻³: nondegenerate statistics and constant coefficients are approximations here (band-gap narrowing not modeled).");
+  if (P.on.srh && P.NT >= 0.1 * (1 - 1e-9) * Math.max(majo, isFinite(DN) ? DN : 0)) w.push("N<sub>T</sub> is not small compared with the carrier density, so the Δn = Δp SRH formula is only approximate (traps can store charge).");
+  if (P.on.surf && isFinite(DN) && DN >= 0.01 * majo) {
+    const Sx = wafSteady(P, P.Gset, DN), dd = Sx.avg / DN - 1;
+    if (Math.abs(dd) > 0.005) w.push(`Surface on with Δn / ${st.type === "n" ? "n<sub>o</sub>" : "p<sub>o</sub>"} = ${sci(ratio)} (${ratio < 0.1 ? "not deep in low-level injection" : "not low-level injection"}): the lumped surface term (exact at low-level injection) gives Δn = ${sciFull(DN)} cm⁻³, while a full diffusion solve across the wafer gives ${sciFull(Sx.avg)} cm⁻³ (${dd < 0 ? "−" : "+"}${Math.abs(100 * dd).toFixed(1)}%). Both use the minority-carrier D; at high injection the correct coefficient is the ambipolar one (not covered in lecture).`);
+  }
+  if (n > m.Nc * Math.exp(-3) || pp > m.Nv * Math.exp(-3)) w.push("A Fermi or quasi-Fermi level is within 3kT of a band edge (n or p above about 5% of N<sub>C</sub> or N<sub>V</sub>), so Boltzmann statistics are only approximate here.");
+  $("warn").innerHTML = w.join("<br>");
+
+  updateAnim();
+  drawCharts();
+}
+
+// ================= chart engine =================
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = +cv.getAttribute("height");
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + "px"; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function niceLogTicks(a, b) { const t = []; for (let e = Math.ceil(a - 1e-9); e <= Math.floor(b + 1e-9); e++) t.push(e); return t; }
+function linTicks(a, b, n = 5) {
+  const step0 = (b - a) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => s >= step0) || step0;
+  const t = []; for (let v = Math.ceil(a / step) * step; v <= b + 1e-12; v += step) t.push(+v.toPrecision(10)); return t;
+}
+// opts: {xlog,ylog,xlabel,ylabel,series:[{name,color,pts:[[x,y]],dash,width}],xr,yr,marks:[{x,y,color}],vlines:[{x,label}],xfmt,yfmt,tip}
+function plot(cv, tipEl, o) {
+  const { ctx, w, h } = setupCanvas(cv);
+  const M = { l: 70, r: 130, t: 14, b: 46 };
+  const pw = w - M.l - M.r, ph = h - M.t - M.b;
+  const fx = o.xlog ? v => Math.log10(v) : v => v, fy = o.ylog ? v => Math.log10(v) : v => v;
+  let [x0, x1] = o.xr, [y0, y1] = o.yr;
+  const X = v => M.l + (fx(v) - x0) / (x1 - x0) * pw;
+  const Y = v => M.t + ph - (fy(v) - y0) / (y1 - y0) * ph;
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#5b5f66"; ctx.strokeStyle = "#eef0f3"; ctx.lineWidth = 1;
+  // grid + ticks
+  const xt = o.xlog ? niceLogTicks(x0, x1) : linTicks(x0, x1);
+  const yt = o.ylog ? niceLogTicks(y0, y1) : linTicks(y0, y1);
+  const xstep = Math.max(1, Math.ceil(xt.length / 9)), ystep = Math.max(1, Math.ceil(yt.length / 8));
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  xt.forEach((t, i) => { const px = M.l + (t - x0) / (x1 - x0) * pw; ctx.beginPath(); ctx.moveTo(px, M.t); ctx.lineTo(px, M.t + ph); ctx.stroke(); if (i % xstep === 0) ctx.fillText(o.xlog ? "10" + sup(t) : (o.xfmt ? o.xfmt(t) : t), px, M.t + ph + 6); });
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  yt.forEach((t, i) => { const py = M.t + ph - (t - y0) / (y1 - y0) * ph; ctx.beginPath(); ctx.moveTo(M.l, py); ctx.lineTo(M.l + pw, py); ctx.stroke(); if (i % ystep === 0) ctx.fillText(o.ylog ? (o.yfmtLog ? o.yfmtLog(t) : "10" + sup(t)) : (o.yfmt ? o.yfmt(t) : t), M.l - 7, py); });
+  ctx.strokeStyle = "#c9cdd3"; ctx.beginPath(); ctx.moveTo(M.l, M.t + ph); ctx.lineTo(M.l + pw, M.t + ph); ctx.moveTo(M.l, M.t); ctx.lineTo(M.l, M.t + ph); ctx.stroke();
+  ctx.fillStyle = "#191919"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.font = "12.5px system-ui, sans-serif";
+  ctx.fillText(o.xlabel, M.l + pw / 2, h - 6);
+  ctx.save(); ctx.translate(14, M.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(o.ylabel, 0, 0); ctx.restore();
+  // clip
+  ctx.save(); ctx.beginPath(); ctx.rect(M.l, M.t, pw, ph); ctx.clip();
+  (o.vlines || []).forEach(v => { const px = X(v.x); ctx.strokeStyle = "#8a8f97"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, M.t); ctx.lineTo(px, M.t + ph); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = "#5b5f66"; ctx.textAlign = "left"; ctx.font = "11.5px system-ui"; ctx.fillText(v.label, px + 4, M.t + 12); });
+  for (const s of o.series) {
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 2; ctx.setLineDash(s.dash || []); ctx.lineJoin = "round";
+    ctx.beginPath(); let started = false;
+    for (const [x, y] of s.pts) { if (!(y > 0) && o.ylog || !isFinite(y)) { started = false; continue; } const px = X(x), py = Y(y); if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py); }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  (o.marks || []).forEach(mk => { if (!(mk.y > 0) && o.ylog) return; ctx.fillStyle = mk.color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(mk.x), Y(mk.y), 5.5, 0, 7); ctx.fill(); ctx.stroke(); });
+  ctx.restore();
+  // direct labels at right end (de-collided)
+  const labs = [];
+  for (const s of o.series) { if (s.nolabel) continue; let last = null; for (const p of s.pts) if ((p[1] > 0 || !o.ylog) && isFinite(p[1])) last = p; if (!last) continue; let py = Y(last[1]); py = Math.max(M.t + 6, Math.min(M.t + ph - 4, py)); labs.push({ y: py, s }); }
+  labs.sort((a, b) => a.y - b.y); for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 14) labs[i].y = labs[i - 1].y + 14;
+  ctx.font = "12px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  labs.forEach(l => { ctx.fillStyle = l.s.color; ctx.fillRect(M.l + pw + 6, l.y - 4, 8, 8); ctx.fillStyle = "#191919"; ctx.fillText(l.s.name, M.l + pw + 18, l.y); });
+  // hover
+  cv.onmousemove = e => {
+    const rect = cv.getBoundingClientRect(); const mx = e.clientX - rect.left;
+    if (mx < M.l || mx > M.l + pw) { tipEl.style.display = "none"; return; }
+    const fxv = x0 + (mx - M.l) / pw * (x1 - x0);
+    const xv = o.xlog ? Math.pow(10, fxv) : fxv;
+    let rows = ""; let best = null;
+    for (const s of o.series) {
+      if (s.notip) continue;
+      let nb = null, nd = Infinity; for (const p of s.pts) { const d = Math.abs(fx(p[0]) - fxv); if (d < nd) { nd = d; nb = p; } }
+      if (nb) { best = nb; rows += `<div><i style="background:${s.color}"></i>${s.name}: <b>${o.tipY(nb[1])}</b></div>`; }
+    }
+    tipEl.innerHTML = `<div style="margin-bottom:3px;color:#5b5f66">${o.tipX(xv)}</div>` + rows;
+    tipEl.style.display = "block";
+    const tw = tipEl.offsetWidth; tipEl.style.left = (mx + 14 + tw > w ? mx - tw - 14 : mx + 14) + "px"; tipEl.style.top = (e.clientY - rect.top - 10) + "px";
+    // crosshair
+    plot.redrawCross && 0;
+  };
+  cv.onmouseleave = () => { tipEl.style.display = "none"; };
+}
+function logspace(a, b, n) { const r = []; for (let i = 0; i < n; i++) r.push(Math.pow(10, a + (b - a) * i / (n - 1))); return r; }
+function rangeOf(series, ylog, pad = 0.3) {
+  let lo = Infinity, hi = -Infinity;
+  for (const s of series) for (const [, y] of s.pts) if (isFinite(y) && (!ylog || y > 0)) { const v = ylog ? Math.log10(y) : y; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  if (!isFinite(lo)) return [0, 1];
+  if (hi - lo < 1) { lo -= 0.5; hi += 0.5; }
+  return [Math.floor(lo - pad), Math.ceil(hi + pad)];
+}
+
+function drawCharts() {
+  if (!P) return;
+  const on = document.querySelector(".panel.on").id;
+  if (on === "p-dop") chartDop();
+  if (on === "p-inj") chartInj();
+  if (on === "p-tr") chartTr();
+  if (on === "p-sp") chartSp();
+}
+function chartDop() {
+  const Ns = logspace(12, 19, 141);
+  const ser = KEYS.filter(k => P.on[k]).map(k => ({ name: "τ " + NAMES[k], color: COL[k], pts: [] }));
+  const tot = { name: "τ total", color: COL.tot, pts: [], width: 3 };
+  const G = P.Gset;
+  for (const N of Ns) {
+    const eq = equilibrium(P.m, P.type, N);
+    const q = { ...P, n0: eq.n0, p0: eq.p0 };
+    const d = solveDn(q, G); const r = rates(q, d);
+    let j = 0; for (const k of KEYS) if (P.on[k]) { ser[j++].pts.push([N, r[k] > 0 ? d / r[k] : Infinity]); }
+    tot.pts.push([N, d / G]);
+  }
+  const all = [...ser, tot];
+  const tcur = DN / G; const lt = isFinite(tcur) && tcur > 0 ? Math.log10(tcur) : NaN;
+  const yr = rangeOf(all, true); yr[0] = Math.max(yr[0], isFinite(lt) ? Math.min(-13, Math.floor(lt - 0.5)) : -13); yr[1] = Math.min(yr[1], isFinite(lt) ? Math.max(3, Math.ceil(lt + 0.5)) : 3);
+  plot($("cDop"), $("tDop"), { xlog: true, ylog: true, xr: [12, 19], yr, xlabel: (P.type === "n" ? "donor doping (cm⁻³)" : "acceptor doping (cm⁻³)"), ylabel: "lifetime (s)", series: all,
+    marks: isFinite(tcur) ? [{ x: P.N, y: tcur, color: COL.tot }] : [], tipX: x => "N = " + sciFull(x) + " cm⁻³", tipY: fmtT });
+}
+function chartInj() {
+  const G = P.Gset;
+  const majo = Math.max(P.n0, P.p0);
+  const lo = Math.min(Math.log10(majo) - 5, isFinite(DN) ? Math.log10(DN) - 1 : 99), hi = Math.max(Math.log10(majo) + 4, isFinite(DN) ? Math.log10(DN) + 1 : -99);
+  const ld = isFinite(DN) && DN > 0 ? Math.log10(DN) : NaN;
+  const x0 = Math.max(Math.floor(lo), isFinite(ld) ? Math.min(4, Math.floor(ld - 1)) : 4), x1 = Math.min(Math.ceil(hi), isFinite(ld) ? Math.max(21, Math.ceil(ld + 1)) : 21);
+  const ds = logspace(x0, x1, 161);
+  const ser = KEYS.filter(k => P.on[k]).map(k => ({ name: "τ " + NAMES[k], color: COL[k], pts: [] }));
+  const tot = { name: "τ total", color: COL.tot, pts: [], width: 3 };
+  for (const d of ds) { const r = rates(P, d); let j = 0, U = 0; for (const k of KEYS) if (P.on[k]) { ser[j++].pts.push([d, d / r[k]]); U += r[k]; } tot.pts.push([d, U > 0 ? d / U : Infinity]); }
+  const all = [...ser, tot];
+  const lt = isFinite(DN) && DN > 0 ? Math.log10(DN / G) : NaN;
+  const yr = rangeOf(all, true); yr[0] = Math.max(yr[0], isFinite(lt) ? Math.min(-13, Math.floor(lt - 0.5)) : -13); yr[1] = Math.min(yr[1], isFinite(lt) ? Math.max(3, Math.ceil(lt + 0.5)) : 3);
+  plot($("cInj"), $("tInj"), { xlog: true, ylog: true, xr: [x0, x1], yr, xlabel: "excess carrier density Δn = Δp (cm⁻³)", ylabel: "lifetime τ = Δn/U (s)", series: all,
+    vlines: [{ x: majo, label: (P.type === "n" ? "Δn = n₀" : "Δn = p₀").replace("₀", "ₒ") }],
+    marks: isFinite(DN) ? [{ x: DN, y: DN / G, color: COL.tot }] : [], tipX: x => "Δn = " + sciFull(x) + " cm⁻³", tipY: fmtT });
+}
+function integrate(Gfun, d0, tEnd, nOut, Q = P) {
+  // adaptive RK4 for dΔ/dt = G − U(Δ)
+  const out = [[0, d0]]; let t = 0, d = d0; const f = (tt, dd) => Gfun(tt) - Utot(Q, Math.max(dd, 0));
+  const tOut = tEnd / nOut; let next = tOut; let guard = 0;
+  while (t < tEnd && guard++ < 200000) {
+    const rate = Math.abs(Utot(Q, Math.max(d, 1e-30))) / Math.max(d, 1e-30);
+    let h = Math.min(0.02 / Math.max(rate, 1e-30), tOut, next - t > 0 ? next - t : tOut);
+    if (d <= 0) h = tOut;
+    const k1 = f(t, d), k2 = f(t + h / 2, d + h * k1 / 2), k3 = f(t + h / 2, d + h * k2 / 2), k4 = f(t + h, d + h * k3);
+    d = Math.max(0, d + h * (k1 + 2 * k2 + 2 * k3 + k4) / 6); t += h;
+    if (t >= next - 1e-15 * tEnd) { out.push([t, d]); next += tOut; }
+  }
+  return out;
+}
+function tUnit(tmax) { const u = [[1, "s"], [1e-3, "ms"], [1e-6, "μs"], [1e-9, "ns"], [1e-12, "ps"]]; for (const [f, n] of u) if (tmax >= f) return [f, n]; return [1e-12, "ps"]; }
+function chartTr() {
+  const G = P.Gset;
+  if (!isFinite(DN) || DN <= 0) { [$("cOn"), $("cOff")].forEach(c => { const { ctx, w, h } = setupCanvas(c); ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#5b5f66"; ctx.font = "13px system-ui"; ctx.fillText("Turn at least one mechanism on.", 20, 30); }); return; }
+  const tau = DN / G; const tEnd = 6 * tau;
+  const [uf, un] = tUnit(tEnd);
+  let on, off, DNt = DN;
+  if (P.on.surf) { const S = wafSteady(P, G, DN); DNt = S.avg; on = wafRun(S.g, new Float64Array(S.g.N), G, tEnd, 240, 2); off = wafRun(S.g, S.u, 0, tEnd, 240, 2); }
+  else { on = integrate(() => G, 0, tEnd, 240); off = integrate(() => 0, DN, tEnd, 240); }
+  const tauT = DNt / G;
+  const sOn = { name: "numerical", color: COL.tot, pts: on.map(([t, d]) => [t / uf, d]) };
+  const lOn = { name: "fixed-τ exp.", color: "#8a8f97", dash: [6, 4], pts: on.map(([t]) => [t / uf, DNt * (1 - Math.exp(-t / tauT))]) };
+  const sOff = { name: "numerical", color: COL.tot, pts: off.map(([t, d]) => [t / uf, d]) };
+  const lOff = { name: "fixed-τ exp.", color: "#8a8f97", dash: [6, 4], pts: off.map(([t]) => [t / uf, DNt * Math.exp(-t / tauT)]) };
+  const xr = [0, tEnd / uf];
+  const tipY = v => sciFull(v) + " cm⁻³";
+  plot($("cOn"), $("tOn"), { xlog: false, ylog: false, xr, yr: [0, Math.max(DN, DNt) * 1.08], xlabel: "time (" + un + ")", ylabel: "Δn (cm⁻³)", series: [sOn, lOn], yfmt: v => v === 0 ? "0" : sciFull(v, 1), tipX: x => "t = " + sig3(x) + " " + un, tipY,
+    vlines: [{ x: tauT / uf, label: "t = τ = " + fmtT(tauT) }] });
+  const offMin = Math.max(Math.log10(DNt) - 4, Math.log10(Math.min(...off.filter(p => p[1] > 0).map(p => p[1]))));
+  plot($("cOff"), $("tOff"), { xlog: false, ylog: true, xr, yr: [Math.floor(offMin), Math.ceil(Math.log10(DNt) + 0.2)], xlabel: "time (" + un + ")", ylabel: "Δn (cm⁻³), log scale", series: [sOff, lOff], tipX: x => "t = " + sig3(x) + " " + un, tipY,
+    vlines: [{ x: tauT / uf, label: "t = τ  (a single exponential has fallen to 1/e here)" }] });
+}
+function chartSp() {
+  const lli = lliTaus(P);
+  const bulkInv = ["rad", "aug", "srh"].reduce((a, k) => a + (P.on[k] ? 1 / lli[k] : 0), 0);
+  if (bulkInv <= 0) { const { ctx, w, h } = setupCanvas($("cSp")); ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#5b5f66"; ctx.font = "13px system-ui"; ctx.fillText("Turn on at least one bulk mechanism (radiative, Auger or SRH).", 20, 30); $("spStats").innerHTML = ""; return; }
+  const tb = 1 / bulkInv, L = Math.sqrt(P.D * tb), G = P.Gset;
+  const prof = s => { const B = s * tb / (L + s * tb); return x => G * tb * (1 - B * Math.exp(-x / L)); };
+  const xmaxCm = 5 * L; const xs = []; for (let i = 0; i <= 200; i++) xs.push(xmaxCm * i / 200);
+  const sNow = P.on.surf ? P.s : 0;
+  const mk = (s, name, color, dash, width) => ({ name, color, dash, width, pts: xs.map(x => [x * 1e4, prof(s)(x) / (G * tb)]) });
+  const series = [mk(0, "s = 0", "#b9bec6", [5, 4], 2), mk(1e12, "s → ∞", "#b9bec6", [2, 3], 2), mk(sNow, "s = " + sci(sNow) + " cm/s", COL.surf, [], 3)];
+  plot($("cSp"), $("tSp"), { xlog: false, ylog: false, xr: [0, xmaxCm * 1e4], yr: [0, 1.05], xlabel: "distance from surface x (μm)", ylabel: (P.type === "n" ? "Δp" : "Δn") + "(x) / " + (P.type === "n" ? "Δp" : "Δn") + "(∞)",
+    series, xfmt: v => sig3(v), yfmt: v => v.toFixed(2), vlines: [{ x: L * 1e4, label: "x = L" }], tipX: x => "x = " + sig3(x) + " μm", tipY: v => v.toFixed(3) + " × " + (P.type === "n" ? "Δp" : "Δn") + "(∞)" });
+  const B = sNow * tb / (L + sNow * tb);
+  const majoSp = Math.max(P.n0, P.p0), dnSp = G * tb;
+  const hliNote = dnSp > 0.1 * majoSp ? `<div class="note" style="grid-column:1/-1">This panel is a low-level-injection solution, but at the current G<sub>L</sub> it predicts ${P.type === "n" ? "Δp" : "Δn"}(∞) = G<sub>L</sub>τ<sub>b</sub> = ${sciFull(dnSp)} cm⁻³, which is not ≪ the majority density ${sciFull(majoSp)} cm⁻³. The shape is only qualitative here: lower G<sub>L</sub> or raise the doping for an accurate profile.</div>` : "";
+  const sym = P.type === "n" ? "Δp" : "Δn";
+  const stats = [
+    ["Bulk lifetime τ<sub>b</sub> (LLI)", fmtT(tb)], ["Diffusion length L = √(Dτ<sub>b</sub>)", sig3(L * 1e4) + " μm"], ["Diffusion velocity L/τ<sub>b</sub> = D/L", sciFull(L / tb) + " cm/s"],
+    ["sτ<sub>b</sub> / (L + sτ<sub>b</sub>)", B.toFixed(3)], [sym + "(0) / " + sym + "(∞)", (1 - B).toFixed(3)], ["Surface rate s" + sym + "(0)", sciFull(sNow * G * tb * (1 - B)) + " cm⁻² s⁻¹"]
+  ];
+  $("spStats").innerHTML = stats.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="n">${v}</div></div>`).join("") +
+    `<div class="stat" style="grid-column:1/-1"><div class="k">Reading it</div><div class="small">If s ≪ D/L the surface barely matters; if s ≫ D/L, ${sym}(0) → 0 and the rate is limited by diffusion to the surface. Here s / (D/L) = ${sci(sNow / (L / tb))}.${P.on.surf ? "" : " (Surface switch is off, so s = 0.)"}</div></div>` + hliNote;
+}
+
+// ================= band-diagram animation =================
+const band = $("band");
+let events = [], lastT = 0, spawnAcc = 0;
+let ANIM = {};
+function updateAnim() {
+  const m = P.m;
+  const EcMinusEi = kT * Math.log(m.Nc / m.ni);
+  const Ec = EcMinusEi, Ev = EcMinusEi - m.Eg;
+  const d = st.light && isFinite(DN) ? DN : 0;
+  const n = P.n0 + d, p = P.p0 + d;
+  const share = {}; let tot = 0; for (const k of KEYS) { share[k] = st.light ? (R[k] || 0) : 0; tot += share[k]; }
+  for (const k of KEYS) share[k] = tot > 0 ? share[k] / tot : 0;
+  if (!st.light || !isFinite(DN)) { events = []; spawnAcc = 0; }
+  ANIM = { noPath: st.light && !isFinite(DN), Ec, Ev, Ef: st.type === "n" ? kT * Math.log(P.n0 / m.ni) : -kT * Math.log(P.p0 / m.ni), Efe: kT * Math.log(n / m.ni), Efh: -kT * Math.log(p / m.ni), ET: P.ET, share, light: st.light && isFinite(DN), surf: P.on.surf, srh: P.on.srh, fracE: n / (n + p) };
+}
+function spawn() {
+  const r = Math.random(); let acc = 0, mech = null;
+  for (const k of KEYS) { acc += ANIM.share[k]; if (r < acc) { mech = k; break; } }
+  if (!mech) return;
+  events.push({ type: "gen", t: 0, x: 0.08 + 0.7 * Math.random() });
+  events.push({ type: mech, t: -0.35, x: mech === "surf" ? 0.9 : 0.1 + 0.68 * Math.random(), thirdE: Math.random() < ANIM.fracE });
+}
+function drawBand(ts) {
+  const dt = Math.min(0.05, (ts - lastT) / 1000 || 0); lastT = ts;
+  const { ctx, w, h } = setupCanvas(band);
+  ctx.clearRect(0, 0, w, h);
+  if (!ANIM.Ec) { requestAnimationFrame(drawBand); return; }
+  const top = 30, bot = h - 30;
+  const Emax = ANIM.Ec + 0.18, Emin = ANIM.Ev - 0.18;
+  const Y = E => top + (Emax - E) / (Emax - Emin) * (bot - top);
+  const xL = 70, xR = w - 120, xS = xL + 0.92 * (xR - xL);
+  const X = f => xL + f * (xS - xL - 20);
+  // bands
+  ctx.fillStyle = "#eef3fb"; ctx.fillRect(xL, top - 20, xS - xL, Y(ANIM.Ec) - top + 20);
+  ctx.fillStyle = "#f3f0fb"; ctx.fillRect(xL, Y(ANIM.Ev), xS - xL, bot + 20 - Y(ANIM.Ev));
+  ctx.strokeStyle = "#191919"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(xL, Y(ANIM.Ec)); ctx.lineTo(xS, Y(ANIM.Ec)); ctx.moveTo(xL, Y(ANIM.Ev)); ctx.lineTo(xS, Y(ANIM.Ev)); ctx.stroke();
+  // surface
+  ctx.strokeStyle = "#191919"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xS, top - 20); ctx.lineTo(xS, bot + 20); ctx.stroke();
+  if (ANIM.surf) { ctx.strokeStyle = COL.surf; ctx.lineWidth = 2; for (let E = ANIM.Ev + 0.05; E < ANIM.Ec - 0.03; E += 0.07) { ctx.beginPath(); ctx.moveTo(xS - 12, Y(E)); ctx.lineTo(xS, Y(E)); ctx.stroke(); } }
+  ctx.font = "12px system-ui"; ctx.fillStyle = "#5b5f66"; ctx.textAlign = "center"; ctx.fillText("surface", xS, 10);
+  const subTxt = (base, sub, x, y, align, tail) => { const f0 = ctx.font, sz = parseFloat(f0) || 13, fs = f0.replace(/^[\d.]+px/, Math.round(sz * 0.72) + "px"); const wb = ctx.measureText(base).width; ctx.font = fs; const ws = ctx.measureText(sub).width; ctx.font = f0; const wt = tail ? ctx.measureText(tail).width : 0; const x0 = align === "right" ? x - wb - ws - wt : x; const a0 = ctx.textAlign; ctx.textAlign = "left"; ctx.fillText(base, x0, y); ctx.font = fs; ctx.fillText(sub, x0 + wb, y + sz * 0.3); ctx.font = f0; if (tail) ctx.fillText(tail, x0 + wb + ws, y); ctx.textAlign = a0; };
+  const lab = (E, txt, color, dash, side) => { const y = Y(E); ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xL, y); ctx.lineTo(xS, y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = color; ctx.textAlign = "left"; ctx.font = "13px Cambria, Georgia, serif"; subTxt(txt[0], txt[1], xS + 8 + (side || 0), y + 4, "left", txt[2]); };
+  ctx.font = "13px Cambria, Georgia, serif"; ctx.fillStyle = "#191919"; ctx.textAlign = "right";
+  subTxt("E", "C", xL - 8, Y(ANIM.Ec) + 4, "right"); subTxt("E", "V", xL - 8, Y(ANIM.Ev) + 4, "right"); ctx.fillStyle = "#8a8f97"; ctx.fillText("Eᵢ", xL - 8, Y(0) + 4);
+  ctx.strokeStyle = "#b9bec6"; ctx.setLineDash([2, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xL, Y(0)); ctx.lineTo(xS, Y(0)); ctx.stroke(); ctx.setLineDash([]);
+  if (ANIM.srh) { ctx.strokeStyle = COL.srh; ctx.lineWidth = 3; const y = Y(ANIM.ET); for (let f = 0.04; f < 0.98; f += 0.12) { ctx.beginPath(); ctx.moveTo(X(f), y); ctx.lineTo(X(f) + 14, y); ctx.stroke(); } ctx.fillStyle = COL.srh; ctx.textAlign = "left"; let ly = y + (Math.abs(ANIM.ET) < 0.03 ? 16 : 4); if (ANIM.light) { const taken = [Y(Math.max(Emin + 0.02, Math.min(Emax - 0.02, ANIM.Efe))) + 4, Y(Math.max(Emin + 0.02, Math.min(Emax - 0.02, ANIM.Efh))) + 4]; for (let k = 0; k < 3; k++) for (const ty of taken) if (Math.abs(ly - ty) < 15) ly = ty + (ly >= ty ? 15 : -15); } subTxt("E", "T", xS + 8, ly, "left", " (trap)"); }
+  const clip = E => Math.max(Emin + 0.02, Math.min(Emax - 0.02, E));
+  if (ANIM.light) { lab(clip(ANIM.Efe), ["E", "Fe"], "#c0392b", [7, 4], 0); lab(clip(ANIM.Efh), ["E", "Fh"], "#1f6f3f", [7, 4], 0); }
+  else if (!ANIM.noPath) lab(clip(ANIM.Ef), ["E", "F", " (equilibrium)"], "#c0392b", [7, 4], 0);
+  if (!ANIM.light) { ctx.fillStyle = "#5b5f66"; ctx.font = "13px system-ui"; ctx.textAlign = "center"; ctx.fillText(ANIM.noPath ? "Light on, but every mechanism is off: Δn grows without limit (no steady state)" : "Light off: equilibrium, np = nᵢ², thermal G = R, U = 0", (xL + xS) / 2, Y(0) - 10); }
+  // events
+  if (ANIM.light) { spawnAcc += dt * 1.6; while (spawnAcc > 1) { spawnAcc -= 1; spawn(); } }
+  const yc = Y(ANIM.Ec) - 9, yv = Y(ANIM.Ev) + 9, yt = Y(ANIM.ET);
+  const dot = (x, y, filled, a) => { ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); if (filled) { ctx.fillStyle = "#1d4fa3"; ctx.fill(); } else { ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#7a2a8a"; ctx.lineWidth = 2; ctx.stroke(); } ctx.globalAlpha = 1; };
+  const wave = (x1, y1, x2, y2, color, a) => { ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; for (let s = 0; s <= L; s += 2) { const o = 5 * Math.sin(s / 4); const px = x1 + ux * s - uy * o, py = y1 + uy * s + ux * o; s === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); } ctx.stroke(); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - ux * 8 + uy * 5, y2 - uy * 8 - ux * 5); ctx.lineTo(x2 - ux * 8 - uy * 5, y2 - uy * 8 + ux * 5); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1; };
+  const arrow = (x1, y1, x2, y2, color, a) => { ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - ux * 9 + uy * 5, y2 - uy * 9 - ux * 5); ctx.lineTo(x2 - ux * 9 - uy * 5, y2 - uy * 9 + ux * 5); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1; };
+  const heat = (x, y, color, a) => { ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.lineWidth = 1.5; for (let i = -1; i <= 1; i++) { ctx.beginPath(); for (let s = 0; s < 18; s++) { const px = x + i * 8 + 2 * Math.sin(s / 2), py = y - s; s ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); } ctx.globalAlpha = 1; };
+  const D = 2.2;
+  events = events.filter(e => (e.t += dt) < D);
+  for (const e of events) {
+    if (e.t < 0) continue;
+    const u = e.t / D, a = u < 0.85 ? 1 : (1 - u) / 0.15, x = X(e.x);
+    if (e.type === "gen") {
+      const k = Math.min(1, e.t / 0.6);
+      if (e.t < 0.6) wave(x - 60 + 50 * k, Y(0) + 30 - 20 * k, x - 6, (yc + yv) / 2, COL.gen, 1);
+      const rise = Math.min(1, Math.max(0, (e.t - 0.5) / 0.5));
+      if (e.t > 0.5) { arrow(x, yv, x, yv + (yc - yv) * rise, COL.gen, a * 0.8); dot(x, yv + (yc - yv) * rise, true, a); dot(x, yv, false, a); }
+    } else if (e.type === "rad") {
+      const k = Math.min(1, e.t / 0.6);
+      dot(x, yv, false, a * (1 - k * 0.7));
+      arrow(x, yc, x, yc + (yv - yc) * k, COL.rad, a); dot(x, yc + (yv - yc) * k, true, a * (1 - k * 0.7));
+      if (e.t > 0.4) { const q = Math.min(1, (e.t - 0.4) / 0.8); wave(x + 10, (yc + yv) / 2, x + 10 + 70 * q + 10, (yc + yv) / 2 - 20 * q, COL.rad, a); }
+    } else if (e.type === "aug") {
+      const k = Math.min(1, e.t / 0.6);
+      dot(x, yv, false, a * (1 - k * 0.7));
+      arrow(x, yc, x, yc + (yv - yc) * k, COL.aug, a); dot(x, yc + (yv - yc) * k, true, a * (1 - k * 0.7));
+      const x3 = x + 34; const up = e.t < 0.6 ? 0 : Math.min(1, (e.t - 0.6) / 0.4); const down = e.t < 1.1 ? 0 : Math.min(1, (e.t - 1.1) / 0.8);
+      if (!e.thirdE) { // ehh: third carrier is a hole, pushed deeper into the valence band, then relaxes back up
+        const y3 = yv + 30 * up - 30 * down;
+        if (up > 0) arrow(x3, yv, x3, yv + 30 * up, COL.aug, a * (1 - down));
+        dot(x3, y3, false, a);
+        if (down > 0) heat(x3 + 14, yv + 24, "#c0392b", a * (1 - down * 0.5));
+      } else { // eeh: third carrier is an electron, kicked high into the conduction band, then thermalizes back down
+        const y3 = yc - 70 * up + 70 * down;
+        if (up > 0) arrow(x3, yc, x3, yc - 70 * up, COL.aug, a * (1 - down));
+        dot(x3, y3, true, a);
+        if (down > 0) heat(x3 + 14, yc - 4, "#c0392b", a * (1 - down * 0.5));
+      }
+    } else if (e.type === "srh" || e.type === "surf") {
+      const color = e.type === "srh" ? COL.srh : COL.surf;
+      const xx = e.type === "surf" ? xS - 22 : x; const ytrap = e.type === "srh" ? yt : (Y(ANIM.Ec) + Y(ANIM.Ev)) / 2;
+      const k1 = Math.min(1, e.t / 0.55), k2 = e.t < 0.7 ? 0 : Math.min(1, (e.t - 0.7) / 0.55);
+      arrow(xx, yc, xx, yc + (ytrap - yc) * k1, color, a * (1 - k2 * 0.5));
+      const ye = e.t < 0.7 ? yc + (ytrap - yc) * k1 : ytrap + (yv - ytrap) * k2;
+      dot(xx, ye, true, a * (1 - k2 * 0.7));
+      if (k2 > 0) arrow(xx + 3, ytrap, xx + 3, ytrap + (yv - ytrap) * k2, color, a);
+      dot(xx, yv, false, a * (1 - k2 * 0.7));
+      if (k1 >= 1) heat(xx + 16, ytrap + 6, "#c0392b", a * 0.8);
+      if (k2 > 0.95) heat(xx + 16, yv + 4, "#c0392b", a * 0.8);
+    }
+  }
+  requestAnimationFrame(drawBand);
+}
+
+// ================= constants table =================
+function constTable() {
+  const rows = [["", "Si", "GaAs"], ["E<sub>G</sub> (eV)", 1.12, 1.42], ["nᵢ (cm⁻³)", sciFull(MAT.Si.ni), sciFull(MAT.GaAs.ni)], ["N<sub>C</sub> (cm⁻³)", sciFull(MAT.Si.Nc), sciFull(MAT.GaAs.Nc)], ["N<sub>V</sub> (cm⁻³)", sciFull(MAT.Si.Nv), sciFull(MAT.GaAs.Nv)],
+    ["k<sub>rad</sub> (cm³/s)", sciFull(MAT.Si.krad, 0), sciFull(MAT.GaAs.krad, 0)], ["α<sub>Auger</sub> (cm⁶/s)", sciFull(MAT.Si.C, 0), sciFull(MAT.GaAs.C, 0)], ["D<sub>e</sub>, D<sub>h</sub> (cm²/s)", "37, 12.4", "220, 10.3"],
+    ["v<sub>th</sub> (cm/s)", "2×10⁷", "2×10⁷"], ["Source", MAT.Si.note, MAT.GaAs.note]];
+  $("consts").innerHTML = rows.map((r, i) => "<tr>" + r.map(c => i ? `<td>${c}</td>` : `<th>${c}</th>`).join("") + "</tr>").join("");
+}
+
+constTable();
+$("preset").value = 0; applyPreset(0);
+window.addEventListener("resize", () => drawCharts());
+requestAnimationFrame(drawBand);
+// expose for testing
+window.__rg = { solveDn, rates, equilibrium, lliTaus, params, st, update, surfTau, wafSteady, wafRun };
+</script>
+</body>
+</html>

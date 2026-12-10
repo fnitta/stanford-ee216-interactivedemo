@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crystal Lattices in 3D: Bravais Lattice + Basis, Miller Planes, and Atom Densities</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Crystal Lattices in 3D</h1>
+  <p class="sub">A crystal = a Bravais lattice + a basis. Build simple cubic, BCC, FCC, diamond (Si) and zincblende (GaAs)
+    cells, slide the second FCC sublattice into place to make silicon, count atoms per cell, and cut the crystal with any
+    Miller plane (hkl). Every number updates with the structure, the lattice constant <i>a</i>, and the plane you pick.
+    Drag to rotate, scroll to zoom, hover an atom for its coordinates.</p>
+</header>
+
+<main>
+<div class="layout">
+  <!-- ================= CONTROLS ================= -->
+  <section class="controls">
+    <div class="card">
+      <h3>1. Crystal</h3>
+      <label for="structure">Crystal structure</label>
+      <select id="structure">
+        <option value="sc">Simple cubic (SC)</option>
+        <option value="bcc">Body-centered cubic (BCC)</option>
+        <option value="fcc">Face-centered cubic (FCC)</option>
+        <option value="diamond" selected>Diamond (C, Si, Ge)</option>
+        <option value="zincblende">Zincblende (GaAs, InP, …)</option>
+      </select>
+      <label for="material">Material (sets <i>a</i> and atomic masses)</label>
+      <select id="material"></select>
+      <label for="aSlider">Lattice constant <i>a</i> = <span class="val" id="aVal"></span> Å</label>
+      <input type="range" id="aSlider" min="2.5" max="7.0" step="0.001">
+      <p class="hint" id="aHint"></p>
+      <label for="cells">Unit cells per edge: <span class="val" id="cellsVal"></span> (shows <span id="cellsTot"></span> conventional cells)</label>
+      <input type="range" id="cells" min="1" max="3" step="1" value="1">
+      <div id="shiftBox">
+        <label for="shift">Basis shift of 2nd FCC sublattice: <span class="val" id="shiftVal"></span></label>
+        <input type="range" id="shift" min="0" max="1" step="0.01" value="1">
+        <p class="hint">0 = both FCC lattices on top of each other. 1 = shifted by (¼,¼,¼)·<i>a</i> along [111], which makes diamond / zincblende.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2. Display</h3>
+      <label for="colorMode">Color atoms by</label>
+      <select id="colorMode">
+        <option value="sublattice">Sublattice / element</option>
+        <option value="share">Sharing between cells (corner / edge / face / interior)</option>
+      </select>
+      <label class="inline"><input type="checkbox" id="bonds" checked> Show nearest-neighbor bonds</label>
+      <label class="inline"><input type="checkbox" id="hard"> Hard spheres (radius = ½ × nearest-neighbor distance)</label>
+      <label class="inline"><input type="checkbox" id="spin"> Auto-rotate</label>
+    </div>
+
+    <div class="card">
+      <h3>3. Miller plane (hkl)</h3>
+      <label class="inline"><input type="checkbox" id="showPlane" checked> Show plane</label>
+      <div class="row hkl">
+        <div><label for="h">h</label><input type="number" id="h" min="-4" max="4" step="1" value="1"></div>
+        <div><label for="k">k</label><input type="number" id="k" min="-4" max="4" step="1" value="1"></div>
+        <div><label for="l">l</label><input type="number" id="l" min="-4" max="4" step="1" value="1"></div>
+      </div>
+      <div class="btns">
+        <button data-hkl="1,0,0">(100)</button><button data-hkl="1,1,0">(110)</button><button data-hkl="1,1,1">(111)</button>
+        <button data-hkl="2,1,0">(210)</button><button data-hkl="1,-1,1">(1<span class="ol">1</span>1)</button>
+      </div>
+      <label for="layer">Which parallel plane: <span class="val" id="layerVal"></span></label>
+      <input type="range" id="layer" min="0" max="0" step="1" value="0">
+      <label class="inline"><input type="checkbox" id="dim" checked> Fade atoms not on the plane</label>
+      <label class="inline"><input type="checkbox" id="showDir" checked> Show [hkl] direction arrow</label>
+
+      <details>
+        <summary>Or build (hkl) from axis intercepts (lecture procedure)</summary>
+        <p class="hint">Enter intercepts in units of <i>a</i>. Use <b>inf</b> for a plane parallel to an axis. Fractions such as 1/2 work.</p>
+        <div class="row">
+          <div><label for="ix">x-intercept</label><input type="text" id="ix" value="1"></div>
+          <div><label for="iy">y-intercept</label><input type="text" id="iy" value="2"></div>
+          <div><label for="iz">z-intercept</label><input type="text" id="iz" value="inf"></div>
+        </div>
+        <div class="btns"><button id="fromIntercepts" class="primary">Convert to (hkl)</button></div>
+        <div class="miller-steps" id="interceptSteps"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ================= 3D VIEWER ================= -->
+  <section>
+    <div class="viewer">
+      <canvas id="view" aria-label="3D view of the crystal lattice"></canvas>
+      <div class="overlay tl legend" id="legend"></div>
+      <div class="overlay tr" id="viewInfo"></div>
+      <div class="viewbar">
+        <span class="hint" style="margin:0">Look along:</span>
+        <button data-view="1,0,0">[100]</button>
+        <button data-view="1,1,0">[110]</button>
+        <button data-view="1,1,1">[111]</button>
+        <button data-view="hkl">[hkl] (plane face-on)</button>
+        <button data-view="iso">Reset</button>
+        <span class="spacer"></span>
+        <span class="hint" style="margin:0">Drag = rotate · Scroll = zoom</span>
+      </div>
+    </div>
+    <div class="card" id="counting" style="margin-top:1rem"></div>
+  </section>
+
+  <!-- ================= RESULTS ================= -->
+  <section class="results">
+    <div class="card">
+      <h3>Unit cell</h3>
+      <table class="kv" id="cellTable"></table>
+    </div>
+    <div class="card">
+      <h3>Selected plane</h3>
+      <table class="kv" id="planeTable"></table>
+      <div class="miller-steps" id="millerSteps"></div>
+      <div class="note" id="planeNote"></div>
+    </div>
+    <div class="card">
+      <h3>Doping in perspective</h3>
+      <label for="dop">Dopant concentration N = <span class="val" id="dopVal"></span> cm⁻³</label>
+      <input type="range" id="dop" min="12" max="21" step="0.1" value="16">
+      <table class="kv" id="dopTable"></table>
+    </div>
+  </section>
+</div>
+
+<!-- ================= COMPARE ================= -->
+<div class="grid2">
+  <div class="card">
+    <h2>Compare planes: atoms per cm² on the densest layer</h2>
+    <p class="hint" id="barSub"></p>
+    <div id="barChart"></div>
+  </div>
+  <div class="card">
+    <h2>Compare materials: band gap vs. lattice constant</h2>
+    <div class="chart-legend">
+      <span><span class="sw" style="background:var(--series-1)"></span>Group IV (diamond)</span>
+      <span><span class="sw" style="background:var(--series-2)"></span>III–V (zincblende)</span>
+    </div>
+    <div id="scatter"></div>
+    <p class="hint">300 K data. Click a point to load that material. The ringed point is the current material.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Compare structures</h2>
+  <table class="data" id="structTable"></table>
+  <details><summary>Material data table</summary><table class="data" id="matTable"></table></details>
+</div>
+
+<!-- ================= EXPLANATION ================= -->
+<div class="card explain">
+  <h2>What to look for, and why it happens</h2>
+
+  <h3>1. Silicon is two interpenetrating FCC lattices</h3>
+  <p>Pick <b>Diamond → Si</b>, turn on <b>Sublattice</b> coloring, and drag the <b>basis shift</b> from 0 to 1. At 0 the
+    orange FCC lattice sits on the blue one. As it moves along [111] by (¼,¼,¼)·<i>a</i>, each orange atom lands in the
+    middle of a blue tetrahedron. At 1 each atom has exactly 4 neighbors at <span class="eq">d = √3·a/4</span>
+    (2.35 Å for Si) with 109.47° between bonds. <b>Why:</b> Si has 4 valence electrons (3s²3p²) that form 4
+    sp³ hybrid orbitals. Those orbitals point to the corners of a tetrahedron, so the crystal must give every atom
+    4 neighbors in those directions. FCC + a 2-atom basis is the simplest cubic arrangement that does this.
+    In <b>zincblende</b> (GaAs) the geometry is identical, but one FCC holds Ga and the other holds As. Each Ga is bonded only to As.</p>
+
+  <h3>2. Counting atoms per unit cell</h3>
+  <p>Switch <b>Color atoms by → Sharing</b>. A corner atom is shared by 8 cells (counts ⅛), an edge atom by 4 (¼), a face
+    atom by 2 (½), and an interior atom belongs to 1 cell. SC = 8×⅛ = 1, BCC = 1 + 1 = 2, FCC = 1 + 6×½ = 4, diamond = 4 + 4 = 8.
+    Multiply by 1/<i>a</i>³ to get the atomic density, <span class="eq">n = N<sub>cell</sub>/a³</span>.</p>
+
+  <h3>3. Diamond is an open structure</h3>
+  <p>Turn on <b>Hard spheres</b> and switch between FCC and diamond. FCC fills 74% of space (the densest possible packing
+    of equal spheres, 12 neighbors). Diamond fills only 34% (√3π/16). <b>Why:</b> covalent bonds are directional.
+    Each atom can only bond to 4 neighbors, so large empty channels remain. Look along [110] to see them.
+    The open lattice explains why small atoms like H, Cu and Li diffuse quickly through Si as interstitials.</p>
+
+  <h3>4. Miller planes and why (111) matters</h3>
+  <p>Planes are labeled by the lecture procedure: find the axis intercepts, take reciprocals, and clear fractions.
+    In a cubic crystal the direction [hkl] is perpendicular to the plane (hkl). Press <b>[hkl]</b> to look straight down it.
+    Select <b>(111)</b> in Si and step through the parallel planes. The atomic layers come in <b>pairs</b> only
+    √3·a/12 = 0.78 Å apart, joined by 3 bonds per atom. Each pair is separated from the next by √3·a/4 = 2.35 Å,
+    crossed by only 1 bond per atom. Breaking 1 bond per atom is easier than breaking 2 or 3. That is why Si cleaves
+    along {111} and why KOH etches (111) far more slowly than (100). The result is the familiar
+    54.74° sidewall on a (100) wafer (the angle between (100) and (111)). In <b>GaAs</b> each (111) layer is all Ga or all As,
+    so the two (111) faces are chemically different ("A" and "B" faces).</p>
+
+  <h3>5. Densest plane depends on the structure</h3>
+  <p>Use the bar chart. For FCC metals {111} is densest (close-packed hexagonal layers). For BCC {110} is densest.
+    For diamond the densest <i>single</i> layer is {110}, but a (111) <i>bilayer</i> holds 2 × 7.83×10¹⁴ cm⁻² in Si.
+    Planar density sets the number of surface atoms and dangling bonds. MOSFETs are built on (100) Si because the
+    Si/SiO₂ interface there has the lowest density of interface traps.</p>
+
+  <h3>6. Bigger atoms → bigger <i>a</i> → smaller band gap</h3>
+  <p>Down column IV (C → Si → Ge → α-Sn) <i>a</i> grows from 3.57 to 6.49 Å and the gap falls from 5.5 eV to 0 eV.
+    <b>Why:</b> larger atoms are farther apart, so neighboring orbitals overlap less. The split between bonding states
+    (valence band) and antibonding states (conduction band) shrinks. The same trend holds across III–Vs, but it is not a strict law.
+    AlAs and GaAs have almost the same <i>a</i> (5.661 vs. 5.653 Å) yet different gaps. That near match is exactly why
+    AlGaAs/GaAs heterostructures can be grown without defects.</p>
+
+  <h3>Try this</h3>
+  <ul>
+    <li>Pick Si and check the hand calculation: n = 8/(5.431×10⁻⁸ cm)³ = 4.99×10²² cm⁻³, ρ = 2.33 g/cm³.</li>
+    <li>Set (100) and step the plane slider. Layers repeat every a/4 = 1.36 Å, each with 2/a² = 6.78×10¹⁴ cm⁻².</li>
+    <li>Set the dopant slider to 10¹⁶ cm⁻³. Only 1 atom in 5 million is a dopant, and dopants sit ~85 lattice constants apart.</li>
+    <li>Use the intercept builder with 1, 2, inf. The reciprocals 1, ½, 0 become (210).</li>
+  </ul>
+
+  <h3>Model, equations and assumptions</h3>
+  <ul>
+    <li>Atomic density <span class="eq">n = N<sub>cell</sub> / a³</span>. Mass density <span class="eq">ρ = Σ M<sub>i</sub> / (N<sub>A</sub> a³)</span>.</li>
+    <li>Nearest-neighbor distance: SC <i>a</i>, BCC √3a/2, FCC a/√2, diamond √3a/4. Packing fraction <span class="eq">APF = N<sub>cell</sub>·(4/3)π r³ / a³</span>, with r = d<sub>NN</sub>/2.</li>
+    <li>Plane spacing of a family (reduced h,k,l) <span class="eq">d<sub>hkl</sub> = a / √(h² + k² + l²)</span>. An atom at (x,y,z) lies on the plane <span class="eq">hx + ky + lz = c</span>.</li>
+    <li>Areal density of one atomic layer <span class="eq">σ = N<sub>layer</sub> / (a² √(h² + k² + l²))</span>, where N<sub>layer</sub> = basis atoms per cell on that layer.</li>
+    <li>Angle between planes in a cubic crystal <span class="eq">cos θ = (h₁h₂ + k₁k₂ + l₁l₂) / (|n₁||n₂|)</span>.</li>
+    <li>Mean dopant spacing <span class="eq">≈ N<sup>−1/3</sup></span>.</li>
+    <li>Assumptions: perfect, infinite crystal at 300 K. No defects, thermal vibration or surface reconstruction. Atoms are treated as points (or as touching hard spheres for the packing fraction). Cubic lattices only. Band gaps are tabulated, not computed.</li>
+  </ul>
+</div>
+</main>
+<footer>EE 216 interactive demo · Sources: J. A. del Alamo, <i>Integrated Microelectronic Devices</i>; S. M. Sze &amp; K. K. Ng,
+  <i>Physics of Semiconductor Devices</i>, 3rd ed.; C. Kittel, <i>Introduction to Solid State Physics</i>, 8th ed.; Ioffe Institute NSM semiconductor database.</footer>
+
+<div class="tooltip" id="tooltip"></div>
+<script src="lattice.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

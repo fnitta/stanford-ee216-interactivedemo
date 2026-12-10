@@ -1,0 +1,163 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage[hidelinks]{hyperref}
+
+% Populated from the lattice-only audit by build-paper.py.
+\newcommand{\EigenvalueError}{4.40\times10^{-16}}
+\newcommand{\EigenvectorError}{9.16\times10^{-16}}
+\newcommand{\ModeCases}{1230}
+\newcommand{\ModelHashShort}{bf9370eeef69bef565521d31}
+
+\title{EE 216 Equation Journal:\\Acoustic and Optical Phonons}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-2em}
+
+\section{Lattice vibrations and dispersion}
+\textbf{Scope.} A simple chain develops the acoustic/optical phonon picture
+and its connection to carrier scattering in EE 216. Cross-course connections
+appear only in the explicitly labeled optional asides on page~2.
+
+\paragraph{Conventions.}
+The A--B cell has length \(a\); adjacent sites are \(a/2\) apart.
+Masses \(m_A,m_B\) use kg in equations (\(1\,\mathrm{u}
+=1.66053906892\times10^{-27}\,\mathrm{kg}\)).
+The stiffness \(\kappa\) uses \(\mathrm{N/m}\), displacements \(u_n,v_n\)
+use m, and \(\omega\) uses \(\mathrm{rad/s}\).
+The graph shows \(f=\omega/(2\pi)\) in THz against \(q=ka/\pi\).
+
+\paragraph{Restoring forces.}
+Each atom couples to its two neighbors:
+\begin{equation}
+\begin{aligned}
+m_A\ddot u_n&=\kappa(v_{n-1}+v_n-2u_n),\\
+m_B\ddot v_n&=\kappa(u_n+u_{n+1}-2v_n).
+\end{aligned}
+\end{equation}
+
+\paragraph{Normal-mode pattern.}
+Taking real parts gives the physical motion:
+\begin{equation}
+u_n=Ue^{i(kna-\omega t)},\qquad
+v_n=Ve^{i[k(n+\frac12)a-\omega t]}.
+\end{equation}
+Here \(n\) labels a cell and \(U,V\) are complex displacement amplitudes.
+The half-cell phase for B gives the symmetric mass-weighted problem
+\begin{equation}
+D(k)\boldsymbol e=\omega^2\boldsymbol e,\quad
+D(k)=\begin{pmatrix}
+2\kappa/m_A&-2\kappa\cos(ka/2)/\sqrt{m_Am_B}\\
+-2\kappa\cos(ka/2)/\sqrt{m_Am_B}&2\kappa/m_B
+\end{pmatrix},
+\end{equation}
+with \(\boldsymbol e\propto(\sqrt{m_A}U,\sqrt{m_B}V)^{\mathsf T}\).
+
+\paragraph{Two branches.}
+Writing \(S=\kappa(1/m_A+1/m_B)\), the eigenvalues are
+\begin{equation}
+\omega_\pm^2(k)=S\pm
+\sqrt{S^2-\frac{4\kappa^2}{m_Am_B}\sin^2(ka/2)}.
+\end{equation}
+Minus is acoustic; plus is optical. The displayed eigenvectors determine
+relative atomic motion. The code obtains the smaller eigenvalue as
+determinant divided by the larger, avoiding cancellation near \(k=0\).
+
+\paragraph{Long-wavelength check.}
+At the zone center,
+\begin{equation}
+\begin{gathered}
+\omega_-(0)=0,\quad U=V,\\
+\omega_+^2(0)=2\kappa(1/m_A+1/m_B),\quad m_AU+m_BV=0.
+\end{gathered}
+\end{equation}
+Acoustic is a rigid translation; optical moves the atoms oppositely.
+For \(m_B=2m_A\), the optical ratio is \(V/U=-1/2\).
+
+\newpage
+\section{Limits, phonon energy, and checks}
+
+\paragraph{Zone edge and parameter trends.}
+For the first zone \(-\pi/a\leq k\leq\pi/a\),
+\begin{equation}
+\omega_-(\pi/a)=\sqrt{\frac{2\kappa}{m_{\mathrm{heavy}}}},
+\qquad
+\omega_+(\pi/a)=\sqrt{\frac{2\kappa}{m_{\mathrm{light}}}}.
+\end{equation}
+The gap closes for equal masses in this uniform 1D chain. Real silicon still
+has optical modes because of its 3D basis and bond geometry.
+\begin{equation}
+\omega\propto\sqrt{\kappa},\qquad
+(m_A,m_B)\mapsto\mu(m_A,m_B)
+\ \Longrightarrow\ \omega\mapsto\omega/\sqrt{\mu}.
+\end{equation}
+At fixed slider \(q\), \(\lambda=2a/|q|\) for \(q\ne0\).
+Changing \(a\) at fixed \(\kappa,q\) changes wavelength, not frequency.
+
+\paragraph{EE 216: energy exchange with carriers.}
+Quantizing a mode gives a phonon energy quantum, with
+\(\hbar=1.054571817\times10^{-34}\,\mathrm{J\,s}\):
+\begin{equation}
+\varepsilon_{\mathrm{ph}}=\hbar\omega,\qquad
+E_f-E_i=
+\begin{cases}
++\hbar\omega & \text{absorption},\\
+-\hbar\omega & \text{emission}.
+\end{cases}
+\end{equation}
+Here \(E_i,E_f\) are electron energies. This conservation statement connects
+lattice vibrations to phonon scattering; it does not determine scattering
+rates or mobility. The readout uses
+\(1\,\mathrm{meV}=1.602176634\times10^{-22}\,\mathrm{J}\).
+
+\paragraph{One hand calculation.}
+For \(m_A=28\,\mathrm{u}\), \(m_B=56\,\mathrm{u}\),
+\(\kappa=40\,\mathrm{N/m}\), and \(a=0.54\,\mathrm{nm}\):
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Quantity & Analytic / backend value\\
+\midrule
+Acoustic \(f(0)\) & \(0\,\mathrm{THz}\)\\
+Optical \(f(0)=\sqrt{2\kappa(1/m_A+1/m_B)}/(2\pi)\)
+ & \(8.085506\,\mathrm{THz}\)\\
+Zone-edge acoustic / optical \(f\) & \(4.668169/6.601788\,\mathrm{THz}\)\\
+Lattice-frequency gap & \(1.933619\,\mathrm{THz}\)\\
+Optical \(\varepsilon_{\mathrm{ph}}(0)\) & \(33.438965\,\mathrm{meV}\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{Validation.}
+An independent NumPy eigensolver checks \(\ModeCases\) mode cases.
+Maximum errors, normalized by \(\|D\|\), are \(\EigenvalueError\)
+in frequency squared and \(\EigenvectorError\) in the eigenvector residual.
+Reproduce with \texttt{node check-physics.cjs}
+and \texttt{python3 validation/audit-backend.py}.
+Assumptions: harmonic, perfect 1D lattice; identical nearest-neighbor
+springs; longitudinal motion; no damping or fitted material parameters.
+
+\medskip
+\noindent\textbf{Optional EE 222 aside (beyond the EE 216 core).}
+Superposing modes can form a wavepacket; dispersion then affects its motion
+and spreading. No electronic wavepacket calculation is needed here.
+
+\smallskip
+\noindent\textbf{Optional EE 242 aside (beyond the EE 216 core).}
+Periodicity also produces photonic bands. This is an analogy: the gap above
+is a lattice-frequency gap, not a photonic or electronic band gap.
+
+\medskip
+{\footnotesize
+\noindent\textbf{Sources and disclosure.}
+EE 216, \emph{261008--Surfaces}, PDF p.~4; chain derivation:
+D.~Tong, \emph{Applications of Quantum Mechanics}, Sec.~4.1.2,
+\url{https://www.damtp.cam.ac.uk/user/tong/aqm/aqm.pdf}
+(his neighbor spacing is our \(a/2\)).
+Optional asides only: EE 222 L6/PS4; EE 242 Lecture~5.
+OpenAI Codex assisted with code, explanation, and checks.
+Audited model hash begins \texttt{\ModelHashShort}\ldots.}
+\end{document}

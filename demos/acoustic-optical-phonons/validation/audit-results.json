@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "scope": "EE 216 lattice normal modes and phonon-energy units",
+  "model_sha256": "bf9370eeef69bef565521d31bf6572cd9773d9fbe354d7acb3bb9026286cce69",
+  "eigenmode_cases": 1230,
+  "error_definitions": {
+    "eigenvalue_scaled": "abs(delta omega^2)/spectral_norm(D)",
+    "eigenvector_scaled": "norm(D e - omega^2 e)/spectral_norm(D)"
+  },
+  "max_errors": {
+    "eigenvalue_scaled": 4.402183567291908e-16,
+    "eigenvector_scaled": 9.16277481844195e-16
+  },
+  "energy_meV_per_THz": 4.1356676943898565,
+  "defaults": [
+    {
+      "q": 0,
+      "branch": "acoustic",
+      "frequency_THz": 0,
+      "energy_meV": 0
+    },
+    {
+      "q": 0,
+      "branch": "optical",
+      "frequency_THz": 8.085505743672735,
+      "energy_meV": 33.43896489691096
+    },
+    {
+      "q": 0.1,
+      "branch": "acoustic",
+      "frequency_THz": 0.5978937419667892,
+      "energy_meV": 2.4726898333299148
+    },
+    {
+      "q": 0.1,
+      "branch": "optical",
+      "frequency_THz": 8.063369407653463,
+      "energy_meV": 33.34741636716389
+    },
+    {
+      "q": 1,
+      "branch": "acoustic",
+      "frequency_THz": 4.668168917643719,
+      "energy_meV": 19.305995384653986
+    },
+    {
+      "q": 1,
+      "branch": "optical",
+      "frequency_THz": 6.601787794780279,
+      "energy_meV": 27.302800508090048
+    }
+  ]
+}

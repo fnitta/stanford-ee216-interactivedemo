@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<title>PN Junction Band Lab</title>
+<meta name="claude:search" content="An interactive pn junction band diagram study tool. Drag the applied voltage between reverse bias, equilibrium and forward bias and watch electrons and holes diffuse over or drift down the barrier, with live flux bars, current density and depletion width readouts. Resembles a semiconductor device textbook figure brought to life.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, a little technical
+   IDEA the lecture band diagram, alive: carriers riding E_C and E_V
+   PICTURE large animated band diagram that redraws as V, doping and T move
+   COLOUR white ground, ink; electron blue, hole red, diffusion orange, drift green (matches the notes)
+   TYPE Hanken Grotesk 600 + Hanken Grotesk
+   LAYOUT laptop: diagram 2/3 left, controls+readouts right; below flux bars. phone: title, diagram, sticky V, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15181d,#e9ebef);--mute:light-dark(#5b6270,#a3aab6);--rule:light-dark(#e3e5ea,#2a2f37);--panel:light-dark(#f5f6f8,#1a1e23);--dep:light-dark(#fff4d6,#2c2716);--e:light-dark(#2448d8,#7f9cff);--h:light-dark(#cc2338,#ff6f80);--dif:light-dark(#e0602a,#ff8a52);--dri:light-dark(#20895f,#4fd19a);--fl:light-dark(#8a6fd1,#b49cff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 10px;font-weight:650}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 10px}
+.lede{color:var(--mute);max-width:70ch;margin:0}
+.lab{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.lab{grid-template-columns:minmax(0,1fr) 330px}}
+.fig{position:relative;height:clamp(340px,56vh,540px);border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--bg)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;vertical-align:-2px;margin-right:6px}
+.dot{width:11px;height:11px;border-radius:50%}
+.ln{width:22px;height:3px;vertical-align:3px!important}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px}
+.ctrl{margin-bottom:14px}
+.ctrl label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.ctrl output{font-weight:500;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}
+button{font:inherit;font-size:15px;min-height:40px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;padding:6px 10px}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--e);outline-offset:2px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.reads{display:grid;grid-template-columns:auto auto;gap:4px 12px;font-size:15px;margin:0}
+.reads dt{color:var(--mute)}
+.reads dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.regime{font-size:14px;font-weight:600;padding:3px 9px;border-radius:99px;display:inline-block;margin-bottom:6px;background:var(--dep)}
+.flux{display:grid;gap:8px}
+.fx{display:grid;grid-template-columns:170px minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:14px}
+.fx .bar{height:14px;border-radius:3px;background:var(--rule);position:relative;overflow:hidden}
+.fx .bar b{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.fx span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.two{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600;color:var(--mute)}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(15em,1fr))}
+.eq{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--panel);border-radius:8px;padding:12px;overflow-x:auto;line-height:1.7}
+details{border-bottom:1px solid var(--rule);padding:10px 0}
+summary{cursor:pointer;font-weight:600}
+.small{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.fx{grid-template-columns:120px minmax(0,1fr) 92px;font-size:13px}table{font-size:13px}th,td{padding:6px 4px}.vbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--panel);padding-block:8px}}
+</style>
+
+<header class="band" style="padding-bottom:12px"><div class="wrap">
+<h1>PN Junction</h1>
+<p class="lede">Slide the applied voltage through reverse bias, equilibrium and forward bias to watch how electrons and holes move.</p>
+</div></header>
+
+<main class="band" style="padding-top:8px"><div class="wrap">
+<section class="lab">
+ <div>
+  <div class="fig" id="fig"><canvas id="cv" aria-label="Animated energy band diagram of the pn junction"></canvas></div>
+  <div class="legend">
+   <span><i class="dot" style="background:var(--e)"></i>Electron</span>
+   <span><i class="dot" style="border:2px solid var(--h)"></i>Hole</span>
+   <span><i class="ln" style="background:var(--dif)"></i>Diffusion (Over the Barrier)</span>
+   <span><i class="ln" style="background:var(--dri)"></i>Drift (Down the Field)</span>
+   <span><i class="ln" style="background:var(--fl)"></i>Quasi-Fermi Levels</span>
+   <span><i class="dot" style="background:var(--dep);border-radius:2px"></i>Depletion Region</span>
+  </div>
+ </div>
+ <aside class="panel">
+  <div class="seg" role="group" aria-label="Bias state">
+   <button id="bRev">Reverse</button><button id="bEq">Equilibrium</button><button id="bFwd">Forward</button>
+  </div>
+  <div class="ctrl vbar"><label for="V"><span>Applied Voltage V</span> <output id="oV"></output></label><input type="range" id="V" min="-2" max="0.7" step="0.01" value="0"></div>
+  <div class="ctrl"><label for="Na"><span>Acceptors N<sub>a</sub> (p Side)</span> <output id="oNa"></output></label><input type="range" id="Na" min="14" max="18" step="0.1" value="17"></div>
+  <div class="ctrl"><label for="Nd"><span>Donors N<sub>d</sub> (n Side)</span> <output id="oNd"></output></label><input type="range" id="Nd" min="14" max="18" step="0.1" value="16"></div>
+  <div class="ctrl"><label for="T"><span>Temperature T</span> <output id="oT"></output></label><input type="range" id="T" min="250" max="400" step="5" value="300"></div>
+  <div class="row" style="margin-bottom:14px"><button id="play">Pause</button><button id="reset">Reset</button></div>
+  <span class="regime" id="regime"></span>
+  <div class="big" id="bigJ"></div>
+  <p class="small" id="dirJ" style="margin-bottom:12px"></p>
+  <dl class="reads" id="reads"></dl>
+ </aside>
+</section>
+
+<section style="margin-top:28px">
+ <h2>Diffusion vs. Drift Current</h2>
+ 
+ <div class="flux" id="flux"></div>
+</section>
+
+
+
+</div></main>
+<div hidden><span id="cE" style="color:var(--e)"></span><span id="cH" style="color:var(--h)"></span><span id="cDif" style="color:var(--dif)"></span><span id="cDri" style="color:var(--dri)"></span><span id="cInk" style="color:var(--ink)"></span><span id="cMute" style="color:var(--mute)"></span><span id="cDep" style="color:var(--dep)"></span><span id="cBg" style="color:var(--bg)"></span><span id="cFl" style="color:var(--fl)"></span><span id="cRule" style="color:var(--rule)"></span></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const q=1.602e-19,k=8.617e-5,eps=11.7*8.854e-14,Eg=1.12,Dn=35,Dp=12,tau=1e-6,Ln=Math.sqrt(Dn*tau),Lp=Math.sqrt(Dp*tau),VMIN=-2;
+const S={V:0,Na:1e17,Nd:1e16,T:300};
+const sup=s=>String(s).replace(/[-0-9]/g,c=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]);
+const sci=(x,d=2)=>{if(x===0)return'0';const s=x<0?'−':'';x=Math.abs(x);const e=Math.floor(Math.log10(x));if(e>=-2&&e<=3)return s+x.toPrecision(d+1).replace(/\.?0+$/,'');const m=x/10**e;return s+m.toFixed(d-1)+' × 10'+sup(e)};
+const ni=T=>1e10*(T/300)**1.5*Math.exp(-Eg/(2*k)*(1/T-1/300));
+function derive(V,st=S){
+ const Vt=k*st.T,n=ni(st.T),V0=Vt*Math.log(st.Na*st.Nd/(n*n)),Vmax=Math.min(0.75,V0-0.08,Vt*Math.log(0.1*Math.min(st.Na,st.Nd)**2/(n*n))),Vc=Math.max(VMIN,Math.min(V,Vmax)),Vb=V0-Vc;
+ const W=Math.sqrt(2*eps*Vb/q*(1/st.Na+1/st.Nd)),xn=W*st.Na/(st.Na+st.Nd),xp=W*st.Nd/(st.Na+st.Nd);
+ const Jns=q*n*n*Dn/(Ln*st.Na),Jps=q*n*n*Dp/(Lp*st.Nd),Js=Jns+Jps,ex=Math.exp(Vc/Vt);
+ return{Vt,n,V0,Vmax,V:Vc,Vb,W,xn,xp,Emax:q*st.Nd*xn/eps,Jns,Jps,Js,ex,J:Js*(ex-1),Na:st.Na,Nd:st.Nd};
+}
+let D=derive(0);
+const Ec=x=>x<=-D.xp?D.Vb:x<=0?D.Vb-q*D.Na*(x+D.xp)**2/(2*eps):x<D.xn?q*D.Nd*(D.xn-x)**2/(2*eps):0;
+
+// colours
+let C={};
+function colours(){for(const[k2,id]of[['e','cE'],['h','cH'],['dif','cDif'],['dri','cDri'],['ink','cInk'],['mute','cMute'],['dep','cDep'],['bg','cBg'],['fl','cFl'],['rule','cRule']])C[k2]=getComputedStyle($(id)).color}
+colours();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colours);
+new MutationObserver(colours).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+// canvas geometry
+const cv=$('cv'),ctx=cv.getContext('2d');let CW=0,CH=0;
+const P={l:62,r:18,t:30,b:34};
+let xMax=1,Etop=1,Ebot=-1,tTop=1,tMax=1,first=true;
+function geom(){tMax=1.35*derive(VMIN).W;tTop=D.Vb+0.45;Ebot=-Eg-0.3;if(first){xMax=tMax;Etop=tTop;first=false}}
+function ease(dt){const a=Math.min(1,dt*6);Etop+=(tTop-Etop)*a;xMax+=(tMax-xMax)*a}
+const X=x=>P.l+(x+xMax)/(2*xMax)*(CW-P.l-P.r);
+const Y=E=>P.t+(Etop-E)/(Etop-Ebot)*(CH-P.t-P.b);
+const cmpp=()=>2*xMax/(CW-P.l-P.r);
+function size(){const r=$('fig').getBoundingClientRect(),dpr=devicePixelRatio||1;CW=r.width;CH=r.height;cv.width=CW*dpr;cv.height=CH*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+const fro=new ResizeObserver(size);fro.observe($('fig'));size();
+
+// particles
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const res=[];
+function mkRes(kind,side,n){for(let i=0;i<n;i++)res.push({kind,side,u:rnd(),x:0,vx:0,off:2+rnd()*11})}
+mkRes('e','n',26);mkRes('h','p',26);mkRes('e','p',2);mkRes('h','n',2);
+let trav=[],acc={ed:0,hd:0,er:0,hr:0,et:0,ht:0},playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R0=0.7,CAP=12;
+function edges(kind){const s=kind==='e'?1:-1;return{s,home:s>0?D.xn:-D.xp,far:s>0?-D.xp:D.xn}}
+const barrier=(kind,x)=>kind==='e'?Ec(x):D.Vb-Ec(x);
+function spawn(kind,mode){
+ if(trav.length>140)return;const{s,home,far}=edges(kind),c=cmpp();
+ const t={kind,mode,s,phase:0,life:1,v:mode==='drift'?90:100,off:2+rnd()*9,tail:[],h:Math.min(0.04+rnd()*0.22,0.85*D.Vb)};
+ t.x=mode==='drift'?far-s*(8+rnd()*50)*c:home+s*rnd()*30*c;trav.push(t);
+}
+function step(dt){
+ const c=cmpp(),gap=6*c;
+ for(const p of res){
+  const lo=p.side==='n'?D.xn+gap:-xMax,hi=p.side==='n'?xMax:-D.xp-gap;
+  if(!p.x||p.x<lo-1e-9||p.x>hi+1e-9)p.x=lo+p.u*(hi-lo);
+  p.vx+=(rnd()-.5)*500*dt;p.vx*=0.92;p.x+=p.vx*c*dt;
+  if(p.x<lo){p.x=lo;p.vx=Math.abs(p.vx)}if(p.x>hi){p.x=hi;p.vx=-Math.abs(p.vx)}
+ }
+ const re=2*R0*D.Jns/D.Js,rh=2*R0*D.Jps/D.Js;
+ acc.ed+=Math.min(CAP,re*D.ex)*dt;acc.hd+=Math.min(CAP,rh*D.ex)*dt;acc.er+=re*dt;acc.hr+=rh*dt;acc.et+=1.3*dt;acc.ht+=1.3*dt;
+ for(const[key,kind,mode]of[['ed','e','diff'],['hd','h','diff'],['er','e','drift'],['hr','h','drift'],['et','e','try'],['ht','h','try']])
+  while(acc[key]>=1){acc[key]-=1;if(rnd()<0.85||mode!=='try')spawn(kind,mode)}
+ for(const t of trav){
+  const{home,far}=edges(t.kind);const inDep=t.x>-D.xp&&t.x<D.xn;
+  if(t.mode==='diff'){
+   if(t.phase===0){t.x-=t.s*t.v*c*dt;if(t.s>0?t.x<far:t.x>far){t.phase=1;t.life=1.5;t.v=70}}
+   else{t.v*=Math.pow(0.97,dt*60);t.x-=t.s*t.v*c*dt;t.life-=dt}
+  }else if(t.mode==='drift'){
+   if(t.phase===0){t.x+=t.s*(inDep?300:90)*c*dt;if(t.s>0?t.x>home:t.x<home){t.phase=1;t.life=0.9;t.v=80}}
+   else{t.v*=Math.pow(0.95,dt*60);t.x+=t.s*t.v*c*dt;t.life-=dt}
+  }else{
+   if(t.phase===0){t.x-=t.s*90*c*dt;if(barrier(t.kind,t.x)>=t.h||(t.s>0?t.x<far:t.x>far))t.phase=2}
+   else if(t.phase===2){t.x+=t.s*90*c*dt;if(t.s>0?t.x>home+20*c:t.x<home-20*c){t.phase=1;t.life=0.4}}
+   else t.life-=dt;
+  }
+  t.tail.push(t.x);if(t.tail.length>9)t.tail.shift();
+ }
+ trav=trav.filter(t=>t.life>0&&Math.abs(t.x)<xMax*1.05);
+}
+const py=(kind,x,off)=>kind==='e'?Y(Ec(x))-6-off:Y(Ec(x)-Eg)+6+off;
+function dot(kind,x,y,a){ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x,y,4.6,0,7);if(kind==='e'){ctx.fillStyle=C.e;ctx.fill()}else{ctx.fillStyle=C.bg;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=C.h;ctx.stroke()}ctx.globalAlpha=1}
+function arrowV(x,y1,y2,col){ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);ctx.stroke();for(const[y,d]of[[y1,1],[y2,-1]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y+d*7);ctx.lineTo(x+4,y+d*7);ctx.fill()}}
+function txt(s,x,y,col,al='left',w=''){ctx.font=w+' 13px "Hanken Grotesk",system-ui,sans-serif';ctx.textAlign=al;ctx.lineWidth=4;ctx.strokeStyle=C.bg;ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)}
+function draw(){
+ ctx.clearRect(0,0,CW,CH);ctx.fillStyle=C.bg;ctx.fillRect(0,0,CW,CH);
+ const x0=X(-D.xp),x1=X(D.xn);
+ ctx.fillStyle=C.dep;ctx.fillRect(x0,P.t-10,x1-x0,CH-P.t-P.b+10);
+ txt('W = '+(D.W*1e4).toFixed(3)+' µm',(x0+x1)/2,P.t+2,C.mute,'center');
+ // fixed ions at midgap
+ const mid=x=>Y(Ec(x)-Eg/2);
+ for(const[a,b,sgn]of[[-D.xp,0,'−'],[0,D.xn,'+']]){const n=Math.max(1,Math.round((X(b)-X(a))/16));for(let i=0;i<n;i++){const x=a+(i+.5)*(b-a)/n;txt(sgn,X(x),mid(x)+5,C.mute,'center','600')}}
+ // bands
+ ctx.lineWidth=2.4;ctx.strokeStyle=C.ink;
+ for(const sh of[0,-Eg]){ctx.beginPath();for(let i=0;i<=320;i++){const x=-xMax+2*xMax*i/320;const yy=Y(Ec(x)+sh);i?ctx.lineTo(X(x),yy):ctx.moveTo(X(x),yy)}ctx.stroke()}
+ // quasi-Fermi levels
+ const EFn=-Eg/2+D.Vt*Math.log(D.Nd/D.n),EFp=D.Vb-Eg/2-D.Vt*Math.log(D.Na/D.n);
+ ctx.setLineDash([6,5]);ctx.lineWidth=1.6;ctx.strokeStyle=C.fl;
+ ctx.beginPath();ctx.moveTo(X(-D.xp),Y(EFn));ctx.lineTo(X(xMax),Y(EFn));ctx.stroke();
+ ctx.beginPath();ctx.moveTo(X(-xMax),Y(EFp));ctx.lineTo(X(D.xn),Y(EFp));ctx.stroke();ctx.setLineDash([]);
+ const eq=Math.abs(D.V)<0.005;
+ txt(eq?'E_F':'E_Fp',P.l-6,Y(EFp)+4,C.fl,'right');if(!eq)txt('E_Fn',CW-P.r-2,Y(EFn)-6,C.fl,'right');
+ if(!eq){const xa=X(xMax)-14;arrowV(xa,Y(Math.max(EFn,EFp)),Y(Math.min(EFn,EFp)),C.fl);txt('qV',xa-8,(Y(EFn)+Y(EFp))/2+4,C.fl,'right','600')}
+ txt('E_C',P.l-6,Y(D.Vb)+4,C.ink,'right','600');txt('E_V',P.l-6,Y(D.Vb-Eg)+4,C.ink,'right','600');
+ // barrier
+ const xb=Math.min(X(D.xn)+22,CW-P.r-200);ctx.setLineDash([3,4]);ctx.strokeStyle=C.mute;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(-D.xp),Y(D.Vb));ctx.lineTo(xb+6,Y(D.Vb));ctx.stroke();ctx.setLineDash([]);
+ arrowV(xb,Y(D.Vb),Y(0),C.ink);txt('Barrier q(V₀−V) = '+D.Vb.toFixed(2)+' eV',xb+8,Y(D.Vb)-8,C.ink,'left','600');
+ txt('p Side',X(-xMax)+8,CH-12,C.mute);txt('n Side',X(xMax)-8,CH-12,C.mute,'right');
+ // particles
+ for(const p of res)dot(p.kind,X(p.x),py(p.kind,p.x,p.off),p.side==='p'&&p.kind==='e'||p.side==='n'&&p.kind==='h'?1:0.8);
+ for(const t of trav){
+  const a=Math.max(0,Math.min(1,t.life/0.5));const col=t.mode==='drift'?C.dri:t.mode==='diff'?C.dif:C.mute;
+  if(t.tail.length>1){ctx.globalAlpha=a*0.8;ctx.strokeStyle=col;ctx.lineWidth=t.mode==='try'?1.5:3;ctx.lineCap='round';ctx.beginPath();t.tail.forEach((x,i)=>{const yy=py(t.kind,x,t.off);i?ctx.lineTo(X(x),yy):ctx.moveTo(X(x),yy)});ctx.stroke();ctx.globalAlpha=1}
+  dot(t.kind,X(t.x),py(t.kind,t.x,t.off),a);
+ }
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;ease(dt);if(playing)step(dt);draw();requestAnimationFrame(loop)}
+
+// UI
+function regimeName(V){return Math.abs(V)<0.005?'Equilibrium':V>0?'Forward Bias':'Reverse Bias'}
+function update(){
+ const lim=Math.floor(derive(0).Vmax*100)/100;if(S.V>lim)S.V=lim;
+ D=derive(S.V);geom();
+ const vs=$('V');vs.max=lim.toFixed(2);vs.value=S.V;
+ $('oV').textContent=(S.V>=0?'+':'−')+Math.abs(S.V).toFixed(2)+' V';
+ $('oNa').textContent=sci(S.Na,2)+' cm⁻³';$('oNd').textContent=sci(S.Nd,2)+' cm⁻³';$('oT').textContent=S.T+' K';
+ const rg=regimeName(D.V);$('regime').textContent=rg;
+ for(const[id,n]of[['bRev','Reverse Bias'],['bEq','Equilibrium'],['bFwd','Forward Bias']])$(id).setAttribute('aria-pressed',rg===n);
+ $('bigJ').textContent='J = '+sci(D.J,2)+' A/cm²';
+ $('dirJ').textContent=Math.abs(D.V)<0.005?'Diffusion and drift cancel: no net current.':D.J>0?'Net conventional current flows p → n through the diode.':(D.V<-4*D.Vt?'Small net current flows n → p, saturated at −Jₛ.':'Small net current flows n → p, approaching −Jₛ.');
+ const rows=[['Built-In V₀',D.V0.toFixed(3)+' V'],['Barrier q(V₀−V)',D.Vb.toFixed(3)+' eV'],['Thermal Voltage V_T',(D.Vt*1000).toFixed(1)+' mV'],['n_i',sci(D.n,2)+' cm⁻³'],['Depletion W',(D.W*1e4).toFixed(3)+' µm'],['x_p | x_n',(D.xp*1e4).toFixed(3)+' | '+(D.xn*1e4).toFixed(3)+' µm'],['Peak Field E_max',(D.Emax/1e3).toFixed(1)+' kV/cm'],['Saturation Jₛ',sci(D.Js,2)+' A/cm²'],['Diffusion / Drift',sci(D.ex,2)]];
+ $('reads').innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+ const fx=[['Electron Diffusion','n → p',D.Jns*D.ex,C.dif],['Electron Drift','p → n',D.Jns,C.dri],['Hole Diffusion','p → n',D.Jps*D.ex,C.dif],['Hole Drift','n → p',D.Jps,C.dri]];
+ $('flux').innerHTML=fx.map(([a,d,v,c])=>{const w=Math.max(1,Math.min(100,(Math.log10(v)+16)/20*100));return`<div class="fx"><span><b style="font-weight:600">${a}</b></span><div class="bar"><b style="width:${w}%;background:${c}"></b></div><span>${sci(v,2)} A/cm²</span></div>`}).join('')+`<div class="fx" style="border-top:1px solid var(--rule);padding-top:8px"><span><b>Net J</b></span><div class="bar"><b style="width:${Math.max(0,Math.min(100,(Math.log10(Math.abs(D.J)||1e-30)+16)/20*100))}%;background:var(--ink)"></b></div><span>${sci(D.J,2)} A/cm²</span></div>`;
+ }
+$('V').oninput=e=>{S.V=+e.target.value;update()};
+$('Na').oninput=e=>{S.Na=10**+e.target.value;update()};
+$('Nd').oninput=e=>{S.Nd=10**+e.target.value;update()};
+$('T').oninput=e=>{S.T=+e.target.value;update()};
+const setV=v=>{S.V=Math.min(v,Math.floor(derive(0).Vmax*100)/100);$('V').value=S.V;update()};
+$('bRev').onclick=()=>setV(-1);$('bEq').onclick=()=>setV(0);$('bFwd').onclick=()=>setV(Math.min(0.6,derive(0).V0-0.15));
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play'};
+$('play').textContent=playing?'Pause':'Play';
+$('reset').onclick=()=>{Object.assign(S,{V:0,Na:1e17,Nd:1e16,T:300});$('Na').value=17;$('Nd').value=16;$('T').value=300;$('V').value=0;trav=[];update()};
+update();requestAnimationFrame(loop);
+}
+</script>
+
+</body>
+</html>

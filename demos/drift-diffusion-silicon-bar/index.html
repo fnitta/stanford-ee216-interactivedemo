@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drift vs. Diffusion in a Nonuniformly Doped Bar — EE 216 Demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Drift vs. Diffusion in a Nonuniformly Doped Silicon Bar</h1>
+  <p class="sub">EE 216 interactive demo · Do the four current components vanish, or do they cancel?</p>
+</header>
+
+<main>
+<section id="controls" class="card">
+  <h2>Inputs</h2>
+
+  <div class="presets">
+    <span class="lbl">Presets</span>
+    <button data-preset="uniformTE">Uniform, TE</button>
+    <button data-preset="linearP">Linear p-type, TE</button>
+    <button data-preset="expN">Exponential n-type, TE</button>
+    <button data-preset="tanhN">Smooth step (tanh), TE</button>
+    <button data-preset="uniformBias">Uniform bar + bias</button>
+    <button data-preset="gradBias">Graded bar + bias</button>
+  </div>
+
+  <label>Doping type
+    <select id="type">
+      <option value="n">n-type (donors, N<sub>D</sub>)</option>
+      <option value="p">p-type (acceptors, N<sub>A</sub>)</option>
+    </select>
+  </label>
+
+  <label>Doping profile N(x)
+    <select id="profile">
+      <option value="uniform">Uniform: N = N<sub>L</sub></option>
+      <option value="linear">Linear: N<sub>L</sub> → N<sub>R</sub></option>
+      <option value="exp">Exponential: N<sub>L</sub>(N<sub>R</sub>/N<sub>L</sub>)<sup>x/L</sup></option>
+      <option value="tanh">Smooth step (tanh), width L<sub>c</sub></option>
+    </select>
+  </label>
+
+  <label>Left doping N<sub>L</sub> <span class="val" id="NLv"></span>
+    <input type="range" id="NL" min="13" max="19" step="0.05" value="15">
+  </label>
+  <label>Right doping N<sub>R</sub> <span class="val" id="NRv"></span>
+    <input type="range" id="NR" min="13" max="19" step="0.05" value="17">
+  </label>
+  <label>Bar length L <span class="val" id="Lv"></span>
+    <input type="range" id="L" min="0.5" max="100" step="0.5" value="10">
+  </label>
+  <label id="LcRow">Step width L<sub>c</sub> (tanh only) <span class="val" id="Lcv"></span>
+    <input type="range" id="Lc" min="0.01" max="5" step="0.01" value="1">
+  </label>
+
+  <label>Mobility model
+    <select id="mob">
+      <option value="const">Constant, phonon-limited (μ<sub>e</sub>=1430, μ<sub>h</sub>=480 cm²/V·s)</option>
+      <option value="doping">Doping-dependent, JDA Eq. E.5</option>
+    </select>
+  </label>
+
+  <label>Applied voltage V (right contact, left grounded) <span class="val" id="Vv"></span>
+    <input type="range" id="V" min="-1" max="1" step="0.005" value="0">
+  </label>
+
+  <label>Probe position x <span class="val" id="xpv"></span>
+    <input type="range" id="xp" min="0" max="1" step="0.002" value="0.25">
+  </label>
+
+  <div class="btnrow">
+    <button id="pin">Pin current state as reference (dashed)</button>
+    <button id="unpin">Clear reference</button>
+  </div>
+
+  <p class="note">Fixed: Si at T = 300 K, kT/q = 0.0259 V, n<sub>i</sub> = 10<sup>10</sup> cm<sup>−3</sup>,
+    E<sub>G</sub> = 1.12 eV, ε<sub>s</sub> = 11.7ε<sub>0</sub>. Positive current means current flowing toward +x.</p>
+</section>
+
+<section id="verdict" class="card">
+  <h2>Current accounting at probe x = <span id="xpos"></span></h2>
+  <table id="acct">
+    <thead><tr><th>Component</th><th>Equation</th><th>Value (A/cm²)</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div id="verdictText"></div>
+  <div id="checks"></div>
+</section>
+
+<section class="plots">
+  <div class="card plot"><h3>Energy band diagram</h3><canvas id="cBand"></canvas></div>
+  <div class="card plot"><h3>Carrier concentrations and doping (log scale)</h3><canvas id="cConc"></canvas></div>
+  <div class="card plot"><h3>Electric field 𝓔(x)</h3><canvas id="cField"></canvas></div>
+  <div class="card plot"><h3>Electrostatic potential φ(x) = −E<sub>i</sub>(x)/q</h3><canvas id="cPhi"></canvas></div>
+  <div class="card plot"><h3>Electron current components</h3><canvas id="cJe"></canvas></div>
+  <div class="card plot"><h3>Hole current components</h3><canvas id="cJh"></canvas></div>
+  <div class="card plot"><h3>Net charge density ρ(x) = ε<sub>s</sub> d𝓔/dx</h3><canvas id="cRho"></canvas></div>
+  <div class="card plot"><h3>Total current J = J<sub>e</sub> + J<sub>h</sub></h3><canvas id="cJt"></canvas></div>
+</section>
+
+<section class="card explain">
+  <h2>What to look for, and why</h2>
+
+  <h3>1. Uniform doping, V = 0 (thermal equilibrium)</h3>
+  <p>All four components are <b>zero</b>. There is no gradient (so no diffusion) and no field (so no drift).
+    The bands and E<sub>F</sub> are flat.</p>
+
+  <h3>2. Graded doping, V = 0 (thermal equilibrium)</h3>
+  <p>All four components are <b>nonzero</b>, yet J<sub>e</sub> = 0 and J<sub>h</sub> = 0 <b>separately</b>.
+    Majority carriers diffuse from the heavily doped side toward the lightly doped side. A few of them leaving
+    uncovers fixed dopant ions, and that small net charge (see ρ) creates a built-in field that pushes them back.
+    In equilibrium, drift exactly cancels diffusion for each carrier type. That is why E<sub>F</sub> stays flat while
+    the bands bend (JDA §4.5). The field is strongest where the doping is lowest, because
+    𝓔 ∝ (1/N)(dN/dx).</p>
+  <p>Try the exponential profile: (1/N)(dN/dx) is constant, so the built-in field is uniform and the bands are
+    straight lines. Then try linear: the field falls off as 1/N(x) and the bands curve.</p>
+
+  <h3>3. Why each carrier cancels separately, not just the total</h3>
+  <p>Using quasi-Fermi levels, J<sub>e</sub> = μ<sub>e</sub> n dE<sub>Fe</sub>/dx and
+    J<sub>h</sub> = μ<sub>h</sub> p dE<sub>Fh</sub>/dx (JDA Eqs. 4.95–4.96). In thermal equilibrium, E<sub>F</sub> is flat,
+    so each carrier's current vanishes on its own. If J<sub>e</sub> = −J<sub>h</sub> ≠ 0, carriers would have to be
+    generated continuously at one end and recombined at the other, which needs an energy input that thermal
+    equilibrium does not have. The cancellation within each carrier type is guaranteed by the Einstein relation
+    D/μ = kT/q (JDA Eqs. 4.38–4.39).</p>
+
+  <h3>4. Uniform bar with bias</h3>
+  <p>Now there is a field but no gradient: <b>drift only</b>. E<sub>F</sub> tilts parallel to the bands. The bar is
+    <b>out of thermal equilibrium</b> (energy is supplied by the source), but n and p keep their equilibrium values,
+    so E<sub>Fe</sub> = E<sub>Fh</sub>. The majority carriers carry essentially all of the current, because
+    σ = q(μ<sub>e</sub>n + μ<sub>h</sub>p) is dominated by the larger concentration.</p>
+
+  <h3>5. Graded bar with bias</h3>
+  <p>The total current is the same at every x (steady state, no generation or recombination), but its split between
+    drift and diffusion changes along the bar. Diffusion stays fixed by the doping gradient, so drift adjusts to make
+    up the difference. The field is no longer simply V/L. Pin the V = 0 case as the reference and then apply
+    bias: the change in the field is the extra drift needed to carry the current.</p>
+
+  <h3>6. Watch the quasi-neutrality check</h3>
+  <p>Make the tanh step very sharp (small L<sub>c</sub>) on a light doping. When the doping changes over a distance
+    comparable to the Debye length L<sub>D</sub> = (ε<sub>s</sub>kT/q²N)<sup>1/2</sup>, the assumption n ≈ N<sub>D</sub> breaks
+    down (JDA Eqs. 4.77–4.80). A real abrupt junction needs the full Poisson solution, which is beyond this demo.</p>
+</section>
+
+<section class="card explain">
+  <h2>Model equations (all from JDA Ch. 4 and the EE 216 Drift and Diffusion lectures)</h2>
+  <table class="eqs">
+    <tr><td>Majority carriers (quasi-neutral)</td><td>n ≈ N<sub>D</sub>(x) or p ≈ N<sub>A</sub>(x); minority = n<sub>i</sub>²/majority</td><td>JDA Eq. 4.82, §4.5.3</td></tr>
+    <tr><td>Boltzmann relations</td><td>n = n<sub>i</sub> e<sup>(E<sub>F</sub>−E<sub>i</sub>)/kT</sup>, p = n<sub>i</sub> e<sup>(E<sub>i</sub>−E<sub>F</sub>)/kT</sup></td><td>JDA Eqs. 4.60–4.61</td></tr>
+    <tr><td>Drift current</td><td>J<sub>e</sub> = qμ<sub>e</sub>n𝓔, J<sub>h</sub> = qμ<sub>h</sub>p𝓔</td><td>JDA Eqs. 4.21–4.22</td></tr>
+    <tr><td>Diffusion current</td><td>J<sub>e</sub> = qD<sub>e</sub> dn/dx, J<sub>h</sub> = −qD<sub>h</sub> dp/dx</td><td>JDA Eqs. 4.40–4.41</td></tr>
+    <tr><td>Einstein relation</td><td>D/μ = kT/q</td><td>JDA Eqs. 4.38–4.39</td></tr>
+    <tr><td>Built-in field (thermal equilibrium)</td><td>𝓔 = −(kT/q)(1/n)(dn/dx) = +(kT/q)(1/p)(dp/dx)</td><td>JDA Eqs. 4.55–4.56</td></tr>
+    <tr><td>Current from quasi-Fermi level</td><td>J<sub>e</sub> = μ<sub>e</sub>n dE<sub>Fe</sub>/dx, J<sub>h</sub> = μ<sub>h</sub>p dE<sub>Fh</sub>/dx</td><td>JDA Eqs. 4.95–4.96</td></tr>
+    <tr><td>Conductivity</td><td>σ = q(μ<sub>e</sub>n + μ<sub>h</sub>p)</td><td>JDA Eq. 4.26</td></tr>
+    <tr><td>Field and bands</td><td>𝓔 = −dφ/dx = (1/q) dE<sub>c</sub>/dx</td><td>JDA Eq. 4.31</td></tr>
+    <tr><td>Gauss's law</td><td>d𝓔/dx = ρ/ε<sub>s</sub></td><td>JDA Eq. 4.50</td></tr>
+    <tr><td>Doping-dependent mobility (optional)</td><td>μ = μ<sub>1</sub> + μ<sub>2</sub>/[1 + (N/N<sub>o</sub>)<sup>α</sup>]</td><td>JDA Eq. E.5, Table E.1</td></tr>
+    <tr><td>Quasi-neutrality criterion</td><td>|n − N<sub>D</sub>|/N<sub>D</sub> ≪ 1; Debye length L<sub>D</sub> = (ε<sub>s</sub>kT/q²N)<sup>1/2</sup></td><td>JDA Eqs. 4.68, 4.77–4.80</td></tr>
+    <tr><td>Low-field limit</td><td>drift model valid for |𝓔| ≪ 𝓔<sub>c</sub> = v<sub>sat</sub>/μ</td><td>JDA Eq. 4.14</td></tr>
+  </table>
+  <p class="note">How the bias case is solved: with ohmic contacts and no generation or recombination, J is constant
+    in x and E<sub>Fe</sub> = E<sub>Fh</sub> = E<sub>F</sub>. From Eqs. 4.95–4.96, J = σ·(1/q)dE<sub>F</sub>/dx, so
+    J = −V / ∫<sub>0</sub><sup>L</sup> dx/σ(x), and the band edges follow from
+    E<sub>i</sub>(x) = E<sub>F</sub>(x) − kT ln(n/n<sub>i</sub>). Setting V = 0 recovers thermal equilibrium.</p>
+</section>
+</main>
+
+<footer>EE 216 extra-credit demo · Model and equations: J. A. del Alamo, <i>Integrated Microelectronic Devices</i>, Ch. 4 and App. E; EE 216 lectures on drift and diffusion.</footer>
+
+<script src="plot.js"></script>
+<script src="physics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
