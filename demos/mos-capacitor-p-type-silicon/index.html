@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; worker-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MOS Capacitor Explorer</title>
+<meta name="claude:search" content="An interactive MOS capacitor simulator for a p-type silicon substrate. Drag the gate-voltage slider to move through accumulation, flatband, depletion, threshold and inversion while charge density, electric field, potential, carrier concentration and energy band diagrams redraw live. Switch between the depletion/sheet-charge model and the Poisson–Boltzmann solution, and change gate work function, oxide thickness and doping.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,500;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#17212c; --muted:#5a6675; --faint:#8b95a2;
+  --grid:#e3e7ec; --border:#d3d9e0; --zero:#9aa5b1;
+  --metal:#8f99a6; --metal-fill:rgba(143,153,166,.28); --oxide-fill:rgba(10,160,216,.07);
+  --accent:#0a8fc4; --hole:#c9402b; --elec:#1f5fd1; --ion:#6b56b8; --fermi:#0f7a52;
+  --acc:#c9402b; --dep:#6b56b8; --inv:#1f5fd1; --fb:#5a6675;
+  --sans:"IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --serif:"IBM Plex Serif", Georgia, "Times New Roman", serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f141a; --surface:#161d25; --ink:#e4e9ef; --muted:#9aa6b4; --faint:#6d7987;
+    --grid:#222b35; --border:#2c3642; --zero:#55616e;
+    --metal:#7e8896; --metal-fill:rgba(126,136,150,.22); --oxide-fill:rgba(64,190,240,.08);
+    --accent:#45bdf0; --hole:#f07c64; --elec:#6fa2ff; --ion:#a895f0; --fermi:#4fd19a;
+    --acc:#f07c64; --dep:#a895f0; --inv:#6fa2ff; --fb:#9aa6b4;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f141a; --surface:#161d25; --ink:#e4e9ef; --muted:#9aa6b4; --faint:#6d7987;
+  --grid:#222b35; --border:#2c3642; --zero:#55616e;
+  --metal:#7e8896; --metal-fill:rgba(126,136,150,.22); --oxide-fill:rgba(64,190,240,.08);
+  --accent:#45bdf0; --hole:#f07c64; --elec:#6fa2ff; --ion:#a895f0; --fermi:#4fd19a;
+  --acc:#f07c64; --dep:#a895f0; --inv:#6fa2ff; --fb:#9aa6b4;
+  color-scheme:dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);}
+.wrap{max-width:1320px;margin:0 auto;padding:20px 20px 40px;}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px 24px;margin-bottom:16px}
+h1{font-family:var(--serif);font-weight:500;font-size:1.75rem;margin:0;letter-spacing:-.01em}
+h1 i{font-style:italic;font-weight:400;color:var(--muted)}
+.sub{color:var(--muted);margin:4px 0 0;font-size:.9rem;max-width:62ch}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:.85rem;padding:7px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.seg button:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.strip{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:8px 18px;align-items:center;margin-bottom:14px;box-shadow:0 6px 18px -14px rgba(0,0,0,.4)}
+.vread{font-family:var(--serif);font-size:1.35rem;min-width:7.2em;white-space:nowrap}
+.vread i{font-style:italic}
+.vread b{font-weight:500;font-variant-numeric:tabular-nums}
+.slider-wrap{position:relative;padding-top:16px}
+.ticks{position:absolute;top:0;left:0;right:0;height:14px;font-size:.72rem;color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span::after{content:"";position:absolute;left:50%;top:14px;width:1px;height:8px;background:currentColor}
+input[type=range]{width:100%;accent-color:var(--accent);margin:4px 0 0}
+#vslider{height:22px}
+.regime{display:flex;align-items:center;gap:10px}
+.pill{font-weight:600;font-size:.9rem;padding:4px 12px;border-radius:99px;color:#fff;background:var(--dep);min-width:7.5em;text-align:center;transition:background .2s}
+.quick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.quick button,.btn{font:inherit;font-size:.8rem;border:1px solid var(--border);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+.quick button:hover,.btn:hover{border-color:var(--accent)}
+
+.top{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin-bottom:14px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px 10px}
+.panel h2{font-family:var(--serif);font-weight:500;font-size:1rem;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.panel h2 small{font-family:var(--sans);font-size:.75rem;color:var(--muted);font-weight:400}
+canvas{display:block;width:100%;height:210px}
+.top>.panel:first-child{display:flex;flex-direction:column}
+#cv-band{height:auto;flex:1;min-height:360px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.side{display:flex;flex-direction:column;gap:14px}
+.explain{font-size:.88rem;color:var(--ink);margin:0;min-height:5.5em}
+.read{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:.84rem;margin-top:10px;border-top:1px solid var(--grid);padding-top:8px}
+.read dt{color:var(--muted);font-family:var(--serif);font-style:italic}
+.read dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.ctl{display:grid;gap:10px}
+.ctl label{display:grid;gap:2px;font-size:.84rem}
+.ctl .row{display:flex;justify-content:space-between;color:var(--muted)}
+.ctl .row b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+select{font:inherit;font-size:.85rem;padding:5px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.note{font-size:.76rem;color:var(--muted);margin:6px 0 0}
+.legend{display:flex;gap:12px;font-size:.75rem;color:var(--muted);flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:5px;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+footer{font-size:.78rem;color:var(--muted);max-width:90ch}
+@media (max-width:1060px){.top{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}}
+@media (max-width:900px){.grid3{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.grid3{grid-template-columns:1fr}.side{grid-template-columns:1fr}.wrap{padding:12px 10px 30px}#cv-band{height:300px}.strip{grid-template-columns:1fr auto}.slider-wrap{grid-column:1/-1;grid-row:2}.vread{font-size:1.15rem}}
+@media (prefers-reduced-motion:reduce){.pill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>MOS capacitor <i>on p-type Si</i></h1>
+    <p class="sub">Ideal metal–SiO₂–Si structure, del Alamo §8.2–8.4. Move the gate voltage and watch the charge dipole, field, potential, carriers and bands respond together.</p>
+  </div>
+  <div class="seg" role="group" aria-label="Electrostatics model">
+    <button id="m-simple" aria-pressed="true">Depletion + sheet charge</button>
+    <button id="m-pb" aria-pressed="false">Poisson–Boltzmann</button>
+  </div>
+</header>
+
+<div class="strip">
+  <div class="vread"><i>V</i> = <b id="vval">0.00</b> V</div>
+  <div class="slider-wrap">
+    <div class="ticks" id="vticks"></div>
+    <input type="range" id="vslider" min="-3" max="3" step="0.01" value="0" aria-label="Gate voltage V (gate relative to substrate)">
+  </div>
+  <div class="regime"><span class="pill" id="pill">Depletion</span></div>
+  <div class="quick">
+    <button data-snap="fb">Go to flatband</button>
+    <button data-snap="zero">Zero bias</button>
+    <button data-snap="vt">Go to threshold</button>
+    <button id="sweep">Sweep voltage</button>
+  </div>
+</div>
+
+<div class="top">
+  <div class="panel">
+    <h2>Energy band diagram <small>energies relative to the substrate Fermi level, eV</small></h2>
+    <canvas id="cv-band" aria-label="Energy band diagram"></canvas>
+    <div class="legend" style="margin-top:6px">
+      <span style="--c:var(--ink)">E<sub>c</sub>, E<sub>v</sub></span>
+      <span class="dash" style="--c:var(--muted)">E<sub>i</sub></span>
+      <span class="dash" style="--c:var(--fermi)">E<sub>F</sub></span>
+      <span style="--c:var(--metal)">metal E<sub>F</sub></span>
+    </div>
+  </div>
+  <div class="side">
+    <div class="panel">
+      <h2>What’s happening</h2>
+      <p class="explain" id="explain"></p>
+      <dl class="read" id="readout"></dl>
+    </div>
+    <div class="panel ctl">
+      <h2>Structure</h2>
+      <label>
+        <span class="row"><span>Gate material</span> <b id="wmval"></b></span>
+        <select id="gate">
+          <option value="4.04">n⁺ poly-Si (W<sub>M</sub> = 4.04 eV)</option>
+          <option value="4.10">Al (4.10 eV)</option>
+          <option value="4.54">W (4.54 eV)</option>
+          <option value="5.16">p⁺ poly-Si (5.16 eV)</option>
+          <option value="custom">Custom</option>
+        </select>
+        <input type="range" id="wm" min="3.80" max="5.40" step="0.01" value="4.04" aria-label="Gate work function">
+      </label>
+      <label>
+        <span class="row"><span>Oxide thickness x<sub>ox</sub></span> <b id="xoxval"></b></span>
+        <input type="range" id="xox" min="0" max="2" step="0.005" value="0.653" aria-label="Oxide thickness, log scale">
+      </label>
+      <label>
+        <span class="row"><span>Acceptor doping N<sub>A</sub></span> <b id="naval"></b></span>
+        <input type="range" id="na" min="15" max="18" step="0.005" value="17.778" aria-label="Acceptor doping, log scale">
+      </label>
+      <div class="presets">
+        <button class="btn" data-preset="e83">Exercises 8.3–8.4</button>
+        <button class="btn" data-preset="e82">Exercise 8.2</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid3">
+  <div class="panel"><h2>Volume charge density <small>ρ / qN<sub>A</sub></small></h2><canvas id="cv-rho"></canvas></div>
+  <div class="panel"><h2>Electric field <small>MV/cm</small></h2><canvas id="cv-e"></canvas></div>
+  <div class="panel"><h2>Electrostatic potential <small>V, bulk = 0</small></h2><canvas id="cv-phi"></canvas></div>
+  <div class="panel"><h2>Carrier concentration <small>cm⁻³, log</small></h2><canvas id="cv-np"></canvas>
+    <div class="legend"><span style="--c:var(--hole)">holes p</span><span style="--c:var(--elec)">electrons n</span></div></div>
+  <div class="panel"><h2>Surface potential vs. V <small>φ<sub>s</sub>, V</small></h2><canvas id="cv-sv"></canvas>
+    <div class="legend"><span style="--c:var(--accent)">sheet-charge model</span><span class="dash" style="--c:var(--muted)">Poisson–Boltzmann</span></div></div>
+  <div class="panel"><h2>Semiconductor charge vs. V <small>|Q<sub>s</sub>|, µC/cm²</small></h2><canvas id="cv-qv"></canvas>
+    <div class="legend"><span style="--c:var(--accent)">sheet-charge model</span><span class="dash" style="--c:var(--muted)">Poisson–Boltzmann</span></div></div>
+</div>
+
+<footer>
+  Constants follow the textbook’s exercises: ε<sub>Si</sub> = 11.7ε<sub>0</sub>, ε<sub>ox</sub> = 3.9ε<sub>0</sub>, kT/q = 0.026 V, n<sub>i</sub> = 1.02×10¹⁰ cm⁻³, N<sub>v</sub> = 3.1×10¹⁹ cm⁻³, χ<sub>Si</sub> = 4.04 eV, E<sub>g</sub> = 1.12 eV; SiO₂ electron affinity 0.95 eV and bandgap 9 eV. The metal and oxide are drawn at a fixed width, not to scale with the silicon depth axis. The oxide valence band sits far below the plotted range. The ideal-structure assumptions of §8.2 apply: no oxide charge, no interface states, uniform doping, no DC current.
+</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const C={q:1.6e-19,eps0:8.85e-14,Vt:0.026,ni:1.02e10,Nv:3.1e19,chi:4.04,Eg:1.12,chiOx:0.95,EgOx:9.0};
+C.es=11.7*C.eps0; C.eox=3.9*C.eps0;
+
+const S={NA:6e17,xoxNm:4.5,WM:4.04,V:0,model:"simple"};
+
+/* ---------- physics ---------- */
+function derive(){
+  const NA=S.NA, xox=S.xoxNm*1e-7;
+  const WS=C.chi+C.Eg+C.Vt*Math.log(NA/C.Nv);
+  const phibi=WS-S.WM, VFB=-phibi, Cox=C.eox/xox;
+  const gamma=Math.sqrt(2*C.es*C.q*NA)/Cox;
+  const phif=C.Vt*Math.log(NA/C.ni), phisT=2*phif;
+  const xdmax=Math.sqrt(2*C.es*phisT/(C.q*NA));
+  const Qdmax=-Math.sqrt(2*C.es*C.q*NA*phisT);
+  const VT=VFB+phisT+gamma*Math.sqrt(phisT);
+  const Ev=-C.Vt*Math.log(C.Nv/NA), Ec=Ev+C.Eg, Ei=phif, E0=Ec+C.chi;
+  return {NA,xox,WS,phibi,VFB,Cox,gamma,phif,phisT,xdmax,Qdmax,VT,Ev,Ec,Ei,E0,n0:C.ni*C.ni/NA};
+}
+function simple(d,V){
+  const r={};
+  if(V<=d.VFB){r.phis=0;r.xd=0;r.Qa=d.Cox*(d.VFB-V);r.Qd=0;r.Qi=0;r.Qs=r.Qa;}
+  else if(V<=d.VT){
+    r.xd=C.es/d.Cox*(Math.sqrt(1+4*(V-d.VFB)/(d.gamma*d.gamma))-1);
+    r.phis=C.q*d.NA*r.xd*r.xd/(2*C.es); r.Qd=-C.q*d.NA*r.xd; r.Qi=0; r.Qa=0; r.Qs=r.Qd;
+  } else {r.xd=d.xdmax;r.phis=d.phisT;r.Qd=d.Qdmax;r.Qi=-d.Cox*(V-d.VT);r.Qa=0;r.Qs=r.Qd+r.Qi;}
+  r.Eox=-r.Qs/C.eox; r.Es=-r.Qd/C.es; r.Eint=-r.Qs/C.es;
+  return r;
+}
+function Fu(u,d){
+  const k=d.n0/d.NA;
+  if(Math.abs(u)<1e-4){return (u*u/2-u*u*u/6)+k*(u*u/2+u*u*u/6);}
+  return (Math.exp(-u)+u-1)+k*(Math.exp(u)-u-1);
+}
+function Efield(phi,d){
+  const f=Fu(phi/C.Vt,d);
+  return Math.sign(phi)*Math.sqrt(Math.max(0,2*C.q*d.NA*C.Vt/C.es*f));
+}
+function pbPhis(d,V){
+  const target=d.phibi+V; let lo=-1.5, hi=1.9;
+  for(let i=0;i<90;i++){const m=(lo+hi)/2; const g=m+C.es*Efield(m,d)/d.Cox-target; if(g>0)hi=m;else lo=m;}
+  return (lo+hi)/2;
+}
+function pb(d,V){
+  const phis=pbPhis(d,V), Es=Efield(phis,d), Qs=-C.es*Es;
+  return {phis,Qs,Es,Eint:Es,Eox:-Qs/C.eox};
+}
+function pbProfile(d,phis,xmax){
+  const pts=[]; let x=0, phi=phis;
+  const rec=()=>{const u=phi/C.Vt,p=d.NA*Math.exp(-u),n=d.n0*Math.exp(u);pts.push({x,phi,E:Efield(phi,d),rho:C.q*(p-n-d.NA+d.n0),p,n});};
+  rec();
+  if(Math.abs(phis)<1e-7){x=xmax;rec();return pts;}
+  const f=ph=>-Efield(ph,d); let g=0;
+  while(x<xmax&&g++<8000){
+    const E=Math.abs(Efield(phi,d));
+    let h=E>0?0.02*Math.max(Math.abs(phi),0.002)/E:xmax;
+    h=Math.min(h,xmax/300,xmax-x);
+    const k1=f(phi),k2=f(phi+h/2*k1),k3=f(phi+h/2*k2),k4=f(phi+h*k3);
+    phi+=h/6*(k1+2*k2+2*k3+k4); x+=h; rec();
+  }
+  return pts;
+}
+function simpleProfile(d,r,xmax){
+  const pts=[];
+  const add=(x,rho)=>{const phi=x<r.xd?C.q*d.NA*(r.xd-x)**2/(2*C.es):0;const E=x<r.xd?C.q*d.NA*(r.xd-x)/C.es:0;
+    pts.push({x,phi,E,rho,p:d.NA*Math.exp(-phi/C.Vt),n:d.n0*Math.exp(phi/C.Vt)});};
+  if(r.xd>0){const N=200;for(let i=0;i<=N;i++)add(r.xd*i/N,-C.q*d.NA);add(r.xd,0);}
+  else add(0,0);
+  add(xmax,0);
+  return pts;
+}
+function state(V){
+  const d=D;
+  if(S.model==="simple"){
+    const r=simple(d,V); r.pts=simpleProfile(d,r,XMAX);
+    r.sheets=[]; if(r.Qa>0)r.sheets.push({Q:r.Qa,kind:"hole"}); if(r.Qi<0)r.sheets.push({Q:r.Qi,kind:"elec"});
+    return r;
+  }
+  const r=pb(d,V); r.pts=pbProfile(d,r.phis,XMAX); r.sheets=[];
+  let Qi=0; const P=r.pts;
+  for(let i=1;i<P.length;i++){Qi+=0.5*((P[i].n-d.n0)+(P[i-1].n-d.n0))*(P[i].x-P[i-1].x);}
+  r.Qi=-C.q*Qi; r.Qa=r.Qs>0?r.Qs:0; r.Qd=r.Qs>0?0:r.Qs-r.Qi; r.xd=Math.max(0,-r.Qd/(C.q*d.NA));
+  return r;
+}
+
+/* ---------- formatting ---------- */
+const SUP={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+function sci(v,dig=2){
+  if(!isFinite(v))return "—"; if(v===0)return "0";
+  let e=Math.floor(Math.log10(Math.abs(v))); let m=v/Math.pow(10,e);
+  let ms=m.toFixed(dig-1); if(Math.abs(parseFloat(ms))>=10){e+=1;m=v/Math.pow(10,e);ms=m.toFixed(dig-1);}
+  if(e===0)return ms;
+  return ms+"×10"+String(e).split("").map(c=>SUP[c]).join("");
+}
+const f2=v=>(Math.abs(v)<0.005?0:v).toFixed(2);
+
+/* ---------- global derived ---------- */
+let D,XMAX,VMIN,VMAX,RANGES,CURVES;
+function recompute(){
+  D=derive(); XMAX=1.5*D.xdmax;
+  const lo=Math.min(D.VFB,D.VT), hi=Math.max(D.VFB,D.VT);
+  VMIN=Math.floor((lo-1.5)*10)/10; VMAX=Math.ceil((hi+1.5)*10)/10;
+  S.V=Math.min(VMAX,Math.max(VMIN,S.V));
+  const sl=document.getElementById("vslider"); sl.min=VMIN; sl.max=VMAX; sl.value=S.V;
+  // curves
+  const Vs=[],ss=[],sq=[],ps=[],pq=[]; const N=240;
+  for(let i=0;i<=N;i++){const V=VMIN+(VMAX-VMIN)*i/N;Vs.push(V);const a=simple(D,V),b=pb(D,V);ss.push(a.phis);sq.push(Math.abs(a.Qs));ps.push(b.phis);pq.push(Math.abs(b.Qs));}
+  CURVES={Vs,ss,sq,ps,pq};
+  const ends=[simple(D,VMIN),simple(D,VMAX),pb(D,VMIN),pb(D,VMAX)];
+  const eox=ends.map(r=>r.Eox/1e6);
+  let eMin=Math.min(0,...eox), eMax=Math.max(0,...eox); const span=Math.max(eMax-eMin,0.1);
+  const phisLo=Math.min(0,ends[2].phis), phisHi=Math.max(D.phisT,ends[3].phis);
+  RANGES={
+    E:[eMin-0.08*span,eMax+0.08*span],
+    phi:[Math.min(0,D.phibi+VMIN),Math.max(0,D.phibi+VMAX)],
+    band:[Math.min(D.Ev-phisHi,-VMAX)-0.35, Math.max(D.Ec-phisLo+(C.chi-C.chiOx),-VMIN)+0.3],
+    Qref:Math.max(Math.abs(ends[0].Qs),Math.abs(ends[1].Qs)),
+    np:[Math.floor(Math.log10(D.n0))-1, 20.5]
+  };
+  const pr=RANGES.phi, ps2=pr[1]-pr[0]; RANGES.phi=[pr[0]-0.08*ps2,pr[1]+0.08*ps2];
+  buildTicks(); updateLabels();
+}
+
+/* ---------- drawing infrastructure ---------- */
+let css; const tok=n=>css.getPropertyValue(n).trim();
+function niceTicks(a,b,n){
+  const span=b-a; if(span<=0)return [a];
+  const raw=span/n, mag=Math.pow(10,Math.floor(Math.log10(raw))), r=raw/mag;
+  const step=(r<1.5?1:r<3?2:r<7?5:10)*mag; const out=[];
+  for(let v=Math.ceil(a/step)*step;v<=b+1e-12;v+=step)out.push(Math.abs(v)<step*1e-6?0:v);
+  return out;
+}
+function setup(cv){
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+  return {ctx,w,h};
+}
+function base(cv,ymin,ymax,opt){
+  opt=opt||{};
+  const {ctx,w,h}=setup(cv);
+  const m={l:opt.l||48,r:10,t:10,b:26};
+  const L=m.l,R=w-m.r,T=m.t,B=h-m.b;
+  const xm=L+(R-L)*0.09, xo=L+(R-L)*0.27;
+  const X=x=>x<=-D.xox?xm:x<=0?xm+(x+D.xox)/D.xox*(xo-xm):xo+x/XMAX*(R-xo);
+  const Y=v=>B-(v-ymin)/(ymax-ymin)*(B-T);
+  ctx.font="11px "+tok("--sans");
+  // regions
+  ctx.fillStyle=tok("--metal-fill"); ctx.fillRect(L,T,xm-L,B-T);
+  ctx.fillStyle=tok("--oxide-fill"); ctx.fillRect(xm,T,xo-xm,B-T);
+  // grid & y ticks
+  const yt=opt.yticks||niceTicks(ymin,ymax,opt.ny||4);
+  ctx.textAlign="right"; ctx.textBaseline="middle";
+  for(const v of yt){const y=Y(v);ctx.strokeStyle=tok("--grid");ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xo,y);ctx.lineTo(R,y);ctx.stroke();
+    ctx.fillStyle=tok("--muted");ctx.fillText(opt.yfmt?opt.yfmt(v):String(+v.toFixed(3)),L-6,y);}
+  // x ticks nm
+  ctx.textAlign="center"; ctx.textBaseline="top"; ctx.fillStyle=tok("--muted");
+  const xn=niceTicks(0,XMAX*1e7,R-xo>260?5:3);
+  for(const v of xn){const x=X(v*1e-7);ctx.strokeStyle=tok("--grid");ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,B);ctx.stroke();ctx.fillText(String(+v.toFixed(1)),x,B+5);}
+  ctx.fillText("x, nm",(L+xm)/2,B+5);
+  ctx.textAlign="left"; ctx.fillStyle=tok("--faint");
+  ctx.fillText("M",L+4,T+3); ctx.fillText("SiO₂",xm+4,T+3); ctx.fillText("p-Si",xo+4,T+3);
+  // frame
+  ctx.strokeStyle=tok("--border"); ctx.lineWidth=1; ctx.strokeRect(L+.5,T+.5,R-L-1,B-T-1);
+  ctx.beginPath();ctx.moveTo(xm+.5,T);ctx.lineTo(xm+.5,B);ctx.moveTo(xo+.5,T);ctx.lineTo(xo+.5,B);ctx.stroke();
+  return {ctx,w,h,L,R,T,B,xm,xo,X,Y,
+    clip(){ctx.save();ctx.beginPath();ctx.rect(L,T,R-L,B-T);ctx.clip();},
+    unclip(){ctx.restore();}};
+}
+function zero(P,y0){const {ctx}=P;ctx.strokeStyle=tok("--zero");ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(P.L,y0);ctx.lineTo(P.R,y0);ctx.stroke();ctx.setLineDash([]);}
+function arrow(ctx,x,y1,y2,color,w){
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=w||2.2;ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);ctx.stroke();
+  const dir=y2<y1?-1:1;ctx.beginPath();ctx.moveTo(x,y2);ctx.lineTo(x-4.5,y2-dir*7);ctx.lineTo(x+4.5,y2-dir*7);ctx.closePath();ctx.fill();
+}
+function dbl(ctx,x,y1,y2,color){
+  if(Math.abs(y2-y1)<10)return;
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);ctx.stroke();
+  for(const [y,d] of [[y1,y1<y2?1:-1],[y2,y2<y1?1:-1]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3.5,y+d*6);ctx.lineTo(x+3.5,y+d*6);ctx.closePath();ctx.fill();}
+}
+function label(ctx,text,x,y,color,align,base){ctx.textAlign=align||"left";ctx.textBaseline=base||"middle";ctx.font="12px "+tok("--sans");ctx.lineJoin="round";ctx.strokeStyle=tok("--surface");ctx.lineWidth=3.5;ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);ctx.font="11px "+tok("--sans");}
+
+/* ---------- panels ---------- */
+function drawRho(r){
+  const qNA=C.q*D.NA, ymin=-1.45, ymax=1.05;
+  const P=base(cv.rho,ymin,ymax,{yticks:[-1,-0.5,0,0.5,1],yfmt:v=>v.toFixed(1)});
+  const {ctx,X,Y}=P; const y0=Y(0); zero(P,y0);
+  P.clip();
+  const cl=v=>Math.max(ymin-0.2,Math.min(ymax+0.2,v));
+  const pts=r.pts;
+  for(const sign of [1,-1]){
+    ctx.save();ctx.beginPath();
+    if(sign>0)ctx.rect(P.L,P.T,P.R-P.L,y0-P.T);else ctx.rect(P.L,y0,P.R-P.L,P.B-y0);ctx.clip();
+    ctx.beginPath();ctx.moveTo(X(0),y0);
+    for(const p of pts)ctx.lineTo(X(p.x),Y(cl(p.rho/qNA)));
+    ctx.lineTo(X(pts[pts.length-1].x),y0);ctx.closePath();
+    const col=sign>0?tok("--hole"):tok("--ion");
+    ctx.globalAlpha=.22;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
+  }
+  if(S.model==="pb"){ctx.strokeStyle=tok("--elec");ctx.lineWidth=1.4;ctx.setLineDash([4,3]);ctx.beginPath();
+    pts.forEach((p,i)=>{const y=Y(cl(-(p.n-D.n0)/D.NA));i?ctx.lineTo(X(p.x),y):ctx.moveTo(X(p.x),y);});ctx.stroke();ctx.setLineDash([]);}
+  P.unclip();
+  const half=Math.min(y0-P.T,P.B-y0)-14;
+  const len=Q=>Math.max(0.12,Math.min(1,Math.abs(Q)/(RANGES.Qref||1)))*half;
+  const Qg=-r.Qs;
+  if(Math.abs(Qg)>1e-12){const L=len(Qg);arrow(ctx,P.xm,y0,y0-Math.sign(Qg)*L,tok("--ink"));
+    label(ctx,"Qg = "+sci(Qg)+" C/cm²",P.xm+6,Qg>0?P.T+30:P.B-12,tok("--muted"));}
+  for(const s of r.sheets){const L=len(s.Q);const c=s.kind==="hole"?tok("--hole"):tok("--elec");
+    arrow(ctx,P.xo+3,y0,y0-Math.sign(s.Q)*L,c);
+    label(ctx,(s.kind==="hole"?"Qa = ":"Qi = ")+sci(s.Q)+" C/cm²",P.xo+10,y0-Math.sign(s.Q)*(L-4),c);}
+  if(r.xd>0){const x=X(r.xd);ctx.strokeStyle=tok("--muted");ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x,P.T);ctx.lineTo(x,P.B);ctx.stroke();ctx.setLineDash([]);
+    label(ctx,"xd = "+(r.xd*1e7).toFixed(1)+" nm",Math.min(x+5,P.R-90),P.B-12,tok("--muted"));}
+  if(S.model==="pb"){const pk=r.pts[0].rho/qNA;if(Math.abs(pk)>1.45)label(ctx,"surface ρ = "+sci(pk)+" qNA (off scale)",P.xo+8,pk>0?P.T+30:y0+14,pk>0?tok("--hole"):tok("--elec"));}
+}
+function drawE(r){
+  const [a,b]=RANGES.E;
+  const P=base(cv.e,a,b,{yfmt:v=>String(+v.toFixed(2))});
+  const {ctx,X,Y}=P; const y0=Y(0); zero(P,y0);
+  P.clip();
+  const Eo=r.Eox/1e6, col=tok("--accent");
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(P.L,y0);ctx.lineTo(P.xm,y0);ctx.lineTo(P.xm,Y(Eo));ctx.lineTo(P.xo,Y(Eo));
+  const pts=r.pts; ctx.lineTo(P.xo,Y(pts[0].E/1e6));
+  for(const p of pts)ctx.lineTo(X(p.x),Y(p.E/1e6));
+  ctx.stroke();
+  ctx.globalAlpha=.1;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(P.xm,y0);ctx.lineTo(P.xm,Y(Eo));ctx.lineTo(P.xo,Y(Eo));ctx.lineTo(P.xo,Y(pts[0].E/1e6));
+  for(const p of pts)ctx.lineTo(X(p.x),Y(p.E/1e6));ctx.lineTo(P.R,y0);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+  P.unclip();
+  const yl=Y(Eo)+(Eo>=0?-10:12);
+  label(ctx,"Eox = "+Eo.toFixed(2),(P.xm+P.xo)/2,Math.max(P.T+12,Math.min(P.B-8,yl)),tok("--ink"),"center");
+  const es=pts[0].E/1e6;
+  if(Math.abs(es)>0.005)label(ctx,"Es = "+es.toFixed(2),P.xo+8,Math.max(P.T+26,Math.min(P.B-10,Y(es)+(es>=0?-10:12))),tok("--muted"));
+}
+function drawPhi(r){
+  const [a,b]=RANGES.phi;
+  const P=base(cv.phi,a,b,{yfmt:v=>String(+v.toFixed(2))});
+  const {ctx,X,Y}=P; zero(P,Y(0));
+  const top=D.phibi+S.V, col=tok("--accent");
+  P.clip();
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(P.L,Y(top));ctx.lineTo(P.xm,Y(top));ctx.lineTo(P.xo,Y(r.phis));
+  for(const p of r.pts)ctx.lineTo(X(p.x),Y(p.phi));ctx.stroke();
+  P.unclip();
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(P.xo,Y(r.phis),3.5,0,7);ctx.fill();
+  label(ctx,"φs = "+f2(r.phis)+" V",P.xo+8,Math.max(P.T+26,Math.min(P.B-10,Y(r.phis)+(r.phis>top?14:-12))),tok("--ink"));
+  label(ctx,"φbi + V = "+f2(top)+" V",P.L+4,Math.max(P.T+26,Math.min(P.B-10,Y(top)+(top>=0?-12:12))),tok("--muted"));
+}
+function drawNP(r){
+  const [a,b]=RANGES.np;
+  const yt=[];for(let e=Math.ceil(a);e<=b;e+=(b-a>14?4:2))yt.push(e);
+  const P=base(cv.np,a,b,{yticks:yt,yfmt:v=>"10"+String(v).split("").map(c=>SUP[c]).join(""),l:50});
+  const {ctx,X,Y}=P; const lg=v=>Math.log10(Math.max(v,1e-30));
+  const refs=[[D.NA,"NA"],[C.ni,"ni"],[D.n0,"ni²/NA"]];
+  ctx.setLineDash([2,4]);ctx.lineWidth=1;
+  for(const [v,t] of refs){const y=Y(lg(v));if(y<P.T||y>P.B)continue;ctx.strokeStyle=tok("--faint");ctx.beginPath();ctx.moveTo(P.xo,y);ctx.lineTo(P.R,y);ctx.stroke();
+    ctx.fillStyle=tok("--faint");ctx.textAlign="right";ctx.textBaseline="bottom";ctx.fillText(t,P.R-4,y-1);}
+  ctx.setLineDash([]);
+  P.clip();
+  for(const [k,c] of [["p","--hole"],["n","--elec"]]){ctx.strokeStyle=tok(c);ctx.lineWidth=2;ctx.beginPath();
+    r.pts.forEach((p,i)=>{const y=Y(lg(p[k]));i?ctx.lineTo(X(p.x),y):ctx.moveTo(X(p.x),y);});ctx.stroke();}
+  P.unclip();
+  if(S.model==="simple"){
+    let t=null,c=null;
+    if(r.Qi<0){t="+ electron sheet Qi/q = "+sci(-r.Qi/C.q)+" cm⁻²";c=tok("--elec");}
+    else if(r.Qa>0){t="+ hole sheet Qa/q = "+sci(r.Qa/C.q)+" cm⁻²";c=tok("--hole");}
+    if(t)label(ctx,t,P.xo+8,P.T+26,c);
+  } else label(ctx,"n(0) = "+sci(r.pts[0].n)+",  p(0) = "+sci(r.pts[0].p)+" cm⁻³",P.xo+8,P.T+26,tok("--muted"));
+}
+function drawBand(r){
+  const [a,b]=RANGES.band;
+  const P=base(cv.band,a,b,{ny:6,yfmt:v=>String(+v.toFixed(1))});
+  const {ctx,X,Y}=P;
+  const EFm=-S.V, top=D.phibi+S.V;
+  P.clip();
+  // metal
+  ctx.fillStyle=tok("--metal-fill");ctx.fillRect(P.L,Y(EFm),P.xm-P.L,P.B-Y(EFm));
+  ctx.strokeStyle=tok("--metal");ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(P.L,Y(EFm));ctx.lineTo(P.xm,Y(EFm));ctx.stroke();
+  // oxide bands
+  const EcOxG=D.E0-top-C.chiOx, EcOxS=D.E0-r.phis-C.chiOx;
+  const EvOxG=EcOxG-C.EgOx, EvOxS=EcOxS-C.EgOx;
+  const ecS=D.Ec-r.phis, evS=D.Ev-r.phis;
+  ctx.strokeStyle=tok("--ink");ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(P.xm,P.B+5);ctx.lineTo(P.xm,Y(EcOxG));ctx.lineTo(P.xo,Y(EcOxS));ctx.lineTo(P.xo,Y(ecS));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(P.xm,Y(EvOxG));ctx.lineTo(P.xo,Y(EvOxS));ctx.lineTo(P.xo,Y(evS));ctx.stroke();
+  // semi
+  const line=(fn,col,w,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();r.pts.forEach((p,i)=>{const y=Y(fn(p));i?ctx.lineTo(X(p.x),y):ctx.moveTo(X(p.x),y);});ctx.stroke();ctx.setLineDash([]);};
+  line(p=>D.Ec-p.phi,tok("--ink"),2);
+  line(p=>D.Ev-p.phi,tok("--ink"),2);
+  line(p=>D.Ei-p.phi,tok("--muted"),1.2,[4,4]);
+  ctx.strokeStyle=tok("--fermi");ctx.lineWidth=1.6;ctx.setLineDash([7,4]);ctx.beginPath();ctx.moveTo(P.xo,Y(0));ctx.lineTo(P.R,Y(0));ctx.stroke();
+  ctx.lineWidth=1;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(P.L,Y(0));ctx.lineTo(P.xo,Y(0));ctx.stroke();ctx.setLineDash([]);
+  P.unclip();
+  // labels
+  const R=P.R;
+  label(ctx,"Ec",R-4,Y(D.Ec)-9,tok("--ink"),"right");
+  label(ctx,"Ev",R-4,Y(D.Ev)+10,tok("--ink"),"right");
+  label(ctx,"Ei",R-4,Y(D.Ei)-8,tok("--muted"),"right");
+  label(ctx,"EF",R-4,Y(0)-8,tok("--fermi"),"right");
+  label(ctx,"EF,m",P.L+4,Math.max(P.T+10,Math.min(P.B-8,Y(EFm)+(S.V>0?11:-9))),tok("--metal"));
+  if(Y(EcOxG)<P.T)label(ctx,"oxide Ec ↑",P.xm+4,P.T+18,tok("--faint"));
+  // qV
+  dbl(ctx,(P.L+P.xm)/2+6,Y(0),Y(EFm),tok("--metal"));
+  if(Math.abs(S.V)>0.3)label(ctx,"qV",(P.L+P.xm)/2+12,(Y(0)+Y(EFm))/2,tok("--muted"));
+  // qφs
+  if(Math.abs(r.phis)>0.04){
+    const xa=R-90;ctx.strokeStyle=tok("--muted");ctx.setLineDash([2,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(P.xo,Y(ecS));ctx.lineTo(xa+8,Y(ecS));ctx.stroke();ctx.setLineDash([]);
+    dbl(ctx,xa,Y(D.Ec),Y(ecS),tok("--accent"));
+    label(ctx,"qφs",xa-6,(Y(D.Ec)+Y(ecS))/2,tok("--accent"),"right");
+  }
+  // 2qφf marker when inverting
+  if(r.phis>0.5*D.phisT){label(ctx,"band bending "+f2(r.phis)+" eV  vs  2qφf = "+f2(D.phisT)+" eV",P.xo+8,P.B-10,tok("--muted"));}
+}
+function mini(cv,ys1,ys2,scale,yfmt,cur){
+  const {ctx,w,h}=setup(cv);
+  const L=44,R=w-10,T=10,B=h-26;
+  const all=ys1.concat(ys2).map(v=>v*scale); let ymin=Math.min(0,...all), ymax=Math.max(...all); const sp=ymax-ymin||1; ymax+=sp*.06;
+  const X=v=>L+(v-VMIN)/(VMAX-VMIN)*(R-L), Y=v=>B-(v-ymin)/(ymax-ymin)*(B-T);
+  ctx.font="11px "+tok("--sans");
+  ctx.textAlign="right";ctx.textBaseline="middle";
+  for(const v of niceTicks(ymin,ymax,4)){ctx.strokeStyle=tok("--grid");ctx.beginPath();ctx.moveTo(L,Y(v));ctx.lineTo(R,Y(v));ctx.stroke();ctx.fillStyle=tok("--muted");ctx.fillText(yfmt(v),L-6,Y(v));}
+  ctx.textAlign="center";ctx.textBaseline="top";
+  for(const v of niceTicks(VMIN,VMAX,5)){if(X(v)>R-34)continue;ctx.fillStyle=tok("--muted");ctx.fillText(String(+v.toFixed(1)),X(v),B+5);}
+  ctx.fillText("V (V)",R-14,B+5);
+  // regime shading
+  ctx.globalAlpha=.07;ctx.fillStyle=tok("--acc");ctx.fillRect(L,T,X(D.VFB)-L,B-T);ctx.fillStyle=tok("--inv");ctx.fillRect(X(D.VT),T,R-X(D.VT),B-T);ctx.globalAlpha=1;
+  for(const [v,t] of [[D.VFB,"VFB"],[D.VT,"VT"]]){ctx.strokeStyle=tok("--faint");ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(X(v),T);ctx.lineTo(X(v),B);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=tok("--muted");ctx.textAlign="left";ctx.textBaseline="top";ctx.fillText(t,X(v)+3,T+2);}
+  const V=CURVES.Vs;
+  ctx.strokeStyle=tok("--muted");ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ys2.forEach((y,i)=>{i?ctx.lineTo(X(V[i]),Y(y*scale)):ctx.moveTo(X(V[i]),Y(y*scale));});ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle=tok("--accent");ctx.lineWidth=2;ctx.beginPath();ys1.forEach((y,i)=>{i?ctx.lineTo(X(V[i]),Y(y*scale)):ctx.moveTo(X(V[i]),Y(y*scale));});ctx.stroke();
+  ctx.strokeStyle=tok("--ink");ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(S.V),T);ctx.lineTo(X(S.V),B);ctx.stroke();
+  ctx.fillStyle=tok("--ink");ctx.beginPath();ctx.arc(X(S.V),Y(cur*scale),4,0,7);ctx.fill();
+  ctx.strokeStyle=tok("--border");ctx.strokeRect(L+.5,T+.5,R-L-1,B-T-1);
+}
+
+/* ---------- regime + readouts ---------- */
+function regime(V){
+  const tol=0.015;
+  if(Math.abs(V-D.VFB)<tol)return "fb";
+  if(Math.abs(V-D.VT)<tol)return "th";
+  if(V<D.VFB)return "acc"; if(V<D.VT)return "dep"; return "inv";
+}
+const REG={
+  acc:["Accumulation","--acc","The gate sits below V<sub>FB</sub>, so the potential across the stack reverses sign. Holes pile up against the oxide, imaged by a negative sheet on the gate, and the bands bend up. In the sheet-charge model φ<sub>s</sub> ≈ 0 and Q<sub>a</sub> = C<sub>ox</sub>(V<sub>FB</sub> − V)."],
+  fb:["Flatband","--fb","V = V<sub>FB</sub> = −φ<sub>bi</sub> cancels the work-function difference. There is no charge dipole and no field anywhere, the bands are flat and the silicon is neutral right up to the oxide."],
+  dep:["Depletion","--dep","Holes are pushed away from the interface, uncovering ionized acceptors (ρ = −qN<sub>A</sub>) to a depth x<sub>d</sub>. Raising V widens x<sub>d</sub>, steepens the field and bends the bands down by qφ<sub>s</sub>; electrons at the surface rise as holes fall, keeping pn = n<sub>i</sub>²."],
+  th:["Threshold","--inv","The band bending has reached 2qφ<sub>f</sub>, so the surface electron density equals N<sub>A</sub>: the surface has just turned n-type. The depletion region reaches its maximum depth x<sub>dmax</sub>."],
+  inv:["Inversion","--inv","Above V<sub>T</sub>, extra gate voltage mostly builds the electron inversion layer, Q<sub>i</sub> = −C<sub>ox</sub>(V − V<sub>T</sub>), because Q<sub>i</sub> grows exponentially with φ<sub>s</sub> while Q<sub>d</sub> grows only as its square root. φ<sub>s</sub> and x<sub>d</sub> stay nearly pinned at their threshold values; the extra voltage drops across the oxide."]
+};
+function readouts(r){
+  const g=regime(S.V), R=REG[g];
+  const pill=document.getElementById("pill"); pill.textContent=R[0]; pill.style.background=tok(R[1]);
+  document.getElementById("explain").innerHTML=R[2];
+  const rows=[
+    ["V<sub>FB</sub>",f2(D.VFB)+" V"],["V<sub>T</sub>",f2(D.VT)+" V"],
+    ["φ<sub>bi</sub>",f2(D.phibi)+" V"],["γ",D.gamma.toFixed(2)+" V<sup>1/2</sup>"],
+    ["C<sub>ox</sub>",sci(D.Cox)+" F/cm²"],["2φ<sub>f</sub>",f2(D.phisT)+" V"],
+    ["φ<sub>s</sub>",f2(r.phis)+" V"],["Q<sub>s</sub>",sci(r.Qs)+" C/cm²"],
+    ["Q<sub>d</sub>",sci(r.Qd||0)+" C/cm²"],[r.Qa>0?"Q<sub>a</sub>":"Q<sub>i</sub>",sci(r.Qa>0?r.Qa:(r.Qi||0))+" C/cm²"],
+    ["x<sub>d</sub>",(r.xd*1e7).toFixed(1)+" nm"],["x<sub>dmax</sub>",(D.xdmax*1e7).toFixed(1)+" nm"],
+    ["ℰ<sub>ox</sub>",sci(r.Eox)+" V/cm"],["ℰ<sub>s</sub>",sci(r.Eint)+" V/cm"]
+  ];
+  document.getElementById("readout").innerHTML=rows.map(([a,b])=>"<dt>"+a+"</dt><dd>"+b+"</dd>").join("");
+}
+function buildTicks(){
+  const el=document.getElementById("vticks"); const pos=v=>(v-VMIN)/(VMAX-VMIN)*100;
+  el.innerHTML=[[D.VFB,"V<sub>FB</sub>"],[0,"0"],[D.VT,"V<sub>T</sub>"]].map(([v,t])=>"<span style=\"left:calc("+pos(v)+"% + "+(8-pos(v)*0.16)+"px)\">"+t+"</span>").join("");
+}
+function updateLabels(){
+  document.getElementById("wmval").textContent=S.WM.toFixed(2)+" eV";
+  document.getElementById("xoxval").textContent=(S.xoxNm<10?S.xoxNm.toFixed(1):S.xoxNm.toFixed(0))+" nm";
+  document.getElementById("naval").textContent=sci(S.NA)+" cm⁻³";
+}
+
+/* ---------- render loop ---------- */
+const cv={band:document.getElementById("cv-band"),rho:document.getElementById("cv-rho"),e:document.getElementById("cv-e"),phi:document.getElementById("cv-phi"),np:document.getElementById("cv-np"),sv:document.getElementById("cv-sv"),qv:document.getElementById("cv-qv")};
+let pending=false;
+function render(){pending=false;css=getComputedStyle(document.documentElement);
+  const r=state(S.V);
+  document.getElementById("vval").textContent=(S.V>=0?"+":"−")+Math.abs(S.V).toFixed(2);
+  drawBand(r);drawRho(r);drawE(r);drawPhi(r);drawNP(r);
+  const cs=S.model==="simple"?simple(D,S.V):pb(D,S.V);
+  mini(cv.sv,CURVES.ss,CURVES.ps,1,v=>String(+v.toFixed(2)),cs.phis);
+  mini(cv.qv,CURVES.sq,CURVES.pq,1e6,v=>String(+v.toFixed(2)),Math.abs(cs.Qs));
+  readouts(r);
+}
+function req(){if(!pending){pending=true;requestAnimationFrame(render);}}
+
+/* ---------- controls ---------- */
+const vs=document.getElementById("vslider");
+vs.addEventListener("input",()=>{S.V=parseFloat(vs.value);stopSweep();req();});
+document.querySelectorAll("[data-snap]").forEach(b=>b.addEventListener("click",()=>{stopSweep();const k=b.dataset.snap;
+  S.V=k==="fb"?D.VFB:k==="vt"?D.VT:0; S.V=Math.round(S.V*100)/100; vs.value=S.V; req();}));
+const mS=document.getElementById("m-simple"),mP=document.getElementById("m-pb");
+function setModel(m){S.model=m;mS.setAttribute("aria-pressed",m==="simple");mP.setAttribute("aria-pressed",m==="pb");req();}
+mS.onclick=()=>setModel("simple");mP.onclick=()=>setModel("pb");
+const gate=document.getElementById("gate"),wm=document.getElementById("wm"),xox=document.getElementById("xox"),na=document.getElementById("na");
+function syncGate(){const o=[...gate.options].find(o=>o.value!=="custom"&&Math.abs(parseFloat(o.value)-S.WM)<0.005);gate.value=o?o.value:"custom";}
+gate.addEventListener("change",()=>{if(gate.value!=="custom"){S.WM=parseFloat(gate.value);wm.value=S.WM;}recompute();req();});
+wm.addEventListener("input",()=>{S.WM=parseFloat(wm.value);syncGate();recompute();req();});
+xox.addEventListener("input",()=>{S.xoxNm=Math.pow(10,parseFloat(xox.value));recompute();req();});
+na.addEventListener("input",()=>{S.NA=Math.pow(10,parseFloat(na.value));recompute();req();});
+function applyPreset(p){
+  if(p==="e83"){S.WM=4.04;S.xoxNm=4.5;S.NA=6e17;S.V=-0.5;}
+  if(p==="e82"){S.WM=4.54;S.xoxNm=4.5;S.NA=6e17;S.V=0;}
+  wm.value=S.WM;xox.value=Math.log10(S.xoxNm);na.value=Math.log10(S.NA);syncGate();recompute();vs.value=S.V;req();
+}
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{stopSweep();applyPreset(b.dataset.preset);}));
+// sweep
+let sweepId=null,sweepT0=0,sweepDir=1;
+const sb=document.getElementById("sweep");
+function stopSweep(){if(sweepId){cancelAnimationFrame(sweepId);sweepId=null;sb.textContent="Sweep voltage";}}
+function sweepStep(t){
+  if(!sweepT0)sweepT0=t; const dt=(t-sweepT0)/1000; sweepT0=t;
+  S.V+=sweepDir*dt*(VMAX-VMIN)/7;
+  if(S.V>=VMAX){S.V=VMAX;sweepDir=-1;} if(S.V<=VMIN){S.V=VMIN;sweepDir=1;}
+  vs.value=S.V; render(); sweepId=requestAnimationFrame(sweepStep);
+}
+sb.addEventListener("click",()=>{if(sweepId){stopSweep();return;}sweepT0=0;sb.textContent="Stop sweep";sweepId=requestAnimationFrame(sweepStep);});
+
+new ResizeObserver(req).observe(document.body);
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",req);}catch(e){}
+new MutationObserver(req).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+syncGate();recompute();updateLabels();req();
+})();
+</script>
+</body>
+</html>

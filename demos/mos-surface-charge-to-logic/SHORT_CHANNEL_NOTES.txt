@@ -1,0 +1,160 @@
+Short-channel MOSFET comparison
+================================
+
+Open index.html and choose "03 - Short-channel comparison". Start / Next
+runs 16 complete presets. Back, the experiment selector, and Reapply step
+restore all conditions. Manual input immediately updates the selected plot;
+a message identifies when the written preset explanation is out of sync.
+Click the circuit or its accessible buttons to inspect terminal voltages.
+The gold outline selects the observation; contact boxes, barrier shading,
+operating-point dots and knee/field guides direct attention within the figure.
+
+Comparison convention
+The dashed long-channel current reference uses the same L, W, EOT, mobility,
+nominal threshold and external voltages as the selected device. It disables
+velocity saturation, contact resistance, roll-off and DIBL. Both include the
+same phenomenological weak-inversion term. Shortening L without corrections
+therefore demonstrates the uncorrected 1/L prediction first. The original
+Experiments 01 and 02 remain long-channel models with ideal hard cutoff.
+Changing the new module does not change the capacitor or inverter parameters.
+
+Quantitative model
+Geometry input L,W is in micrometers, EOT in nm, resistance in ohms. All current
+calculations use A, cm, V. Displayed current is mA. At 300 K, UT = 0.025852 V.
+Cox = 3.9 epsilon0 / EOT, epsilon0 = 8.8541878128e-14 F/cm.
+beta = mu Cox W/L; Ec = vsat/mu; a = Ec L (convert L to cm).
+u = VGS,int - VT. For u > 0:
+  long-channel VDS,sat = u;
+  velocity-saturation VDS,sat = 2u/[sqrt(1 + 2u/a) + 1].
+This is equivalent to sqrt(a^2 + 2au) - a, evaluated without cancellation.
+Set V = min(VDS,int,VDS,sat).
+ID,drift = beta (u V - V^2/2)/(1 + V/a) with velocity saturation,
+or beta (u V - V^2/2) for the long-channel reference.
+The saturated drift term also satisfies
+ID,drift,sat = W Cox (u - VDS,sat) vsat.
+This recovers the long-channel square law as vsat tends to infinity. Only in
+the strong velocity-saturation limit does it approach W Cox u vsat.
+The speed plot uses v = mu E/(1 + mu E/vsat). Its dot uses VDS,int/L,
+an average field, NOT a computed local field at a channel location.
+
+Weak-inversion teaching join
+For all u, add
+ID,diffusion = beta (n UT)^2 exp[min(u,0)/(n UT)] [1 - exp(-VDS,int/UT)].
+ID,drift is zero for u <= 0. The resulting current is continuous at threshold
+and is zero at zero drain bias. Below threshold, the fixed-intrinsic-drain
+slope is n UT ln(10) V/dec. Above threshold the small diffusion term is held
+at its threshold envelope. This piecewise join is phenomenological, not a
+calibrated compact model; its derivative at threshold is not smooth. Do not
+extract quantitative gm or moderate-inversion behavior from it. The prefactor
+is not a measured leakage calibration. Both reference and selected models use
+this same term so the comparison isolates the enabled effects.
+
+Contact resistance
+VGS,int = VGS - ID RS;
+VDS,int = VDS - ID (RS + RD).
+Solve ID = ID,intrinsic(VGS,int,VDS,int) by bracketed bisection. Internal
+source = ID RS, internal drain = VDS - ID RD. Intrinsic body is tied to
+intrinsic source; substrate body effect is not included in this module.
+Contact losses are calculated from channel current only because gate and
+junction leakage are excluded. No extra channel-length modulation factor is
+used. With DIBL, current can still increase in the saturated regime.
+
+Electrostatic corrections
+VT = VT0 - roll(L) - eta(L) VDS,int.
+When enabled: roll(L) = 0.12 exp(-L/0.2 um) V;
+eta(L) = 0.12 exp(-L/0.2 um) V/V.
+These smooth length dependences illustrate the lecture trends. Their
+coefficients are not extracted from a particular process. Nominal threshold
+is an independent input; changing EOT does not recompute it. The lateral EC
+cartoon fixes its source barrier peak when DIBL is disabled and lets the
+computed threshold shift lower that peak when DIBL is enabled. It is NOT a
+2-D Poisson solution and should not be differentiated to obtain E or rho.
+Its source-referenced energy shape is illustrative, not a predicted band
+profile. Source-to-drain position differs from the depth coordinate in the
+MOS capacitor experiment. Gate control is field control, not a mechanical door.
+
+Leakage and high-k illustration
+Subthreshold channel current, GIDL (drain-edge band-to-band tunneling), and
+gate tunneling through the insulator are different paths. Purple circuit
+arrows for GIDL and gate tunneling are qualitative. They are NOT included
+in the numeric drain current and are not calibrated leakage predictions.
+At fixed EOT, physical tox = EOT * k/3.9; Cox is unchanged.
+The illustration uses k=3.9 (SiO2) or k=20 (HfO2). HfO2 values depend on film
+and interface; the lecture material table lists another representative k.
+Assumed conduction barriers are 3.2 / 1.4 eV and tunneling masses 0.5 / 0.2 m0.
+Vox is an independent illustration control, NOT silently equated to VGS.
+The barrier U(x) = barrier - Vox*x/tox is plotted on a physical nm axis.
+A 400-cell midpoint WKB integral gives
+log10(T) = -2/(hbar ln(10)) integral sqrt[2 m* q max(U(x),0)] dx.
+This is transmission for a single electron energy, not gate current density.
+It omits carrier supply, interface reflection, image-force corrections and
+trap-assisted conduction. Larger k alone does not guarantee lower leakage:
+physical thickness, band offset and tunneling mass all matter.
+
+Quasi-ballistic view
+This separate strong-inversion estimate uses
+vth = sqrt[2 kBT/(pi m*)], m* = 0.26 m0 (illustrative), T = 300 K;
+transmission = lambda/(lambda + L), vinj = vth * transmission;
+ID,inj = W Cox max(VGS - VT0,0) vinj.
+Here lambda is mean free path, not channel-length modulation. It corresponds
+to a simplified backscattering interpolation with alpha = 1. It is not added
+to the drift current and provides no finite-VDS output characteristic.
+Contact resistance, DIBL and roll-off are not included in this independent
+view. Below threshold its strong-inversion scope does not apply. It omits
+Fermi-Dirac injection, detailed subbands, confinement and self-consistent
+quantum electrostatics. At L < 50 nm the local drift model is explicitly
+marked as an extrapolation. There is no universal length-only boundary
+between drift and ballistic transport; compare L with mean free path.
+
+Validation
+1,500 combinations of L, VG, VD, resistance, velocity saturation and DIBL/
+roll-off passed 34,797 assertions. Checks include finite/nonnegative current,
+zero-bias current, intrinsic/external voltage identities and nonlinear current
+consistency; maximum relative current residual was 7.97e-13. Resistance lowers
+current. Velocity saturation lowers the drift current at the same intrinsic
+bias. Independent checks cover the analytic zero derivative at the saturation
+knee, the saturated W Cox (u - Vsat) vsat identity, the low-field conductance,
+long-channel limit, subthreshold decade slope, DIBL shift, equal-EOT identity,
+rectangular-barrier analytic WKB integral, and the finite ballistic limit.
+The original 1,851 MOSFET/CMOS checks and 24,908 capacitor checks also passed.
+Browser checks covered all 16 new steps and all 33 original steps, circuit
+inspection, direct numerical input, preset restoration and invalid SVG paths.
+These tests establish consistency of the specified teaching approximations;
+they do not validate a fabricated device or constitute a full TCAD solver.
+
+Reproducible example
+VG=1.4 V, VD=1.2 V, VT0=0.5 V, L=0.15 um, W=10 um, EOT=3 nm,
+mu=400 cm^2/(V s), vsat=1e7 cm/s, n=1.5; no DIBL or roll-off:
+long-channel comparison current = 12.477436 mA;
+velocity-saturation current = 4.326665 mA, intrinsic knee = 0.528120 V;
+with RS=RD=500 ohms: ID=1.046939 mA, VGS,int=0.876530 V,
+VDS,int=0.153061 V. Reported currents include the weak-inversion floor.
+
+Sources and authoring
+Stanford EE 216, 261203 - Short Channel: p.2 contact resistance; pp.3-7
+velocity saturation and length scaling; pp.8-9 quasi-ballistic injection;
+pp.11-12 threshold roll-off and DIBL; pp.13-15 GIDL, gate leakage and high-k.
+The original long-channel concepts are from 261119 - Long Channel Mosfets
+and 261201 - Long channel II. Lecture pages are not redistributed. Numerical
+correction parameters and schematic band interpolation are explicitly stated
+teaching choices. OpenAI Codex assisted implementation, explanation and tests.
+
+Optional verification: with Node.js available, run node verify-short.cjs in
+this folder to reproduce the numerical report short-validation.json. Node.js
+is not needed to use the browser demo.
+
+Browser interaction checks used a localhost server. The browser automation
+policy does not allow file:// navigation, so direct file opening was not
+automated. All assets are local and the scripts require no server APIs.
+
+Detailed English walkthrough update
+All 16 short-channel steps now explain the setup, observation and physical
+reason. Each preset application compares against the actual preceding state,
+including manual edits. Changed values and values reset to model defaults are
+listed separately; unchanged settings are expandable. View-only transitions
+explicitly say that parameters did not change. Reapply and jumps also report
+their actual transition, rather than assuming the immediately preceding preset.
+Preset examples and live readings are distinguished. The explanation pane
+scrolls independently and keeps navigation buttons available beside the figure.
+Required local asset added: short-lessons.js. All 16 steps, manual-edit resets
+and no-change transitions were checked in the browser. Physics is unchanged.

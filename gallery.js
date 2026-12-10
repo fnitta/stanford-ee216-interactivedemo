@@ -1,3 +1,39 @@
+import { approvedSubmissions } from './submissions.js';
+
+function renderStudentSubmissions() {
+  const entries = approvedSubmissions();
+  const section = document.getElementById('student-submissions');
+  const list = document.getElementById('submission-list');
+  for (const entry of entries) {
+    const card = document.createElement('a');
+    const url = new URL('./student.html', location.href);
+    url.searchParams.set('demo', entry.slug);
+    card.href = url.href;
+    card.className = 'submission-card';
+
+    const title = document.createElement('h3');
+    title.className = 'submission-title';
+    title.textContent = entry.title;
+    card.append(title);
+    if (entry.author) {
+      const byline = document.createElement('p');
+      byline.className = 'submission-author';
+      byline.textContent = `by ${entry.author}`;
+      card.append(byline);
+    }
+    if (entry.description) {
+      const caption = document.createElement('p');
+      caption.className = 'submission-caption';
+      caption.textContent = entry.description;
+      card.append(caption);
+    }
+    list.append(card);
+  }
+  section.hidden = entries.length === 0;
+}
+
+renderStudentSubmissions();
+
 const demos = {
   junction: {title: 'pn junction', src: './demos/pn-junction/index.html?embed=1'},
   diffusion: {title: 'Surface Recombination', src: './demos/surface-recombination/index.html?embed=1'},

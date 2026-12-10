@@ -1,0 +1,25 @@
+/* Offline mathematical typography shared by all four experiments. */
+@font-face{font-family:"STIX Two Math";src:url("fonts/STIXTwoMath-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+.equation-row,.sc-formula{background:#f7f9fb;border:1px solid #e1e7ec;border-radius:12px;padding:24px;margin:18px 0}
+.equation-row h4,.sc-formula-label{font:500 13px/1.6 Inter,sans-serif;color:var(--muted);margin:0 0 20px}
+.sc-math-scroll{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:16px 4px 22px}
+.sc-math-scroll+.sc-math-scroll{margin-top:8px}
+.equation-row math,.sc-formula math{font-family:"STIX Two Math",math;font-size:24px;font-weight:400;line-height:1.7;math-style:normal;math-depth:0;display:block;width:max-content;min-width:0;max-width:none;margin:0 auto;padding:0;text-align:center;overflow:visible}
+/* Fractions retain the base size even when nested. Sub/superscripts still use normal mathematical sizing. */
+.equation-row math mfrac>*,.sc-formula math mfrac>*{math-depth:0;font-size:24px;math-style:normal}
+.sc-formula-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.sc-control>span{display:grid;grid-template-columns:minmax(30px,1fr) 74px 24px;gap:7px;align-items:center}
+.sc-control input[type=range],.sc-control input[type=number]{width:100%;min-width:0}
+.sc-control .sc-unit{font:400 12px/1.3 Inter,sans-serif;white-space:nowrap;color:var(--muted)}
+/* Longer scientific values and units share a dedicated row in advanced controls. */
+#scAdvanced .sc-control>span{grid-template-columns:minmax(82px,1fr) auto}
+#scAdvanced input[type=range]{grid-column:1/-1}
+@media(max-width:700px){.equation-row,.sc-formula{padding:20px 14px}.sc-formula-grid{grid-template-columns:1fr}}
+
+/* Units stay beside the numeric input throughout the original experiments. */
+.control .inputrow{display:grid;grid-template-columns:minmax(25px,1fr) 70px 28px;gap:7px;align-items:center}
+.control .inputrow input{width:100%;min-width:0}
+.input-unit{font:400 12px/1.3 Inter,sans-serif;color:var(--muted);white-space:nowrap}
+.control-long-unit .inputrow{grid-template-columns:70px minmax(0,1fr)}
+.control-long-unit input[type=range]{grid-column:1/-1}
+@media(max-width:700px){.control .inputrow{grid-template-columns:minmax(20px,1fr) 64px 28px;gap:5px}.control-long-unit .inputrow{grid-template-columns:64px minmax(0,1fr)}}

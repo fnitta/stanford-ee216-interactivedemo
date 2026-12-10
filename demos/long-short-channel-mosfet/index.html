@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; worker-src blob:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Long/short-channel MOSFET interactive simulation | EE 216</title>
+  <link rel="stylesheet" href="./assets/katex/katex.min.css">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script defer src="./assets/katex/katex.min.js"></script>
+  <script defer src="./assets/model.js"></script>
+  <script defer src="./assets/poisson2d.js"></script>
+  <script defer src="./assets/description.js"></script>
+  <script defer src="./assets/plot.js"></script>
+  <script defer src="./assets/app.js"></script>
+</head>
+<body>
+  <main class="demo-content">
+    <header class="demo-heading">
+      <h1>Long/short-channel MOSFET interactive simulation <span class="demo-byline">by Luke Qiao</span></h1>
+      <button type="button" id="reset" class="reset-button">Reset demo</button>
+    </header>
+    <div class="workspace">
+      <aside class="controls" aria-label="Demo parameters">
+        <p class="eyebrow">THE INPUTS</p>
+        <div class="presets presets-top">
+          <p class="control-label">Walk through it in order</p>
+          <div id="presets"></div>
+        </div>
+        <p class="eyebrow knobs-label">OR MOVE THE KNOBS YOURSELF</p>
+        <div id="control-fields"></div>
+      </aside>
+      <div class="results">
+        <section class="status-card">
+          <div id="region" class="region"></div>
+          <div id="step-note" class="step-note"></div>
+          <p id="busy" class="busy">Solving the 2-D equations…</p>
+        </section>
+        <nav class="panel-nav" aria-label="Panels">
+          <a href="#card-device">1. Device</a><a href="#card-bands">2. Band diagram</a><a href="#card-budget">3. Barrier / current</a><a href="#card-iv">4. I-V curves</a>
+          <span id="nav-region" class="nav-region"></span>
+        </nav>
+        <section class="card" id="card-device">
+          <h3 class="panel-title">1. The transistor, with its depletion region solved in 2-D</h3>
+          <p class="panel-key" id="key-device" hidden></p>
+          <div class="panel-stats" id="stats-device" hidden></div>
+          <div class="plot" id="plot-device"></div>
+          <p id="note-device" class="plot-note"></p>
+        </section>
+        <section class="card" id="card-bands">
+          <h3 class="panel-title">2. Conduction band along the surface, from source to drain</h3>
+          <p class="panel-key" id="key-bands" hidden></p>
+          <div class="panel-stats" id="stats-bands" hidden></div>
+          <div class="plot" id="plot-bands"></div>
+          <p id="note-bands" class="plot-note"></p>
+        </section>
+        <section class="card" id="card-budget">
+          <h3 class="panel-title" id="title-budget">3. Where the barrier went, and what it costs</h3>
+          <p class="panel-key" id="key-budget" hidden></p>
+          <div class="panel-stats" id="stats-budget" hidden></div>
+          <div class="plot" id="plot-budget"></div>
+          <p id="note-budget" class="plot-note"></p>
+        </section>
+        <section class="card" id="card-iv">
+          <h3 class="panel-title">4. Current-voltage curves: V<sub>T</sub>, pinch-off, and saturation</h3>
+          <p class="panel-key" id="key-iv" hidden></p>
+          <div class="panel-stats" id="stats-iv" hidden></div>
+          <div class="iv-grid">
+            <div class="plot" id="plot-ivd"></div>
+            <div class="plot" id="plot-ivg"></div>
+          </div>
+          <div id="note-iv" class="plot-note"></div>
+        </section>
+        <div class="plot-footer">
+          <span id="state-summary"></span>
+          <button class="text-button" type="button" id="csv">Download band data (.csv)</button>
+        </div>
+      </div>
+    </div>
+    <section class="demo-description" aria-labelledby="description-title">
+      <h2 id="description-title">Description</h2>
+      <div id="demo-description"></div>
+    </section>
+    <noscript><p>Enable JavaScript to use the interactive demo.</p></noscript>
+  </main>
+</body>
+</html>

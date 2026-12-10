@@ -36,6 +36,25 @@ a:focus-visible, button:focus-visible {
 .brand { font-size: 1.15rem; font-weight: 730; color: var(--ink); text-decoration: none; }
 .brand-sub { font-weight: 430; color: var(--muted); }
 .lab { padding-top: 24px; }
+.section-title { margin: 0 0 16px; font-size: 1.3rem; line-height: 1.3; font-weight: 650; }
+.student-submissions { padding-top: 24px; }
+.submission-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.submission-card {
+  display: block;
+  min-width: 0;
+  padding: 17px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.submission-card:hover { border-color: var(--teal); background: #eef4f3; }
+.submission-title { margin: 0; font-size: 1rem; line-height: 1.45; font-weight: 650; }
+.submission-author { margin: 6px 0 0; color: var(--muted); font-size: .875rem; }
+.submission-caption { margin: 9px 0 0; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.examples-section { padding-top: 28px; }
 .demo-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -82,6 +101,17 @@ a:focus-visible, button:focus-visible {
 }
 
 .demo-frame { display: block; width: 100%; height: 760px; border: 0; }
+.student-viewer { padding-top: 24px; padding-bottom: 24px; }
+.gallery-link { display: inline-block; margin-bottom: 18px; text-underline-offset: 4px; }
+.student-heading h1 { margin: 0; font-size: 1.65rem; line-height: 1.3; overflow-wrap: anywhere; }
+.student-author { margin: 8px 0 0; color: var(--muted); }
+.student-caption { margin: 12px 0 0; max-width: 900px; color: var(--muted); }
+.student-heading { margin-bottom: 20px; }
+.student-downloads { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 18px; }
+.student-downloads a { font-size: .9rem; text-underline-offset: 4px; }
+.student-frame { display: block; width: 100%; height: 800px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.viewer-status { padding: 16px 18px; border: 1px solid var(--line); border-radius: 8px; }
+[hidden] { display: none !important; }
 footer {
   border-top: 1px solid var(--line);
   padding-block: 20px 30px;
@@ -94,6 +124,7 @@ footer {
 
 @media (max-width: 1000px) {
   .site-header, main, footer { padding-inline: 28px; }
+  .submission-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 740px) {
   .site-header { min-height: 60px; }
@@ -101,6 +132,12 @@ footer {
   .lab { padding-top: 18px; }
   .demo-tabs { grid-template-columns: 1fr; gap: 8px; margin-bottom: 20px; }
   .demo-tabs button { padding: 12px 14px; gap: 12px; }
+  .student-submissions { padding-top: 18px; }
+  .submission-grid { grid-template-columns: 1fr; gap: 8px; }
+  .submission-card { padding: 14px 16px; }
+  .student-viewer { padding-top: 18px; }
+  .student-heading h1 { font-size: 1.4rem; }
+  .student-frame { height: 720px; }
 }
 @media (max-width: 390px) {
   .site-header, main, footer { padding-inline: 18px; }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Two interactive EE 216 semiconductor demos: pn junctions and surface recombination.">
+  <meta name="description" content="Interactive EE 216 semiconductor demos and student submissions.">
   <title>EE 216 · Interactive demos</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./gallery.js"></script>
@@ -14,14 +14,19 @@
     <a class="brand" href="./index.html">EE 216 <span class="brand-sub">/ Interactive demos</span></a>
   </header>
   <main id="main">
-    <section class="lab" aria-label="Interactive demonstration gallery">
+    <section class="student-submissions" id="student-submissions" aria-labelledby="submissions-title" hidden>
+      <h1 class="section-title" id="submissions-title">Student submissions</h1>
+      <div class="submission-grid" id="submission-list"></div>
+    </section>
+    <section class="lab examples-section" aria-labelledby="examples-title">
+      <h2 class="section-title" id="examples-title">Examples</h2>
       <div class="demo-tabs" aria-label="Choose a demo">
         <button type="button" data-demo="junction" aria-pressed="true" aria-controls="demo-frame"><span class="tab-icon" aria-hidden="true">⊕ | ⊖</span><span><span class="tab-title">pn junction</span><span class="tab-caption">by Frederick U. Nitta</span></span></button>
         <button type="button" data-demo="diffusion" aria-pressed="false" aria-controls="demo-frame"><span class="tab-icon" aria-hidden="true">∂p</span><span><span class="tab-title">Surface Recombination</span><span class="tab-caption">by Frederick U. Nitta</span></span></button>
       </div>
       <iframe class="demo-frame" id="demo-frame" src="./demos/pn-junction/index.html?embed=1" title="pn junction interactive demo" height="680"></iframe>
     </section>
-    <noscript><p class="callout">Open <a href="./demos/pn-junction/index.html">pn junction</a> or <a href="./demos/surface-recombination/index.html">Surface Recombination</a> directly. JavaScript is required for the interactive controls.</p></noscript>
+    <noscript><p class="callout">JavaScript is required to view the student submissions and use the interactive controls. The reviewed examples are available directly: <a href="./demos/pn-junction/index.html">pn junction</a> and <a href="./demos/surface-recombination/index.html">Surface Recombination</a>.</p></noscript>
   </main>
   <footer><span>EE 216 · Interactive demos</span></footer>
 </body>

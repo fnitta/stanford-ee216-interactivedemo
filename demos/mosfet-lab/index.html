@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; worker-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MOSFET Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ECEFF2; --panel:#FFFFFF; --panel2:#F5F7F9; --ink:#17202A; --muted:#5B6773; --rule:#D6DCE2; --accent:#24409A; --accent-ink:#FFFFFF; --focus:#2F6FE4;
+  --c1:#2F6FE4; --c2:#E4721B; --c3:#1F9D6B; --c4:#8A55D8; --c5:#D63A78; --c6:#1798A8; --ideal:#7D8894;
+  --gate:#BCC5CF; --oxide:#EBC55F; --pbody:#EBDDC2; --nbody:#CBDFEA; --nplus:#6A9FC8; --pplus:#D39A55; --depl:#7C5CE0; --elec:#1F5FDE; --hole:#DD3F28; --velsat:#F29A0C; --metal:#8793A0;
+  color-scheme:light dark;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1318; --panel:#161C23; --panel2:#1C242C; --ink:#E7ECF1; --muted:#97A3B0; --rule:#2B3540; --accent:#9DB4FF; --accent-ink:#0E1318; --focus:#7DA2FF;
+    --c1:#6C9BFF; --c2:#FF9A4A; --c3:#4FD1A1; --c4:#B78CFF; --c5:#FF7AA8; --c6:#4FD0E0; --ideal:#8995A1;
+    --gate:#56616C; --oxide:#B08F35; --pbody:#4A4130; --nbody:#2B4150; --nplus:#3E7399; --pplus:#9A6A2E; --depl:#9C84FF; --elec:#6C9BFF; --hole:#FF6B55; --velsat:#FFB02E; --metal:#7B8793;
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#0E1318; --panel:#161C23; --panel2:#1C242C; --ink:#E7ECF1; --muted:#97A3B0; --rule:#2B3540; --accent:#9DB4FF; --accent-ink:#0E1318; --focus:#7DA2FF;
+    --c1:#6C9BFF; --c2:#FF9A4A; --c3:#4FD1A1; --c4:#B78CFF; --c5:#FF7AA8; --c6:#4FD0E0; --ideal:#8995A1;
+    --gate:#56616C; --oxide:#B08F35; --pbody:#4A4130; --nbody:#2B4150; --nplus:#3E7399; --pplus:#9A6A2E; --depl:#9C84FF; --elec:#6C9BFF; --hole:#FF6B55; --velsat:#FFB02E; --metal:#7B8793;
+    color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;max-width:1500px;margin:0 auto;padding:22px 20px 14px}
+.top h1{font-size:30px;line-height:1.05;font-weight:700;letter-spacing:-.02em}
+.top p{color:var(--muted);max-width:60ch;margin-top:6px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500;font-size:14px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{display:grid;grid-template-columns:minmax(300px,352px) minmax(0,1fr);grid-template-areas:"controls hero" "controls charts";gap:16px 20px;padding:0 20px 40px;max-width:1500px;margin:0 auto}
+@media (max-width:980px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "controls" "charts"}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px}
+.controls{grid-area:controls;align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:4px 0}
+@media (max-width:980px){.controls{position:static;max-height:none}}
+.controls details{border-bottom:1px solid var(--rule)}
+.controls details:last-child{border-bottom:0}
+.controls summary{cursor:pointer;list-style:none;padding:12px 16px;font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.controls summary::-webkit-details-marker{display:none}
+.controls summary::after{content:"+";color:var(--muted);font-weight:500;font-size:18px;line-height:1}
+.controls details[open] summary::after{content:"\2212"}
+.grp{padding:0 16px 14px;display:grid;gap:12px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13.5px;color:var(--ink)}
+.ctl .hint{color:var(--muted);font-size:12px}
+.ctl .val{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+.ctl input[type=text]{width:74px;text-align:right;border:1px solid var(--rule);background:var(--panel2);border-radius:6px;padding:2px 6px;font-size:13.5px}
+.ctl .u{color:var(--muted);font-size:12px;min-width:3.2em}
+.ctl input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--accent)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:7px 8px;cursor:pointer;font-size:13.5px;border-right:1px solid var(--rule)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--rule);background:var(--panel2);border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--accent)}
+.chk small{display:block;color:var(--muted);font-size:12px}
+select{border:1px solid var(--rule);background:var(--panel2);border-radius:8px;padding:6px 8px;width:100%}
+.note{font-size:12.5px;color:var(--muted)}
+.hero{grid-area:hero;padding:14px 16px 12px;min-width:0}
+.hero header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hero h2{font-size:17px;font-weight:650}
+.hero .tgl{font-size:13px;color:var(--muted);display:flex;gap:14px;align-items:center}
+.hero .tgl label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#xs{width:100%;height:372px;display:block;margin-top:6px}
+@media (max-width:640px){#xs{height:330px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--muted);margin:2px 0 10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.ro{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0;border-top:1px solid var(--rule);margin:0}
+.ro>div{padding:9px 10px 8px 0;border-bottom:1px solid var(--rule)}
+.ro dt{font-size:12.5px;color:var(--muted)}
+.ro dd{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.ro dd .d{font-size:11.5px;font-weight:500;margin-left:6px}
+.d.up{color:var(--c3)} .d.dn{color:var(--c5)}
+.ro dd.txt{font-size:14.5px;line-height:1.25}
+details.der{margin-top:8px}
+details.der summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 24px;font-size:13.5px;margin-top:6px}
+.dgrid div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--rule);padding:2px 0}
+.dgrid span:first-child{color:var(--muted)}
+.charts{grid-area:charts;min-width:0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--rule);margin-bottom:12px}
+.tab{border:0;background:none;padding:10px 14px;cursor:pointer;font-weight:550;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel[hidden]{display:none}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:1200px){.grid2{grid-template-columns:minmax(0,1fr)}}
+figure.chart{margin:0;padding:12px 12px 8px;position:relative;background:var(--panel);border:1px solid var(--rule);border-radius:12px;min-width:0}
+figure.chart h3{font-size:15px;font-weight:650}
+figure.chart p{font-size:12.5px;color:var(--muted);margin:2px 0 4px;max-width:70ch}
+figure.chart .cwrap{position:relative;height:310px}
+figure.chart canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.14);z-index:3;white-space:nowrap}
+.tip b{display:block;margin-bottom:2px}
+.cbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 6px;font-size:13px;color:var(--muted)}
+.cbar .seg{min-width:200px}
+.ssgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:14px;margin-bottom:14px}
+@media (max-width:1100px){.ssgrid{grid-template-columns:minmax(0,1fr)}}
+.circ{padding:12px}
+.circ svg{width:100%;height:auto;display:block}
+.circ svg text{font-family:inherit;fill:var(--ink)}
+.circ .w{stroke:var(--ink);stroke-width:1.6;fill:none}
+.circ .sub{fill:var(--muted)}
+.ssvals{padding:12px 14px}
+.ssvals h3{font-size:15px;margin-bottom:6px}
+.ssvals table{width:100%;border-collapse:collapse;font-size:13.5px}
+.ssvals td{padding:3px 0;border-bottom:1px dotted var(--rule)}
+.ssvals td:last-child{text-align:right;font-weight:600}
+.ssvals td:nth-child(2){color:var(--muted);font-size:12px;padding-left:6px}
+.foot{max-width:1500px;margin:0 auto;padding:0 20px 28px;color:var(--muted);font-size:12.5px}
+.foot p{max-width:100ch;margin-top:6px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.quiz{max-width:900px}
+.qhead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+.qhead h2{font-size:20px}
+.qscore{font-size:15px;color:var(--muted)}
+.qscore b{color:var(--ink);font-size:20px}
+.qdots{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.qdots button{min-width:44px;border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:5px 6px;cursor:pointer;font-size:13px}
+.qdots button[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.qdots button.ok{border-color:var(--c3)}
+.qdots button.bad{border-color:var(--c5)}
+.qcard{padding:16px 18px;margin-bottom:12px}
+.qtopic{font-size:13px;color:var(--muted);margin-bottom:6px}
+.qtext{font-size:16.5px;line-height:1.5;margin:0 0 14px;max-width:70ch}
+.qopts{display:grid;gap:8px}
+.qopt{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--rule);background:var(--panel2);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:15px;line-height:1.4}
+.qopt:hover:not(:disabled){border-color:var(--muted)}
+.qopt:disabled{cursor:default;color:var(--ink)}
+.qopt .ql{flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:1px solid var(--muted);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+.qopt .qmark{margin-left:auto;font-size:12.5px;font-weight:600;white-space:nowrap;padding-left:8px}
+.qopt.ok{border:2px solid var(--c3);background:color-mix(in srgb,var(--c3) 12%,var(--panel))}
+.qopt.bad{border:2px solid var(--c5);background:color-mix(in srgb,var(--c5) 12%,var(--panel))}
+.qfb{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
+.qfb p{margin:0 0 10px;max-width:72ch;line-height:1.5}
+.qrow{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.qnav{display:flex;gap:8px;margin-bottom:12px}
+.btn:disabled{opacity:.45;cursor:default}
+.qsum{border-collapse:collapse;margin-top:6px;min-width:260px}
+.qsum td{padding:4px 18px 4px 0;border-bottom:1px dotted var(--rule)}
+#qbanner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+#qbanner[hidden]{display:none}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>MOSFET Lab</h1>
+    <p>Change the device on the left. The cross-section, I–V, capacitances, mobility, band diagrams and small-signal model all recompute from the same physics. <span>The companion FinFET page was not included in this submission.</span></p>
+  </div>
+  <div class="actions">
+    <button class="btn" id="b-snap" title="Keep the current curves as faint reference lines, then change a parameter to see what moves">Pin as reference</button>
+    <button class="btn" id="b-clear">Clear reference</button>
+    <button class="btn" id="b-reset">Reset all</button>
+  </div>
+</header>
+<div class="app">
+  <section class="hero card" id="hero" aria-label="Device cross-section and operating point">
+    <header>
+      <h2>Cross-section</h2>
+      <div class="tgl"><label><input type="checkbox" id="anim"> Animate carriers</label><span id="xs-note">Not to scale</span></div>
+    </header>
+    <canvas id="xs" role="img" aria-label="MOSFET cross-section showing depletion region and inversion channel"></canvas>
+    <div class="legend" id="xs-legend"></div>
+    <dl class="ro" id="ro"></dl>
+    <details class="der"><summary>Derived quantities</summary><div class="dgrid" id="derived"></div></details>
+  </section>
+  <aside class="controls card" id="controls" aria-label="Parameters"></aside>
+  <section class="charts" aria-label="Characteristics">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="qbanner" hidden></div>
+    <div id="panels"></div>
+  </section>
+</div>
+<div class="foot" id="foot"></div>
+<script>
+'use strict';
+/* ===================== MOSFET compact model (ACM/EKV-style, charge-based) ===================== */
+const Q=1.602176634e-19, KB=8.617333262e-5, EPS0=8.8541878128e-14;
+const clamp=(x,a,b)=>x<a?a:(x>b?b:x);
+const softplus=z=>z>30?z:(z<-30?Math.exp(z):Math.log1p(Math.exp(z)));
+
+const MATS={
+  Si:{name:'Silicon',Eg:1.12,chi:4.05,er:11.7,ni:1.0e10,
+    n:{mumax:1417,mumin:68.5,Nref:9.2e16,alpha:0.711,vsat:1.0e7,E0:0.7e6,nu:1.6,etaE:0.5},
+    p:{mumax:470.5,mumin:44.9,Nref:2.23e17,alpha:0.719,vsat:0.85e7,E0:1.0e6,nu:1.0,etaE:0.333}},
+  Ge:{name:'Germanium',Eg:0.66,chi:4.0,er:16.0,ni:2.0e13,
+    n:{mumax:3900,mumin:200,Nref:3e17,alpha:0.7,vsat:0.7e7,E0:0.6e6,nu:1.4,etaE:0.5},
+    p:{mumax:1900,mumin:100,Nref:3e17,alpha:0.7,vsat:0.6e7,E0:0.8e6,nu:1.0,etaE:0.333}},
+  GaAs:{name:'GaAs',Eg:1.42,chi:4.07,er:12.9,ni:2.1e6,
+    n:{mumax:8500,mumin:400,Nref:2e17,alpha:0.6,vsat:1.0e7,E0:0.5e6,nu:1.4,etaE:0.5},
+    p:{mumax:400,mumin:20,Nref:1e17,alpha:0.6,vsat:0.8e7,E0:0.8e6,nu:1.0,etaE:0.333}}
+};
+
+/* Derive all constants from the user parameters. Everything is expressed for an "n-like" device
+   (primed variables): a PMOS is simulated by mirroring all voltages. Lengths in cm. */
+function derive(P){
+  const m=MATS[P.mat], s=P.type==='N'?1:-1, c=s===1?m.n:m.p;
+  const T=P.T, Vt=KB*T;
+  const ni=m.ni*Math.pow(T/300,1.5)*Math.exp(-m.Eg/(2*KB)*(1/T-1/300));
+  const N=P.N, ND=P.ND;
+  const phiF=clamp(Vt*Math.log(Math.max(N,ni*1.01)/ni),0.04,0.495*m.Eg);
+  const epsS=m.er*EPS0, epsOx=P.kox*EPS0, tox=P.tox*1e-7, Cox=epsOx/tox;
+  const phiS=m.chi+m.Eg/2+s*phiF;
+  const phiMS=P.phim-phiS;
+  const Qf=Q*P.Nf*1e11;
+  const VfbA=phiMS-Qf/Cox;          // actual flat-band voltage
+  const Vfb=s*VfbA;                 // primed
+  const psi0=2*phiF;
+  const gamma=Math.sqrt(2*Q*epsS*N)/Cox;
+  const Wdm=Math.sqrt(2*epsS*psi0/(Q*N));
+  const lt=Math.sqrt(epsS/epsOx*tox*Wdm);
+  const Lcm=P.L*1e-7, Wcm=P.W*1e-4;
+  const Leff=Math.max(Lcm-2*P.Lov*1e-7,0.3*Lcm);
+  const Vbi=clamp(Vt*Math.log(ND*N/(ni*ni)),psi0+0.05,m.Eg+0.3);
+  const ex=Math.exp(-Leff/(2*lt));
+  const roll=P.sce?2*Math.max(Vbi-psi0,0.05)*ex:0;
+  const eta=P.sce?Math.min(0.9,ex):0;
+  const Tf=Math.pow(T/300,-1.5);
+  const muB=(c.mumin+(c.mumax-c.mumin)/(1+Math.pow(N/c.Nref,c.alpha)))*Tf;
+  const mu0=0.6*muB;
+  const vsat=c.vsat*Math.pow(300/T,0.5);
+  const muSD=(c.mumin+(c.mumax-c.mumin)/(1+Math.pow(ND/c.Nref,c.alpha)))*Tf;
+  const xjcm=P.xj*1e-7, Lsdcm=P.Lsd*1e-7;
+  const Rsh=1/(Q*muSD*ND*xjcm);
+  const Rs=Rsh*Lsdcm/Wcm;
+  const Cj0=Math.sqrt(Q*epsS*N*ND/(2*(N+ND)*Vbi));
+  const Aj=Wcm*Lsdcm+(Wcm+2*Lsdcm)*xjcm;
+  const Vt0=Vfb+psi0+gamma*Math.sqrt(psi0);
+  const a=Math.sqrt(psi0)+gamma/2;
+  return {P,m,c,s,T,Vt,ni,N,ND,phiF,psi0,epsS,epsOx,tox,Cox,phiS,phiMS,Qf,VfbA,Vfb,gamma,Wdm,lt,
+    Lcm,Wcm,Leff,Vbi,roll,eta,mu0,muB,vsat,Rsh,Rs,Cj0,Aj,Vt0,a,a2:a*a,
+    E0:c.E0,nu:c.nu,etaE:c.etaE,clm:P.clm,
+    Cov:Wcm*P.Lov*1e-7*Cox, EOT:tox*3.9/P.kox*1e7,
+    flags:{vsat:P.fvsat,mobdeg:P.fmob,clm:P.fclm,rs:P.frs}};
+}
+
+/* Solve ln q + 2 q = x  (ACM inversion-charge/voltage relation) */
+function solveQ(x){
+  let u=x<=1?x:Math.log(x);
+  for(let i=0;i<40;i++){
+    const e=Math.exp(u), g=u+2*e-x, du=g/(1+2*e);
+    u-=du; if(Math.abs(du)<1e-12)break;
+  }
+  return Math.exp(u);
+}
+
+/* Core intrinsic evaluation. Bulk-referenced primed voltages. withDibl=false for charge evaluation */
+function core(D,Vgb,Vsb,Vdb,withDibl){
+  if(Vdb<Vsb){const r=core(D,Vgb,Vdb,Vsb,withDibl);r.Id=-r.Id;r.swapped=true;return r;}
+  const Vt=D.Vt, Vds=Vdb-Vsb;
+  const Vge=Vgb+D.roll+(withDibl?D.eta*Vds:0);
+  const Vgc=D.Vfb+2*Vt*softplus((Vge-D.Vfb)/(2*Vt));
+  const sarg=(Vgc-D.Vt0)+D.a2;
+  const sq=Math.sqrt(Math.max(sarg,D.gamma*D.gamma/4));
+  const Vp=(sq-D.a)*(sq+D.a-D.gamma);
+  const psiDep=D.psi0+Vp;
+  const n=1+D.gamma/(2*Math.sqrt(Math.max(psiDep,0.3*D.psi0)));
+  const qs=solveQ((Vp-Vsb)/Vt);
+  const aov=2*Vt*qs;
+  // mobility
+  const ratio=Math.min(1,Vds/(aov+4*Vt));
+  const qIe=qs*(1-0.33*ratio);
+  const Qi=2*n*Vt*D.Cox*qIe;
+  const psiAvg=Math.max(D.psi0+Math.min(Vp,Vsb+0.5*Vds),0.2*D.psi0);
+  const Qdep=D.QdepFix!=null?D.QdepFix:Math.sqrt(2*Q*D.epsS*D.N*psiAvg);
+  const Eeff=(Qdep+D.etaE*Qi)/D.epsS;
+  const mu=D.flags.mobdeg?D.mu0/(1+Math.pow(Eeff/D.E0,D.nu)):D.mu0;
+  const Vc=D.vsat/mu*D.Leff;
+  const useV=D.flags.vsat;
+  const VdsatV=useV?Vc*(Math.sqrt(1+2*aov/Vc)-1):aov;
+  const Vdsat=VdsatV+4*Vt/(1+4*qs);
+  const Vdse=Vds<=0?0:Vds/Math.pow(1+Math.pow(Vds/Vdsat,4),0.25);
+  const Vde=Vsb+Vdse;
+  const qd=solveQ((Vp-Vde)/Vt);
+  const ifc=qs*qs+qs, irc=qd*qd+qd;
+  const Is=2*n*mu*D.Cox*(D.Wcm/D.Leff)*Vt*Vt;
+  const w=useV?qs/(qs+0.5):0;
+  let Id=Is*(ifc-irc)/(1+w*Vdse/Vc);
+  const lam=D.flags.clm?D.clm/(D.Leff*1e4):0;
+  Id*=1+lam*Vt*softplus((Vds-Vdsat)/Vt);
+  // charge (Ward-Dutton total gate charge)
+  const qI=((2/3)*(qs*qs+qs*qd+qd*qd)+0.5*(qs+qd))/(qs+qd+1);
+  const VgeQ=Vgb+D.roll;
+  const Qg=D.Wcm*D.Leff*D.Cox*(VgeQ-D.Vfb-D.psi0-Vp+2*Vt*qI);
+  return {Id,Vp,n,qs,qd,Qi,Qdep,Eeff,mu,Vc,Vdsat,VdsatV,Vdse,Vde,aov,w,Qg,qI,ifc,irc,Vge,Vds,psiDep,lam};
+}
+
+/* DC solution including source/drain series resistance. Inputs: extrinsic primed Vgs,Vds,Vsb (Vds>=0) */
+function dcSolve(D,Vgs,Vds,Vsb){
+  const Vgb=Vgs+Vsb, Vdb=Vds+Vsb;
+  const r0=core(D,Vgb,Vsb,Vdb,true);
+  r0.Vgi=Vgs; r0.Vdsi=Vds; r0.Vsbi=Vsb;
+  if(!D.flags.rs||D.Rs<1e-3||Math.abs(r0.Id)<1e-14)return r0;
+  const Rs=D.Rs, Rd=D.Rs;
+  const f=I=>{const Vsi=Vsb+I*Rs; const Vdi=Math.max(Vdb-I*Rd,Vsi); return core(D,Vgb,Vsi,Vdi,true);};
+  let a=0,b=r0.Id,ga=r0.Id,rb=f(b),gb=rb.Id-b;
+  if(gb>=0){rb.Id=b;return rb;}
+  let c=b,rc=rb,side=0;
+  for(let i=0;i<60;i++){
+    c=(a*gb-b*ga)/(gb-ga);
+    rc=f(c); const gc=rc.Id-c;
+    if(Math.abs(gc)<1e-10*r0.Id)break;
+    if(gc*gb>0){b=c;gb=gc;if(side===-1)ga*=0.5;side=-1;}
+    else{a=c;ga=gc;if(side===1)gb*=0.5;side=1;}
+  }
+  rc.Id=c; rc.Vgi=Vgs-c*Rs; rc.Vsbi=Vsb+c*Rs; rc.Vdsi=Math.max(Vds-c*2*Rs,0);
+  return rc;
+}
+const idOf=(D,Vgs,Vds,Vsb)=>dcSolve(D,Vgs,Vds,Vsb).Id;
+
+function vthLong(D,Vsb){return D.Vfb+D.psi0+D.gamma*Math.sqrt(Math.max(D.psi0+Vsb,1e-3));}
+function vthEff(D,Vsb,Vds){return vthLong(D,Vsb)-D.roll-D.eta*Vds;}
+
+function idealId(D,Vgs,Vds,Vsb){
+  const Vth=vthLong(D,Vsb), k=D.mu0*D.Cox*D.Wcm/D.Leff, Vov=Vgs-Vth;
+  if(Vov<=0)return 0;
+  return Vds<Vov?k*(Vov*Vds-Vds*Vds/2):k*Vov*Vov/2;
+}
+
+/* Capacitances (intrinsic + overlap) via derivatives of total gate charge */
+function caps(D,Vgs,Vds,Vsb){
+  const h=1e-3, Vgb=Vgs+Vsb, Vdb=Vds+Vsb;
+  const Qg=(g,s,d)=>core(D,g,s,d,false).Qg;
+  const Cgg=(Qg(Vgb+h,Vsb,Vdb)-Qg(Vgb-h,Vsb,Vdb))/(2*h);
+  const Cgs=-(Qg(Vgb,Vsb+h,Vdb)-Qg(Vgb,Vsb-h,Vdb))/(2*h);
+  const Cgd=-(Qg(Vgb,Vsb,Vdb+h)-Qg(Vgb,Vsb,Vdb-h))/(2*h);
+  const Cgb=Math.max(Cgg-Cgs-Cgd,0);
+  const Cgsi=Math.max(Cgs,0), Cgdi=Math.max(Cgd,0);
+  return {Cgsi,Cgdi,Cgb,Cgg:Cgsi+Cgdi+Cgb,
+    Cgs:Cgsi+D.Cov,Cgd:Cgdi+D.Cov,Cggt:Cgsi+Cgdi+Cgb+2*D.Cov};
+}
+
+function cjunc(D,V){const Ve=Math.max(V,-0.5*D.Vbi);return D.Cj0*D.Aj/Math.sqrt(1+Ve/D.Vbi);}
+
+/* Small-signal parameters at a bias point (intrinsic elements are evaluated at the intrinsic bias) */
+function smallSignal(D,Vgs,Vds,Vsb){
+  const st=dcSolve(D,Vgs,Vds,Vsb);
+  const Vgi=st.Vgi, Vsi=st.Vsbi, Vdi=Math.max(st.Vdsi,0);
+  const h=2e-3;
+  const fi=(g,d,s)=>core(D,g+s,s,d+s,true).Id;
+  const gm=(fi(Vgi+h,Vdi,Vsi)-fi(Vgi-h,Vdi,Vsi))/(2*h);
+  const d0=Math.max(Vdi-h,0), d1=Vdi+h;
+  const gds=(fi(Vgi,d1,Vsi)-fi(Vgi,d0,Vsi))/(d1-d0);
+  const gmb=(fi(Vgi,Vdi,Vsi-h)-fi(Vgi,Vdi,Vsi+h))/(2*h);
+  const c=caps(D,Vgi,Vdi,Vsi);
+  const Csb=cjunc(D,Vsi), Cdb=cjunc(D,Vdi+Vsi);
+  const Rs=D.flags.rs?D.Rs:0;
+  const Cin=c.Cgs+c.Cgd+c.Cgb;
+  return {st,Id:st.Id,gm,gds:Math.max(gds,1e-15),gmb:Math.max(gmb,0),Cgs:c.Cgs,Cgd:c.Cgd,Cgb:c.Cgb,Cgsi:c.Cgsi,Cgdi:c.Cgdi,
+    Csb,Cdb,Rs,Rd:Rs,ro:1/Math.max(gds,1e-15),Av:gm/Math.max(gds,1e-15),
+    fT:gm/(2*Math.PI*Cin),gmId:st.Id>1e-18?gm/st.Id:0};
+}
+
+/* ---- tiny complex linear solver for the AC analysis ---- */
+function csolve(A,b){ // A: n x n of [re,im], b: n of [re,im]
+  const n=b.length, M=A.map((r,i)=>r.map(v=>[v[0],v[1]]).concat([[b[i][0],b[i][1]]]));
+  for(let i=0;i<n;i++){
+    let p=i,best=Math.hypot(M[i][i][0],M[i][i][1]);
+    for(let r=i+1;r<n;r++){const m=Math.hypot(M[r][i][0],M[r][i][1]);if(m>best){best=m;p=r;}}
+    [M[i],M[p]]=[M[p],M[i]];
+    const [pr,pi]=M[i][i], den=pr*pr+pi*pi;
+    for(let r=i+1;r<n;r++){
+      const [ar,ai]=M[r][i];
+      const fr=(ar*pr+ai*pi)/den, fi=(ai*pr-ar*pi)/den;
+      for(let c=i;c<=n;c++){
+        const [xr,xi]=M[i][c];
+        M[r][c][0]-=fr*xr-fi*xi; M[r][c][1]-=fr*xi+fi*xr;
+      }
+    }
+  }
+  const x=new Array(n);
+  for(let i=n-1;i>=0;i--){
+    let sr=M[i][n][0], si=M[i][n][1];
+    for(let c=i+1;c<n;c++){sr-=M[i][c][0]*x[c][0]-M[i][c][1]*x[c][1]; si-=M[i][c][0]*x[c][1]+M[i][c][1]*x[c][0];}
+    const [pr,pi]=M[i][i], den=pr*pr+pi*pi;
+    x[i]=[(sr*pr+si*pi)/den,(si*pr-sr*pi)/den];
+  }
+  return x;
+}
+/* Short-circuit current gain |h21| and open-circuit voltage gain |Av| versus frequency */
+function acResponse(ss,freqs){
+  const gs=1/Math.max(ss.Rs,1e-4), gd=1/Math.max(ss.Rd,1e-4);
+  const h21=[],av=[];
+  for(const f of freqs){
+    const w=2*Math.PI*f;
+    const jw=c=>[0,w*c];
+    const add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+    const neg=a=>[-a[0],-a[1]];
+    const re=x=>[x,0];
+    const Ygs=jw(ss.Cgs),Ygd=jw(ss.Cgd),Ygb=jw(ss.Cgb),Ydb=jw(ss.Cdb),Ysb=jw(ss.Csb);
+    // unknowns vG,vD,vS ; rows G,D,S
+    const A=[
+      [add(add(Ygs,Ygd),Ygb), neg(Ygd), neg(Ygs)],
+      [add(neg(Ygd),re(ss.gm)), add(add(add(Ygd,re(ss.gds)),Ydb),re(gd)), re(-(ss.gds+ss.gm+ss.gmb))],
+      [add(neg(Ygs),re(-ss.gm)), re(-ss.gds), add(add(add(Ygs,re(ss.gds)),Ysb),re(gs+ss.gm+ss.gmb))]
+    ];
+    const x=csolve(A,[[1,0],[0,0],[0,0]]);
+    h21.push(Math.hypot(x[1][0],x[1][1])*gd);
+    // open-circuit gain: vG=1, gd=0
+    const B=[
+      [add(add(Ygd,re(ss.gds)),Ydb), re(-(ss.gds+ss.gm+ss.gmb))],
+      [re(-ss.gds), add(add(add(Ygs,re(ss.gds)),Ysb),re(gs+ss.gm+ss.gmb))]
+    ];
+    const rhs=[ add(neg(add(neg(Ygd),re(ss.gm))),[0,0]), add(neg(add(neg(Ygs),re(-ss.gm))),[0,0]) ];
+    const y=csolve(B,rhs);
+    av.push(Math.hypot(y[0][0],y[0][1]));
+  }
+  return {h21,av};
+}
+
+/* Channel profile for the cross-section picture and the velocity chart */
+function profile(D,st,n){
+  const qs=st.qs,qd=st.qd,Dn=qs*qs+qs-qd*qd-qd,Vt=D.Vt,out=[];
+  for(let i=0;i<n;i++){
+    const xi=i/(n-1);
+    const q=Dn>1e-14?(-1+Math.sqrt(Math.max(1+4*(qs*qs+qs-xi*Dn),1)))/2:qs;
+    const psi=Math.max(D.psi0+st.Vp-2*Vt*q,0);
+    const Wd=Math.sqrt(2*D.epsS*psi/(Q*D.N));
+    const Qi=2*st.n*Vt*D.Cox*q;
+    const v=Qi>1e-14?Math.abs(st.Id)/(D.Wcm*Qi):1e12;
+    out.push({xi,q,psi,Wd,Qi,vr:Math.min(v/D.vsat,5)});
+  }
+  return out;
+}
+
+/* ===== Numerical channel-potential integration (independent of the ACM profile) =====
+   Charge-sheet inversion charge Qi(V) = Cox (Vge - Vfb - psi - gamma sqrt(psi)), psi = 2phiF + Vsb + V. */
+function potentialNumerics(D,st){
+  const Vsb=st.Vsbi!==undefined?st.Vsbi:0, Vge=st.Vge, Vds=Math.max(st.Vds,0), Idm=Math.abs(st.Id), mu=st.mu;
+  const Qi=V=>{const psi=D.psi0+Vsb+V;return Math.max(D.Cox*(Vge-D.Vfb-psi-D.gamma*Math.sqrt(psi)),0);};
+  const out={Qi,Vds,Vge,Vsb,drift:null,vs:null,Vm:0,Vov:0};
+  // charge-sheet pinch-off voltage
+  let Vm=Vds;
+  if(Qi(Vds)<=0){ if(Qi(0)<=0)Vm=0; else{let a=0,b=Vds;for(let i=0;i<60;i++){const m=(a+b)/2;Qi(m)>0?a=m:b=m;}Vm=a;} }
+  out.Vm=Vm;
+  const N=400;
+  if(Vm>0){
+    const V=[],cum=[0];let tot=0;
+    for(let k=0;k<=N;k++)V.push(Vm*k/N);
+    for(let k=1;k<=N;k++){tot+=0.5*(Qi(V[k-1])+Qi(V[k]))*(V[k]-V[k-1]);cum.push(tot);}
+    if(tot>0){out.drift={V,x:cum.map(c=>D.Leff*c/tot*1e7),I:mu*D.Wcm/D.Leff*tot,tot,cum};}
+  }
+  // velocity-saturated integration with Id fixed to the model value:  dx = dV / E(V),  v = Id/(W Qi),  E = (v/mu)/(1-v/vsat)
+  if(Idm>1e-15&&Qi(0)>0){
+    const vs=D.flags.vsat?D.vsat:1e30;
+    const Qt=D.flags.vsat?Idm/(D.Wcm*vs*0.999):Idm/(D.Wcm*1e12);
+    let Vend=Vds;
+    if(Qi(0)<=Qt)Vend=0;
+    else if(Qi(Vds)<=Qt){let a=0,b=Vds;for(let i=0;i<60;i++){const m=(a+b)/2;Qi(m)>Qt?a=m:b=m;}Vend=a;}
+    if(Vend>0){
+      const E=V=>{const v=Idm/(D.Wcm*Math.max(Qi(V),1e-30));const r=D.flags.vsat?Math.min(v/vs,0.9995):0;return (v/mu)/(1-r);};
+      const V=[],x=[0];let acc=0;
+      for(let k=0;k<=N;k++)V.push(Vend*k/N);
+      for(let k=1;k<=N;k++){acc+=0.5*(1/E(V[k-1])+1/E(V[k]))*(V[k]-V[k-1]);x.push(acc*1e7);}
+      out.vs={V,x,E,Vend,xend:acc*1e7};
+    }
+  }
+  return out;
+}
+
+/* Pinch-off position. The current rise above Vdsat is attributed to a shorter conducting channel,
+   Id = Id,sat * Leff/(Leff - dL), so dL = Leff*(1 - 1/F) with F the channel-length-modulation factor used in core(). */
+function pinchOff(D,st){
+  const lam=st.lam||0,Vt=D.Vt,over=(st.Vds||0)-(st.Vdsat||0);
+  const F=1+lam*Vt*softplus(over/Vt);
+  return {F,dL:D.Leff*(1-1/F),xp:D.Leff/F};
+}
+
+/* ===================== UI utilities ===================== */
+const $=(s,r=document)=>r.querySelector(s);
+const el=(tag,attrs={},html='')=>{const e=document.createElement(tag);for(const k in attrs){if(k==='class')e.className=attrs[k];else e.setAttribute(k,attrs[k]);}if(html)e.innerHTML=html;return e;};
+const PFX={'-15':'f','-12':'p','-9':'n','-6':'µ','-3':'m','0':'','3':'k','6':'M','9':'G','12':'T'};
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+const sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
+function eng(v,unit='',dig=3){
+  if(!isFinite(v))return '–';
+  if(v===0)return '0 '+unit;
+  let e=Math.floor(Math.log10(Math.abs(v))/3)*3; e=clamp(e,-15,12);
+  const m=v/Math.pow(10,e);
+  return String(parseFloat(m.toPrecision(dig)))+' '+PFX[e]+unit;
+}
+function sig(v,d=3){
+  if(!isFinite(v))return '–'; if(v===0)return '0';
+  const a=Math.abs(v);
+  if(a>=1e5||a<1e-2){const e=Math.floor(Math.log10(a)),m=v/Math.pow(10,e);return String(parseFloat(m.toPrecision(d-1)))+'×10'+sup(e);}
+  return String(parseFloat(v.toPrecision(d)));
+}
+const cssCache={};
+function C(name){ if(!cssCache[name])cssCache[name]=getComputedStyle(document.documentElement).getPropertyValue('--'+name).trim()||'#888'; return cssCache[name]; }
+function col(c){return /^[a-z]+[0-9]*$/.test(c)&&c!=='red'&&c!=='gray'?C(c):c;}
+function withAlpha(hex,a){
+  hex=hex.trim();
+  if(hex[0]==='#'){let h=hex.slice(1);if(h.length===3)h=h.split('').map(x=>x+x).join('');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return `rgba(${r},${g},${b},${a})`;}
+  const m=hex.match(/rgba?\(([^)]+)\)/); if(m){const p=m[1].split(',').map(s=>s.trim());return `rgba(${p[0]},${p[1]},${p[2]},${a})`;}
+  return hex;
+}
+const DPR=()=>Math.min(window.devicePixelRatio||1,2.5);
+
+function niceTicks(a,b,n){
+  const span=b-a; if(!(span>0))return {ticks:[a],step:1};
+  const raw=span/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;
+  const step=(f<1.5?1:f<3?2:f<7?5:10)*p, t=[];
+  for(let v=Math.ceil(a/step-1e-9)*step;v<=b+step*1e-9;v+=step)t.push(+v.toPrecision(12));
+  return {ticks:t,step};
+}
+
+/* ===================== Generic canvas chart ===================== */
+class Chart{
+  constructor(host,cfg){
+    this.cfg=cfg; this.series=[]; this.ghost=[]; this.marks=[]; this.vlines=[]; this.hlines=[]; this.hoverX=null;
+    const fig=el('figure',{class:'chart'});
+    fig.appendChild(el('figcaption','',`<h3>${cfg.title}</h3><p>${cfg.note||''}</p>`));
+    if(cfg.toolbar){fig.appendChild(cfg.toolbar);}
+    this.wrap=el('div',{class:'cwrap'}); this.cv=el('canvas'); this.tip=el('div',{class:'tip'}); this.tip.hidden=true;
+    this.wrap.appendChild(this.cv); this.wrap.appendChild(this.tip); fig.appendChild(this.wrap); host.appendChild(fig);
+    this.w=0;this.h=0;
+    new ResizeObserver(()=>this.resize()).observe(this.wrap);
+    this.cv.addEventListener('pointermove',e=>this.onMove(e));
+    this.cv.addEventListener('pointerleave',()=>{this.hoverX=null;this.tip.hidden=true;this.draw();});
+  }
+  resize(){
+    const r=this.wrap.getBoundingClientRect(); if(r.width<10||r.height<10)return;
+    const d=DPR(); this.w=r.width;this.h=r.height;
+    this.cv.width=Math.round(r.width*d);this.cv.height=Math.round(r.height*d);
+    this.draw();
+  }
+  set(series,marks,vlines,hlines){this.series=series;this.marks=marks||[];this.vlines=vlines||[];this.hlines=hlines||[];this.draw();}
+  pin(){this.ghost=this.series.filter(s=>s.pin).map(s=>({x:s.x.slice(),y:s.y.slice(),color:s.color,w:1.6,ghost:true}));this.draw();}
+  unpin(){this.ghost=[];this.draw();}
+  layout(){
+    const cfg=this.cfg, all=[...this.ghost,...this.series];
+    let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
+    for(const s of all){ if(s.noscale)continue;
+      for(let i=0;i<s.x.length;i++){const x=s.x[i],y=s.y[i];
+        if(!isFinite(x)||!isFinite(y))continue; if(cfg.x.log&&x<=0)continue; if(cfg.y.log&&y<=0)continue;
+        if(x<xmin)xmin=x;if(x>xmax)xmax=x;if(y<ymin)ymin=y;if(y>ymax)ymax=y;}}
+    for(const h of this.hlines){if(h.scale&&isFinite(h.y)&&(!cfg.y.log||h.y>0)){ymin=Math.min(ymin,h.y);ymax=Math.max(ymax,h.y);}}
+    if(!isFinite(xmin)||!isFinite(ymin))return null;
+    if(cfg.x.min!=null)xmin=cfg.x.min; if(cfg.x.max!=null)xmax=cfg.x.max;
+    if(cfg.y.min!=null)ymin=cfg.y.min; if(cfg.y.max!=null)ymax=cfg.y.max;
+    if(cfg.x.log&&cfg.x.min==null&&cfg.x.max==null){xmin=Math.pow(10,Math.floor(Math.log10(xmin)+1e-9));xmax=Math.pow(10,Math.ceil(Math.log10(xmax)-1e-9));if(xmax<=xmin)xmax=xmin*10;}
+    else if(xmax<=xmin){xmax=xmin+1;}
+    if(cfg.y.log){
+      ymax=Math.pow(10,Math.ceil(Math.log10(ymax)-1e-9)); ymin=Math.pow(10,Math.floor(Math.log10(ymin)+1e-9));
+      if(ymin<ymax*1e-12)ymin=ymax*1e-12; if(ymax<=ymin)ymax=ymin*10;
+    }else{
+      if(cfg.y.zero&&ymin>0)ymin=0; if(cfg.y.zero&&ymax<0)ymax=0;
+      if(ymax<=ymin){ymax=ymin+1;}
+      const pad=(ymax-ymin)*0.06; if(cfg.y.max==null)ymax+=pad; if(cfg.y.min==null&&!(cfg.y.zero&&ymin===0))ymin-=pad;
+    }
+    return {xmin,xmax,ymin,ymax};
+  }
+  draw(){
+    if(!this.w)return;
+    const ctx=this.cv.getContext('2d'),d=DPR(),w=this.w,h=this.h,cfg=this.cfg;
+    ctx.setTransform(d,0,0,d,0,0); ctx.clearRect(0,0,w,h);
+    const L=this.layout();
+    const font='12px "Schibsted Grotesk",system-ui,sans-serif';
+    ctx.font=font;
+    if(!L){ctx.fillStyle=C('muted');ctx.fillText('No data in range',20,30);return;}
+    const {xmin,xmax,ymin,ymax}=L;
+    // axis prefix scaling for linear axes
+    const ax=(a,lo,hi)=>{
+      let sc=1,pre='';
+      if(!a.log&&a.unit&&a.prefix!==false){const m=Math.max(Math.abs(lo),Math.abs(hi));if(m>0){let e=Math.floor(Math.log10(m)/3)*3;e=clamp(e,-15,12);sc=Math.pow(10,e);pre=PFX[e];}}
+      return {sc,pre};
+    };
+    const ax_x=ax(cfg.x,xmin,xmax), ax_y=ax(cfg.y,ymin,ymax);
+    const yTickLabels=[], xTickLabels=[];
+    const ml=(cfg.y.log&&cfg.y.unit)?78:56, mr=14, mt=12, mb=44;
+    const pw0=w-ml-mr, ph=h-mt-mb;
+    const l=ml, t=mt, pw=pw0;
+    const X=x=>cfg.x.log?l+(Math.log10(x)-Math.log10(xmin))/(Math.log10(xmax)-Math.log10(xmin))*pw:l+(x-xmin)/(xmax-xmin)*pw;
+    const Y=y=>cfg.y.log?t+ph-(Math.log10(y)-Math.log10(ymin))/(Math.log10(ymax)-Math.log10(ymin))*ph:t+ph-(y-ymin)/(ymax-ymin)*ph;
+    this._m={X,Y,l,t,pw,ph,xmin,xmax,ymin,ymax};
+    const tickFmt=(a,axs)=>v=>a.log?(a.unit?eng(v,a.unit,2):('10'+sup(Math.round(Math.log10(v))))):(String(parseFloat((v/axs.sc).toPrecision(3))));
+    const xf=cfg.x.tickLabel||tickFmt(cfg.x,ax_x), yf=tickFmt(cfg.y,ax_y);
+    const grid=withAlpha(C('rule'),0.9), minor=withAlpha(C('rule'),0.4);
+    ctx.lineWidth=1; ctx.textBaseline='middle';
+    // y ticks
+    const yt=[];
+    if(cfg.y.log){const a=Math.round(Math.log10(ymin)),b=Math.round(Math.log10(ymax)),span=b-a,stp=span>10?2:1;
+      for(let k=a;k<=b;k+=stp)yt.push(Math.pow(10,k));
+      if(span<=5)for(let k=a;k<b;k++)for(let m=2;m<=9;m++){const y=m*Math.pow(10,k);ctx.strokeStyle=minor;ctx.beginPath();ctx.moveTo(l,Y(y));ctx.lineTo(l+pw,Y(y));ctx.stroke();}
+    }else yt.push(...niceTicks(ymin,ymax,Math.max(3,Math.floor(ph/48))).ticks);
+    ctx.fillStyle=C('muted'); ctx.textAlign='right';
+    for(const v of yt){const y=Y(v);if(y<t-1||y>t+ph+1)continue;ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(l+pw,y);ctx.stroke();ctx.fillText(yf(v),l-7,y);}
+    // x ticks
+    const xt=[];
+    if(cfg.x.ticks)xt.push(...cfg.x.ticks);
+    else if(cfg.x.log){const a=Math.round(Math.log10(xmin)),b=Math.round(Math.log10(xmax)),span=b-a,stp=span>5?2:1;for(let k=a;k<=b;k+=stp)xt.push(Math.pow(10,k));
+      if(span<=5)for(let k=a;k<b;k++)for(let m=2;m<=9;m++){const x=m*Math.pow(10,k);ctx.strokeStyle=minor;ctx.beginPath();ctx.moveTo(X(x),t);ctx.lineTo(X(x),t+ph);ctx.stroke();}}
+    else xt.push(...niceTicks(xmin,xmax,Math.max(3,Math.floor(pw/70))).ticks);
+    ctx.textAlign='center'; ctx.textBaseline='top';
+    for(const v of xt){const x=X(v);if(x<l-1||x>l+pw+1)continue;ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(x,t);ctx.lineTo(x,t+ph);ctx.stroke();ctx.fillStyle=C('muted');ctx.fillText(xf(v),x,t+ph+6);}
+    // zero lines for linear axes
+    ctx.strokeStyle=withAlpha(C('muted'),0.55);
+    if(!cfg.y.log&&ymin<0&&ymax>0){ctx.beginPath();ctx.moveTo(l,Y(0));ctx.lineTo(l+pw,Y(0));ctx.stroke();}
+    if(!cfg.x.log&&xmin<0&&xmax>0){ctx.beginPath();ctx.moveTo(X(0),t);ctx.lineTo(X(0),t+ph);ctx.stroke();}
+    // frame
+    ctx.strokeStyle=C('rule');ctx.strokeRect(l+.5,t+.5,pw,ph);
+    // axis titles
+    ctx.fillStyle=C('ink');ctx.textAlign='center';ctx.textBaseline='bottom';
+    const xtitle=cfg.x.label+(cfg.x.unit?` (${ax_x.pre}${cfg.x.unit})`:'');
+    ctx.fillText(xtitle,l+pw/2,h-3);
+    ctx.save();ctx.translate(13,t+ph/2);ctx.rotate(-Math.PI/2);ctx.textBaseline='top';
+    ctx.fillText(cfg.y.label+(cfg.y.unit?` (${ax_y.pre}${cfg.y.unit})`:''),0,-3);ctx.restore();
+    // clip & draw data
+    ctx.save();ctx.beginPath();ctx.rect(l,t,pw,ph);ctx.clip();
+    const drawLine=(s)=>{
+      ctx.beginPath();let pen=false;
+      for(let i=0;i<s.x.length;i++){const x=s.x[i],y=s.y[i];
+        if(!isFinite(x)||!isFinite(y)||(cfg.y.log&&y<=0)||(cfg.x.log&&x<=0)){pen=false;continue;}
+        const px=X(x),py=Y(y);if(!pen){ctx.moveTo(px,py);pen=true;}else ctx.lineTo(px,py);}
+      ctx.stroke();
+    };
+    ctx.lineJoin='round';ctx.lineCap='round';
+    for(const s of this.ghost){ctx.strokeStyle=withAlpha(col(s.color),0.38);ctx.lineWidth=2.2;ctx.setLineDash([]);drawLine(s);}
+    for(const h of this.hlines){const y=h.y;if(!isFinite(y)||(cfg.y.log&&y<=0))continue;ctx.strokeStyle=withAlpha(col(h.color||'ideal'),0.9);ctx.setLineDash(h.dash||[3,4]);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(l,Y(y));ctx.lineTo(l+pw,Y(y));ctx.stroke();}
+    for(const v of this.vlines){if(!isFinite(v.x))continue;const x=X(v.x);ctx.strokeStyle=withAlpha(col(v.color||'ideal'),0.9);ctx.setLineDash(v.dash||[3,4]);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,t);ctx.lineTo(x,t+ph);ctx.stroke();}
+    for(const s of this.series){
+      ctx.lineCap=(s.w||2)>10?'butt':'round';ctx.strokeStyle=withAlpha(col(s.color),s.alpha==null?1:s.alpha);ctx.lineWidth=s.w||2;ctx.setLineDash(s.dash||[]);drawLine(s);}
+    ctx.setLineDash([]);
+    ctx.restore();
+    // labels for h/v lines
+    ctx.font='11.5px "Schibsted Grotesk",system-ui,sans-serif';ctx.textBaseline='bottom';
+    for(const v of this.vlines){if(!v.label||!isFinite(v.x))continue;const x=X(v.x);if(x<l||x>l+pw)continue;ctx.fillStyle=col(v.color||'muted');ctx.textAlign=x>l+pw*0.8?'right':'left';ctx.fillText(v.label,x+(x>l+pw*0.8?-4:4),t+ph-4);}
+    ctx.textBaseline='bottom';
+    for(const hh of this.hlines){if(!hh.label||!isFinite(hh.y)||(cfg.y.log&&hh.y<=0))continue;const y=Y(hh.y);if(y<t||y>t+ph)continue;ctx.fillStyle=col(hh.color||'muted');ctx.textAlign='right';ctx.fillText(hh.label,l+pw-4,y-3);}
+    // markers
+    for(const m of this.marks){if(!isFinite(m.x)||!isFinite(m.y)||(cfg.y.log&&m.y<=0)||(cfg.x.log&&m.x<=0))continue;
+      const px=X(m.x),py=Y(m.y);if(px<l||px>l+pw||py<t||py>t+ph)continue;
+      ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fillStyle=col(m.color||'c2');ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=C('panel');ctx.stroke();}
+    // legend
+    ctx.font='12px "Schibsted Grotesk",system-ui,sans-serif';
+    const named=this.series.filter(s=>s.name);const rows=[...named];
+    if(this.ghost.length)rows.push({name:'pinned reference',color:'muted',ghostRow:true});
+    if(rows.length&&!cfg.noLegend){
+      let mw=0;for(const r of rows)mw=Math.max(mw,ctx.measureText(r.name).width);
+      const lx=cfg.legendAt?l+cfg.legendAt[0]*pw:(cfg.legendRight?l+pw-mw-46:l+8),ly=cfg.legendAt?t+cfg.legendAt[1]*ph:t+8,rh=16;
+      ctx.fillStyle=withAlpha(C('panel'),0.86);ctx.fillRect(lx-4,ly-4,mw+42,rows.length*rh+6);
+      ctx.textAlign='left';ctx.textBaseline='middle';
+      rows.forEach((r,i)=>{const y=ly+i*rh+rh/2-2;ctx.strokeStyle=r.ghostRow?withAlpha(C('muted'),0.45):withAlpha(col(r.color),r.alpha==null?1:Math.max(r.alpha,0.5));ctx.lineWidth=r.ghostRow?2.2:Math.min(r.w||2,6);ctx.setLineDash(r.dash||[]);ctx.beginPath();ctx.moveTo(lx,y);ctx.lineTo(lx+18,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=C('ink');ctx.fillText(r.name,lx+24,y);});
+    }
+    // hover crosshair
+    if(this.hoverX!=null){
+      const x=X(this.hoverX);ctx.strokeStyle=withAlpha(C('ink'),0.45);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,t);ctx.lineTo(x,t+ph);ctx.stroke();
+      for(const s of this.series){if(!s.name&&!s.hoverDot)continue;const y=this.valAt(s,this.hoverX);if(y==null||(cfg.y.log&&y<=0))continue;const py=Y(y);if(py<t||py>t+ph)continue;ctx.beginPath();ctx.arc(x,py,3.5,0,7);ctx.fillStyle=col(s.color);ctx.fill();}
+    }
+  }
+  valAt(s,x){
+    const xs=s.x,ys=s.y,n=xs.length; if(n<2)return null; if(x<xs[0]||x>xs[n-1])return null;
+    let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(xs[m]<=x)lo=m;else hi=m;}
+    const x0=xs[lo],x1=xs[hi],y0=ys[lo],y1=ys[hi]; if(!isFinite(y0)||!isFinite(y1))return null;
+    const f=x1===x0?0:(x-x0)/(x1-x0); return y0+(y1-y0)*f;
+  }
+  onMove(e){
+    if(!this._m)return;
+    const r=this.cv.getBoundingClientRect(),px=e.clientX-r.left,m=this._m,cfg=this.cfg;
+    if(px<m.l||px>m.l+m.pw){this.hoverX=null;this.tip.hidden=true;this.draw();return;}
+    const f=(px-m.l)/m.pw;
+    const x=cfg.x.log?Math.pow(10,Math.log10(m.xmin)+f*(Math.log10(m.xmax)-Math.log10(m.xmin))):m.xmin+f*(m.xmax-m.xmin);
+    this.hoverX=x;this.draw();
+    const fx=cfg.x.fmt?cfg.x.fmt(x):(cfg.x.unit?eng(x,cfg.x.unit):sig(x));
+    let html=`<b>${cfg.x.label} = ${fx}</b>`;
+    for(const s of this.series){if(!s.name)continue;const y=this.valAt(s,x);if(y==null)continue;
+      const fy=cfg.y.fmt?cfg.y.fmt(y):(cfg.y.unit?eng(y,cfg.y.unit):sig(y));
+      html+=`<div><span style="color:${col(s.color)}">●</span> ${s.name}: ${fy}</div>`;}
+    this.tip.innerHTML=html;this.tip.hidden=false;
+    const tw=this.tip.offsetWidth;let tx=px+14;if(tx+tw>this.w-4)tx=px-tw-14;
+    this.tip.style.left=Math.max(4,tx)+'px';this.tip.style.top=(m.t+8)+'px';
+  }
+}
+
+/* ===================== Cross-section renderer ===================== */
+const XS={
+  init(){
+    this.cv=$('#xs');this.ctx=this.cv.getContext('2d');this.w=0;this.h=0;this.D=null;
+    this.anim=false;this.last=performance.now();
+    let seed=12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    this.parts=Array.from({length:70},()=>({xi:rnd(),j:rnd()}));
+    new ResizeObserver(()=>this.resize()).observe(this.cv);
+    const loop=t=>{const dt=Math.min((t-this.last)/1000,0.1);this.last=t;if(this.anim&&this.D&&!document.hidden){this.step(dt);this.draw();}requestAnimationFrame(loop);};
+    requestAnimationFrame(loop);
+  },
+  resize(){const r=this.cv.getBoundingClientRect();if(r.width<10)return;const d=DPR();this.w=r.width;this.h=r.height;this.cv.width=Math.round(r.width*d);this.cv.height=Math.round(r.height*d);this.draw();},
+  set(D,st,S,extra){this.D=D;this.st=st;this.S=S;this.ex=extra;this.prof=profile(D,st,80);this.po=pinchOff(D,st);this.fch=1/this.po.F;this.draw();},
+  step(dt){
+    const pr=this.prof;if(!pr)return;
+    for(const p of this.parts){
+      const f=this.fch||1;
+      const i=Math.min(pr.length-1,Math.floor(Math.min(1,p.xi/f)*(pr.length-1)));
+      const sp=p.xi<f?0.03+0.38*Math.sqrt(Math.min(1,pr[i].vr)):0.5;
+      p.xi+=sp*dt;if(p.xi>1){p.xi-=1;}
+    }
+  },
+  draw(){
+    if(!this.w||!this.D)return;
+    const ctx=this.ctx,d=DPR(),w=this.w,h=this.h,D=this.D,st=this.st,S=this.S,P=D.P,s=D.s,prof=this.prof;
+    ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+    ctx.font='12px "Schibsted Grotesk",system-ui,sans-serif';
+    const x0=14,x1=w-14;
+    const tL=clamp((Math.log10(P.L)-1)/3,0,1);
+    const Lpx=(0.22+0.28*tL)*(x1-x0);
+    const cx=(x0+x1)/2,gx0=cx-Lpx/2,gx1=cx+Lpx/2;
+    const Lovpx=clamp(P.Lov/P.L*Lpx,2,Lpx*0.22);
+    const xS=gx0+Lovpx,xD=gx1-Lovpx;
+    const gateTop=52,gateH=26;
+    const toxPx=3+9*Math.log10(1+P.tox/0.5);
+    const siTop=gateTop+gateH+toxPx;
+    const bodyBot=h-40;
+    const dp=wd=>55*Math.log10(1+wd*1e7/6);
+    const Vsb=-s*S.vb, Vds=Math.max(s*S.vd,0), Vdb=Vds+Vsb;
+    const Wjs=Math.sqrt(2*D.epsS*Math.max(D.Vbi+Vsb,0.05)/(Q*D.N));
+    const Wjd=Math.sqrt(2*D.epsS*Math.max(D.Vbi+Vdb,0.05)/(Q*D.N));
+    let xjPx=55*Math.log10(1+P.xj/6);
+    let maxDepth=Math.max(xjPx+dp(Wjs),xjPx+dp(Wjd));
+    for(const p of prof)maxDepth=Math.max(maxDepth,dp(p.Wd));
+    const sc=Math.min(1,(bodyBot-siTop-12)/maxDepth);
+    xjPx*=sc;const dJs=dp(Wjs)*sc,dJd=dp(Wjd)*sc;
+    const chan=xD-xS,po=this.po||pinchOff(D,st),fch=1/po.F,chanP=chan*fch,xp=xS+chanP;
+    const profAt=xi=>{const f=xi*(prof.length-1),i=Math.min(prof.length-2,Math.floor(f)),u=f-i;const a=prof[i],b=prof[i+1];return {Wd:a.Wd+(b.Wd-a.Wd)*u,Qi:a.Qi+(b.Qi-a.Qi)*u,vr:a.vr+(b.vr-a.vr)*u,q:a.q+(b.q-a.q)*u};};
+    const pType=s===1;
+    const bodyCol=pType?C('pbody'):C('nbody'), sdCol=pType?C('nplus'):C('pplus'), carCol=pType?C('elec'):C('hole');
+    // body
+    ctx.fillStyle=bodyCol;ctx.fillRect(x0,siTop,x1-x0,bodyBot-siTop);
+    // depletion region
+    const B=x=>{
+      if(x<=xS)return siTop+xjPx+dJs;
+      if(x>=xD)return siTop+xjPx+dJd;
+      let y;
+      if(x<=xp){const pa=profAt((x-xS)/chanP);y=siTop+dp(pa.Wd)*sc;}
+      else{const pe=profAt(1),yE=siTop+dp(pe.Wd)*sc,yD=siTop+xjPx+dJd,t=(x-xp)/Math.max(xD-xp,1),u=t*t*(3-2*t);y=Math.max(yE+(yD-yE)*u,yE);}
+      const a=x-xS,b=xD-x;
+      if(a<dJs)y=Math.max(y,siTop+xjPx+Math.sqrt(dJs*dJs-a*a));
+      if(b<dJd)y=Math.max(y,siTop+xjPx+Math.sqrt(dJd*dJd-b*b));
+      return y;
+    };
+    ctx.beginPath();ctx.moveTo(x0,siTop);ctx.lineTo(x1,siTop);
+    for(let x=x1;x>=x0;x-=3)ctx.lineTo(x,B(x));ctx.lineTo(x0,B(x0));ctx.closePath();
+    ctx.fillStyle=withAlpha(C('depl'),0.30);ctx.fill();
+    ctx.beginPath();for(let x=x0;x<=x1;x+=3){const y=B(x);x===x0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+    ctx.strokeStyle=withAlpha(C('depl'),0.95);ctx.lineWidth=1.4;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
+    // source / drain
+    ctx.fillStyle=sdCol;ctx.fillRect(x0,siTop,xS-x0,xjPx);ctx.fillRect(xD,siTop,x1-xD,xjPx);
+    ctx.fillStyle=C('ink');ctx.textBaseline='middle';ctx.textAlign='center';
+    if(xjPx>14){ctx.fillText(pType?'n⁺ source':'p⁺ source',(x0+xS)/2,siTop+xjPx/2);ctx.fillText(pType?'n⁺ drain':'p⁺ drain',(xD+x1)/2,siTop+xjPx/2);}
+    // oxide and gate
+    ctx.fillStyle=C('oxide');ctx.fillRect(gx0,gateTop+gateH,Lpx,toxPx);
+    ctx.fillStyle=C('gate');ctx.fillRect(gx0,gateTop,Lpx,gateH);
+    ctx.strokeStyle=withAlpha(C('ink'),0.35);ctx.lineWidth=1;ctx.strokeRect(gx0+.5,gateTop+.5,Lpx-1,gateH-1);
+    // gate dimension line
+    const my=gateTop+gateH/2;ctx.strokeStyle=C('ink');ctx.fillStyle=C('ink');ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(gx0+5,my);ctx.lineTo(gx1-5,my);ctx.stroke();
+    for(const [xx,dir] of [[gx0+5,1],[gx1-5,-1]]){ctx.beginPath();ctx.moveTo(xx,my);ctx.lineTo(xx+6*dir,my-3.5);ctx.lineTo(xx+6*dir,my+3.5);ctx.closePath();ctx.fill();}
+    const ltxt=`L = ${eng(P.L*1e-9,'m',3)}`;const tw=ctx.measureText(ltxt).width;
+    ctx.fillStyle=C('gate');ctx.fillRect(cx-tw/2-4,my-8,tw+8,16);ctx.fillStyle=C('ink');ctx.textAlign='center';ctx.fillText(ltxt,cx,my+.5);
+    // terminals
+    const termY=18;
+    const wire=(x,y0,y1)=>{ctx.strokeStyle=C('metal');ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();};
+    const sx=x0+30,dx=x1-30;
+    wire(cx,termY+6,gateTop);wire(sx,termY+6,siTop+3);wire(dx,termY+6,siTop+3);
+    const bx=x1-60;wire(bx,bodyBot,h-20);
+    ctx.fillStyle=C('ink');ctx.textBaseline='middle';
+    const vtxt=v=>(v>=0?'':'−')+Math.abs(v).toFixed(2)+' V';
+    ctx.textAlign='left';ctx.fillText('S',sx-4,termY-4);ctx.fillText('0 V',sx+8,termY-4);
+    ctx.textAlign='center';ctx.fillText('G  '+vtxt(S.vg),cx,termY-4);
+    ctx.textAlign='right';ctx.fillText('D  '+vtxt(S.vd),dx+4,termY-4);
+    ctx.textAlign='center';ctx.fillText('B  '+vtxt(S.vb),bx,h-8);
+    // labels
+    ctx.font='12px "Schibsted Grotesk",system-ui,sans-serif';ctx.fillStyle=C('ink');ctx.textAlign='left';
+    ctx.fillText(`tox = ${sig(P.tox)} nm,  κ = ${sig(P.kox)}`,gx1+8,gateTop+gateH+toxPx/2-14);
+    ctx.fillText(`gate φm = ${P.phim.toFixed(2)} eV`,gx0-4-ctx.measureText(`gate φm = ${P.phim.toFixed(2)} eV`).width,gateTop+gateH/2);
+    ctx.fillStyle=C('muted');
+    ctx.fillText(`${pType?'p-type body':'n-type body'},  ${pType?'N':'N'}${pType?'ₐ':'ᴅ'} = ${sig(D.N)} cm⁻³`,x0+8,bodyBot-9);
+    ctx.textAlign='right';ctx.fillText(`W = ${sig(P.W)} µm (into the page)`,x1-6,bodyBot-9);
+    // depletion width label
+    const Bm=B(cx);if(Bm+16<bodyBot-18){ctx.textAlign='center';ctx.fillStyle=C('depl');ctx.fillText(`depletion ≈ ${eng(profAt(0.5).Wd*1e-2,'m',2)}`,cx,Bm+13);}
+    // accumulation holes
+    const Vge=st.Vge!==undefined?st.Vge:0;
+    if(Vge<D.Vfb-2*D.Vt){ctx.fillStyle=pType?C('hole'):C('elec');ctx.textAlign='center';ctx.font='bold 13px sans-serif';for(let x=xS+8;x<xD-4;x+=14)ctx.fillText(pType?'+':'−',x,siTop+8);ctx.font='12px "Schibsted Grotesk",system-ui,sans-serif';}
+    // inversion layer
+    const nseg=Math.max(30,Math.floor(chan/4));
+    const alphaOf=Qi=>clamp(Math.log10(Math.max(Qi,1e-12)/1e-8)/2.5,0,1);
+    ctx.beginPath();const tops=[];
+    for(let i=0;i<=nseg;i++){const xi=i/nseg,pa=profAt(xi),a=alphaOf(pa.Qi),th=1+8*a;tops.push([xS+chanP*xi,th,a]);}
+    // draw as segments with alpha
+    for(let i=0;i<nseg;i++){const a=(tops[i][2]+tops[i+1][2])/2;if(a<=0.01)continue;
+      ctx.fillStyle=withAlpha(carCol,0.18+0.62*a);
+      ctx.beginPath();ctx.moveTo(tops[i][0],siTop);ctx.lineTo(tops[i+1][0],siTop);ctx.lineTo(tops[i+1][0],siTop+tops[i+1][1]);ctx.lineTo(tops[i][0],siTop+tops[i][1]);ctx.closePath();ctx.fill();}
+    // velocity-saturated segment
+    let vs0=-1;
+    for(let i=0;i<=nseg;i++){const pa=profAt(i/nseg);if(pa.vr>=0.8&&alphaOf(pa.Qi)>0.08){vs0=i/nseg;break;}}
+    if(vs0>=0){ctx.strokeStyle=C('velsat');ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(xS+chanP*vs0,siTop-1.5);ctx.lineTo(xp,siTop-1.5);ctx.stroke();
+      ctx.fillStyle=C('velsat');ctx.textAlign='center';ctx.font='11.5px "Schibsted Grotesk",system-ui,sans-serif';
+      const lx=xS+chanP*(vs0+1)/2;ctx.fillText('velocity-saturated',clamp(lx,xS+45,Math.max(xp-45,xS+45)),siTop+26);ctx.font='12px "Schibsted Grotesk",system-ui,sans-serif';}
+    // carriers
+    if(this.anim||true){
+      for(const p of this.parts){
+        const inCh=p.xi<fch,pa=profAt(Math.min(1,p.xi/fch)),a=inCh?alphaOf(pa.Qi):0.4*alphaOf(profAt(1).Qi+1e-8);
+        if(a<0.05)continue;
+        const px=xS+chan*p.xi,py=siTop+1.5+p.j*(inCh?1+7*a:3);
+        ctx.beginPath();ctx.arc(px,py,1.9,0,7);ctx.fillStyle=withAlpha(carCol,Math.min(1,0.35+0.65*a));ctx.fill();
+        ctx.lineWidth=0.8;ctx.strokeStyle=withAlpha(C('panel'),0.8);ctx.stroke();}
+    }
+    // pinch-off / drain end marker
+    if(po.dL/D.Leff>0.004){
+      ctx.strokeStyle=C('ink');ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(xp,siTop-6);ctx.lineTo(xp,siTop+36);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=C('ink');ctx.textAlign='center';ctx.font='11.5px "Schibsted Grotesk",system-ui,sans-serif';
+      ctx.fillText('pinch-off',xp,siTop+48);
+      if(xD-xp>34){ctx.strokeStyle=C('muted');ctx.beginPath();ctx.moveTo(xp,siTop+58);ctx.lineTo(xD,siTop+58);ctx.stroke();ctx.fillStyle=C('muted');ctx.fillText(`ΔL ≈ ${eng(po.dL*1e-2,'m',2)}`,(xp+xD)/2,siTop+71);}
+      else{ctx.fillStyle=C('muted');ctx.fillText(`ΔL ≈ ${eng(po.dL*1e-2,'m',2)}`,xp,siTop+62);}
+      ctx.font='12px "Schibsted Grotesk",system-ui,sans-serif';
+    }else if(st.Vds>0.9*st.Vdsat){ctx.fillStyle=C('muted');ctx.textAlign='center';ctx.font='11.5px "Schibsted Grotesk",system-ui,sans-serif';ctx.fillText('channel reaches the drain',(xS+xD)/2,siTop+48);ctx.font='12px "Schibsted Grotesk",system-ui,sans-serif';}
+  }
+};
+
+/* ===================== Parameters & controls ===================== */
+const DEFAULTS={type:'N',mat:'Si',T:300,W:1,L:180,tox:3,kox:3.9,phim:4.6,Nf:0,N:1e17,ND:1e20,xj:20,Lsd:100,Lov:10,
+  vg:1.2,vd:1.0,vb:0,vmax:1.8,clm:0.04,fvsat:true,fmob:true,fclm:true,frs:true,sce:true,showIdeal:true,cvVds:'op'};
+const S=Object.assign({},DEFAULTS);
+const GROUPS=[
+ {title:'Device',open:true,items:[
+  {k:'seg',id:'type',opts:[['N','n-channel'],['P','p-channel']]},
+  {k:'sel',id:'mat',label:'Semiconductor',opts:[['Si','Silicon'],['Ge','Germanium'],['GaAs','GaAs (idealised oxide)']]},
+  {id:'T',label:'Temperature',unit:'K',min:200,max:450,step:1}]},
+ {title:'Geometry',open:true,items:[
+  {id:'W',label:'Gate width W',unit:'µm',min:0.1,max:100,log:true},
+  {id:'L',label:'Gate length L',unit:'nm',min:10,max:10000,log:true},
+  {id:'Lov',label:'Gate–S/D overlap',unit:'nm',min:0,max:50,step:0.5},
+  {id:'xj',label:'Junction depth xj',unit:'nm',min:5,max:200,log:true},
+  {id:'Lsd',label:'S/D contact length',unit:'nm',min:20,max:500,log:true}]},
+ {title:'Doping',open:true,items:[
+  {id:'N',label:'Body doping',unit:'cm⁻³',min:1e14,max:1e19,log:true},
+  {id:'ND',label:'Source/drain doping',unit:'cm⁻³',min:1e18,max:1e21,log:true}]},
+ {title:'Gate stack',open:true,items:[
+  {id:'phim',label:'Metal work function φm',unit:'eV',min:3.8,max:5.6,step:0.01,
+    chips:[['n⁺ poly',4.1],['Ti/TiN',4.5],['mid-gap',4.6],['p⁺ poly',5.2]]},
+  {id:'kox',label:'Oxide dielectric constant κ',unit:'',min:1,max:60,log:true,
+    chips:[['SiO₂',3.9],['Si₃N₄',7.5],['Al₂O₃',9],['HfO₂',22]]},
+  {id:'tox',label:'Oxide thickness tox',unit:'nm',min:0.5,max:50,log:true},
+  {id:'Nf',label:'Fixed oxide charge',unit:'×10¹¹ cm⁻²',min:-50,max:50,step:0.5}]},
+ {title:'Bias',open:true,items:[
+  {id:'vg',label:'Vgs',unit:'V',min:-5,max:5,step:0.01},
+  {id:'vd',label:'Vds',unit:'V',min:0,max:5,step:0.01},
+  {id:'vb',label:'Vbs',unit:'V',min:-5,max:0.5,step:0.01},
+  {id:'vmax',label:'Plot sweep range',unit:'V',min:0.5,max:5,step:0.05}]},
+ {title:'Physics',open:false,items:[
+  {k:'chk',id:'fvsat',label:'Velocity saturation',sub:'Caps the carrier drift speed at vsat'},
+  {k:'chk',id:'fmob',label:'Mobility degradation',sub:'Vertical-field and doping dependence'},
+  {k:'chk',id:'sce',label:'Short-channel effects',sub:'Vth roll-off and drain-induced barrier lowering'},
+  {k:'chk',id:'fclm',label:'Channel-length modulation'},
+  {id:'clm',label:'CLM strength',unit:'µm/V',min:0,max:0.3,step:0.005},
+  {k:'chk',id:'frs',label:'Source/drain series resistance',sub:'Set by S/D doping, xj and contact length'},
+  {k:'chk',id:'showIdeal',label:'Overlay ideal square-law curves',sub:'Constant mobility, no body charge, no velocity limit'}]}
+];
+const RANGES={N:{vg:[-5,5],vd:[0,5],vb:[-5,0.5]},P:{vg:[-5,5],vd:[-5,0],vb:[-0.5,5]}};
+const specById={};GROUPS.forEach(g=>g.items.forEach(it=>specById[it.id]=it));
+const ctlRefs={};
+function fmtP(v,sp){if(sp.log&&sp.max>=1e10)return sig(v,2);if(sp.id==='vg'||sp.id==='vd'||sp.id==='vb'||sp.id==='vmax')return v.toFixed(2);return String(parseFloat(v.toPrecision(3)));}
+function labelOf(id){
+  if(S.type==='P'){if(id==='vg')return 'Vgs (negative turns on)';if(id==='vd')return 'Vds';if(id==='vb')return 'Vbs (positive = reverse)';}
+  if(id==='vb')return 'Vbs (negative = reverse)';
+  if(id==='N')return S.type==='N'?'Body doping NA (p-type)':'Body doping ND (n-type)';
+  if(id==='ND')return S.type==='N'?'Source/drain doping (n⁺)':'Source/drain doping (p⁺)';
+  return specById[id].label;
+}
+function buildControls(){
+  const host=$('#controls');host.innerHTML='';
+  for(const g of GROUPS){
+    const det=el('details');if(g.open)det.open=true;det.appendChild(el('summary','',g.title));
+    const body=el('div',{class:'grp'});
+    for(const it of g.items){
+      if(it.k==='seg'){
+        const seg=el('div',{class:'seg',role:'group','aria-label':'Channel type'});
+        it.opts.forEach(([v,t])=>{const b=el('button',{type:'button'},t);b.dataset.v=v;b.addEventListener('click',()=>{setType(v);});seg.appendChild(b);});
+        ctlRefs[it.id]={seg};body.appendChild(seg);
+      }else if(it.k==='sel'){
+        const w=el('div',{class:'ctl'});w.appendChild(el('label',{for:'c-'+it.id},`<span>${it.label}</span>`));
+        const sel=el('select',{id:'c-'+it.id});it.opts.forEach(([v,t])=>sel.appendChild(el('option',{value:v},t)));
+        sel.addEventListener('change',()=>{S[it.id]=sel.value;update();});w.appendChild(sel);body.appendChild(w);ctlRefs[it.id]={sel};
+      }else if(it.k==='chk'){
+        const lab=el('label',{class:'chk'});const inp=el('input',{type:'checkbox'});
+        lab.appendChild(inp);lab.appendChild(el('span','',`${it.label}${it.sub?`<small>${it.sub}</small>`:''}`));
+        inp.addEventListener('change',()=>{S[it.id]=inp.checked;update();});body.appendChild(lab);ctlRefs[it.id]={inp};
+      }else{
+        const w=el('div',{class:'ctl'});
+        const lab=el('label',{for:'c-'+it.id});const name=el('span','',it.label);
+        const val=el('span',{class:'val'});const num=el('input',{type:'text',inputmode:'decimal',id:'c-'+it.id,'aria-label':it.label});
+        val.appendChild(num);val.appendChild(el('span',{class:'u'},it.unit||''));
+        lab.appendChild(name);lab.appendChild(val);w.appendChild(lab);
+        const rng=el('input',{type:'range',min:0,max:1000,step:1,'aria-label':it.label+' slider'});w.appendChild(rng);
+        if(it.chips){const ch=el('div',{class:'chips'});ch.style.marginTop='6px';it.chips.forEach(([t,v])=>{const c=el('button',{type:'button',class:'chip'},`${t} ${v}`);c.addEventListener('click',()=>{S[it.id]=v;syncControls();update();});ch.appendChild(c);});w.appendChild(ch);}
+        body.appendChild(w);ctlRefs[it.id]={num,rng,name,it};
+        const fromPos=p=>{const [a,b]=currentRange(it),f=p/1000;let v=it.log?a*Math.pow(b/a,f):a+f*(b-a);if(it.step&&!it.log)v=Math.round(v/it.step)*it.step;else if(it.log){v=+v.toPrecision(3);}return clamp(+v.toFixed(4),Math.min(a,b),Math.max(a,b));};
+        rng.addEventListener('input',()=>{S[it.id]=fromPos(+rng.value);num.value=fmtP(S[it.id],it);update(true);});
+        num.addEventListener('change',()=>{const v=parseFloat(num.value.replace('×10','e').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/g,m=>({'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁻':'-'}[m]))); if(isFinite(v)){const r=currentRange(it);S[it.id]=clamp(v,r[0],r[1]);}syncControls();update();});
+      }
+    }
+    det.appendChild(body);host.appendChild(det);
+  }
+}
+function currentRange(it){const r=RANGES[S.type][it.id];return r?r:[it.min,it.max];}
+function syncControls(){
+  for(const id in ctlRefs){
+    const r=ctlRefs[id];
+    if(r.seg){[...r.seg.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.type)));}
+    else if(r.sel){r.sel.value=S[id];}
+    else if(r.inp){r.inp.checked=!!S[id];}
+    else if(r.rng){
+      const it=r.it,[lo,hi]=currentRange(it);
+      S[id]=clamp(S[id],lo,hi);
+      r.rng.value=Math.round(it.log?(Math.log(S[id]/lo)/Math.log(hi/lo))*1000:((S[id]-lo)/(hi-lo))*1000);
+      r.num.value=fmtP(S[id],it);
+      r.name.textContent=labelOf(id);
+    }
+  }
+}
+function setType(t){
+  if(t===S.type)return;
+  S.type=t;S.vg=-S.vg;S.vd=-S.vd;S.vb=-S.vb;syncControls();update();
+}
+const PRESETS={
+  'Textbook long-channel':{type:'N',L:2000,W:10,tox:10,kox:3.9,N:1e16,ND:1e20,phim:4.6,Lov:20,xj:100,Lsd:300,vg:2,vd:3,vb:0,vmax:3,Nf:0},
+  '180 nm CMOS':{L:180,W:1,tox:3,kox:3.9,N:1e17,ND:1e20,phim:4.6,Lov:10,xj:20,Lsd:100,vg:1.2,vd:1,vb:0,vmax:1.8,Nf:0},
+  '45 nm high-κ':{L:45,W:0.5,tox:5,kox:22,N:3e18,ND:3e20,phim:4.3,Lov:5,xj:15,Lsd:40,vg:1,vd:1,vb:0,vmax:1.2,Nf:0}
+};
+function applyPreset(name){
+  const p=PRESETS[name];const t=p.type||'N';
+  Object.assign(S,DEFAULTS,p,{type:'N'});
+  if(t==='P'){S.type='P';S.vg=-S.vg;S.vd=-S.vd;S.vb=-S.vb;}
+  syncControls();update();
+}
+
+/* ===================== Charts ===================== */
+const charts={};
+const TABS=[['iv','Current–voltage'],['cv','Capacitance'],['mob','Mobility and velocity'],['pot','Channel potential'],['bb','Body bias'],['band','Band diagram'],['ss','Small-signal model'],['quiz','Quiz']];
+function seg(options,get,set){
+  const d=el('div',{class:'seg'});
+  options.forEach(([v,t])=>{const b=el('button',{type:'button'},t);b.dataset.v=v;b.addEventListener('click',()=>{set(v);paint();update();});d.appendChild(b);});
+  const paint=()=>[...d.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===get())));paint();return d;
+}
+let ivMode='lin',bandPos=0.5;
+function buildCharts(){
+  const tabs=$('#tabs'),panels=$('#panels');
+  TABS.forEach(([id,t],i)=>{
+    const b=el('button',{class:'tab',role:'tab',id:'tab-'+id,'aria-selected':String(i===0),'aria-controls':'p-'+id},t);
+    b.addEventListener('click',()=>selectTab(id));tabs.appendChild(b);
+    const p=el('div',{class:'panel',id:'p-'+id,role:'tabpanel','aria-labelledby':'tab-'+id});if(i)p.hidden=true;panels.appendChild(p);
+  });
+  const g=(id)=>{const d=el('div',{class:'grid2'});$('#p-'+id).appendChild(d);return d;};
+  // ---- I-V
+  let h=g('iv');
+  charts.idvd=new Chart(h,{title:'Output characteristics: Id vs Vds',note:'Each curve is a fixed Vgs. The orange curve is your operating Vgs. Dashed grey is the ideal square law; the gap is velocity saturation, mobility loss, series resistance and channel-length modulation.',
+    x:{label:'|Vds|',unit:'V',prefix:false},y:{label:'|Id|',unit:'A',zero:true}});
+  const tb=seg([['lin','Linear'],['log','Log'],['sqrt','√Id']],()=>ivMode,v=>ivMode=v);
+  const bar=el('div',{class:'cbar'});bar.appendChild(el('span','','Scale'));bar.appendChild(tb);
+  charts.idvg=new Chart(h,{title:'Transfer characteristics: Id vs Vgs',note:'Log scale shows the subthreshold slope; √Id vs Vgs shows the square-law region and the extrapolated threshold.',
+    x:{label:'|Vgs|',unit:'V',prefix:false},y:{label:'|Id|',unit:'A',zero:true},toolbar:bar});
+  // ---- C-V
+  h=g('cv');
+  const cb=seg([['op','Vds = operating value'],['0','Vds = 0']],()=>S.cvVds,v=>S.cvVds=v);
+  const cbar=el('div',{class:'cbar'});cbar.appendChild(el('span','','Drain bias for this plot'));cbar.appendChild(cb);
+  charts.cvg=new Chart(h,{title:'Capacitances vs gate voltage',note:'Cgs and Cgd include the gate–S/D overlap. Left of threshold the gate sees the body (Cgb); in inversion the channel couples to source and drain instead.',
+    x:{label:'|Vgs|',unit:'V',prefix:false},y:{label:'Capacitance',unit:'F',zero:true},toolbar:cbar,legendAt:[0.66,0.42]});
+  charts.cvd=new Chart(h,{title:'Capacitances vs drain voltage',note:'At Vds = 0 the channel is shared equally (Cgs = Cgd). Once the channel pinches off, Cgs rises toward two-thirds of Cox·W·L and Cgd collapses to the overlap value.',
+    x:{label:'|Vds|',unit:'V',prefix:false},y:{label:'Capacitance',unit:'F',zero:true},legendAt:[0.5,0.45]});
+  // ---- mobility
+  h=g('mob');
+  charts.mu=new Chart(h,{title:'Mobility vs gate voltage',note:'Low-field mobility falls with body doping. Effective mobility drops as the vertical field pulls carriers to the interface. Apparent mobility also includes the velocity-saturation penalty at this Vds.',
+    x:{label:'|Vgs|',unit:'V',prefix:false},y:{label:'Mobility',unit:'cm²/V·s',prefix:false,zero:true,fmt:v=>sig(v)+' cm²/V·s'},legendAt:[0.04,0.6]});
+  charts.vE=new Chart(h,{title:'Drift velocity vs lateral field',note:'Velocity follows μE until the field nears vsat/μ, then flattens at vsat. The dot is the average lateral field in your device.',
+    x:{label:'Lateral field (V/cm)',log:true},y:{label:'Velocity (cm/s)',log:true,fmt:v=>sig(v)+' cm/s'}});
+  charts.vx=new Chart(h,{title:'Along the channel: carrier speed and charge',note:'Speed v(x) = Id / (W·Qi). Near the drain the charge thins out, so carriers must speed up; where v reaches vsat the channel is velocity-saturated (orange in the cross-section).',
+    x:{label:'Position from source',unit:'nm',prefix:false},y:{label:'Normalised value',zero:true,max:1.15,fmt:v=>sig(v)}});
+  charts.muE=new Chart(h,{title:'Mobility vs effective vertical field',note:'The universal-mobility trend for this material and carrier type. The dot is where your bias sits.',
+    x:{label:'Effective field (V/cm)',log:true},y:{label:'Mobility',unit:'cm²/V·s',prefix:false,zero:true,fmt:v=>sig(v)+' cm²/V·s'},legendAt:[0.55,0.08]});
+  charts.exx=new Chart(h,{title:'Lateral field Ex along the channel',note:'Ex = dV/dx pushes carriers from source to drain. It is small near the source and climbs toward the drain, where the channel thins. With velocity saturation on, the field is found from the v(E) curve; the dashed line is the gradual-channel value that ignores the velocity limit.',
+    x:{label:'Position from source',unit:'nm',prefix:false},y:{label:'Ex',unit:'V/cm',zero:true},legendAt:[0.04,0.06]});
+  charts.eys=new Chart(h,{title:'Vertical field Ey along the channel',note:'Ey at the silicon surface is (depletion charge + inversion charge) / εs. It sets mobility degradation. The oxide field is lower by εs/εox and is what stresses the dielectric.',
+    x:{label:'Position from source',unit:'nm',prefix:false},y:{label:'Ey',unit:'V/cm',zero:true},legendAt:[0.04,0.06]});
+  charts.eyy=new Chart(h,{title:'Vertical field Ey versus depth into the silicon',note:'The field is highest at the interface and falls linearly to zero at the edge of the depletion region. The depletion edge sits deeper near the drain because the channel potential is higher there.',
+    x:{label:'Depth below interface',unit:'nm',prefix:false},y:{label:'Ey',unit:'V/cm',zero:true},legendAt:[0.55,0.06]});
+  // ---- channel potential (numerical integration)
+  const pp=$('#p-pot');
+  const pg=el('div',{class:'grid2'});pp.appendChild(pg);
+  charts.pot=new Chart(pg,{title:'Channel potential V(x) from source to drain',note:'V(x) is the quasi-Fermi (channel) potential relative to the source. Three independent routes: the model’s charge profile, a numerical charge-sheet integration (drift only), and a numerical integration with velocity saturation using the model’s current. The ideal curve is the textbook square-law result.',
+    x:{label:'Position from source',unit:'nm',prefix:false},y:{label:'V(x)',unit:'V',prefix:false,zero:true},legendAt:[0.03,0.04]});
+  const note=el('div',{class:'card ssvals',id:'potnote'});pg.appendChild(note);
+  charts.xpv=new Chart(pg,{title:'Pinch-off position vs drain voltage (fixed Vgs)',note:'Distance of the pinch-off point from the source. Dashed grey is the textbook gradual-channel result: the point starts far beyond the drain, reaches the drain edge at Vdsat and then stays there. The solid line is the simulator: past Vdsat the pinch-off point moves toward the source, so the conducting channel shortens, and the current rises by the same factor Leff/(Leff − ΔL).',
+    x:{label:'|Vds|',unit:'V',prefix:false},y:{label:'Pinch-off distance (nm)',zero:true,fmt:v=>v.toFixed(0)+' nm'},legendAt:[0.03,0.04]});
+  const tb2=el('div',{class:'card ssvals',id:'pottable'});tb2.style.marginTop='14px';pp.appendChild(tb2);
+  // ---- body bias
+  h=g('bb');
+  charts.bbA=new Chart(h,{title:'Transfer curves at different body bias',note:'Reverse body bias widens the depletion region under the channel, which raises Vth and shifts the whole curve right. The slope below threshold is unchanged except for a slight flattening from the smaller depletion capacitance.',
+    x:{label:'|Vgs|',unit:'V',prefix:false},y:{label:'|Id|',unit:'A',log:true},legendAt:[0.03,0.04]});
+  charts.bbB=new Chart(h,{title:'Threshold shift ΔVth vs Vbs',note:'Analytic: ΔVth = γ(√(2φF + Vsb) − √(2φF)). Simulated: the shift in the gate voltage needed to reach a fixed drain current at Vds = 50 mV. The two agree when the doping profile is uniform.',
+    x:{label:'Vbs',unit:'V',prefix:false},y:{label:'ΔVth',unit:'V',prefix:false,zero:true},legendAt:[0.03,0.04]});
+  charts.bbC=new Chart(h,{title:'Back-gate transconductance ratio gmb/gm',note:'Numeric ratio at your Vgs and Vds, against the long-channel strong-inversion estimate γ / (2√(2φF + Vsb)). Back bias gets weaker as the depletion region widens.',
+    x:{label:'Vbs',unit:'V',prefix:false},y:{label:'gmb / gm',zero:true,fmt:v=>v.toFixed(3)},legendAt:[0.55,0.04]});
+  charts.bbD=new Chart(h,{title:'Maximum depletion width vs Vbs',note:'Wdep = √(2 εs (2φF + Vsb) / (q N)). It grows as √(2φF + Vsb), the same law that sets the body effect and the junction capacitance.',
+    x:{label:'Vbs',unit:'V',prefix:false},y:{label:'Wdep',unit:'m'},legendAt:[0.55,0.04]});
+  // ---- band diagrams
+  h=g('band');
+  const bbar=el('div',{class:'cbar'});
+  const bsl=el('input',{type:'range',min:0,max:100,value:50,'aria-label':'Position along the channel, source to drain'});bsl.style.width='180px';
+  const blab=el('span','','mid-channel');
+  bsl.addEventListener('input',()=>{bandPos=bsl.value/100;blab.textContent=bandPos<0.08?'source end':bandPos>0.92?'drain end':'x = '+Math.round(bandPos*100)+' % of the channel';update();});
+  bbar.appendChild(el('span','','Cut position'));bbar.appendChild(bsl);bbar.appendChild(blab);
+  charts.bandV=new Chart(h,{title:'Energy bands through the gate stack (vertical cut)',note:'Gate on the left, oxide, then silicon with depth to the right. Energies are relative to the body Fermi level (0 eV). The gate Fermi level sits at −Vgs below it; the electron quasi-Fermi level in the channel follows the channel potential. Depletion approximation for the band bending. The oxide is drawn thicker than real so it stays visible.',
+    x:{label:'Distance from the oxide interface',unit:'nm',prefix:false},y:{label:'Energy',unit:'eV',prefix:false},toolbar:bbar,legendAt:[0.5,0.03]});
+  charts.bandL=new Chart(h,{title:'Energy bands along the channel (at the interface)',note:'Source on the left, drain on the right. The gate controls the height of the barrier between source and channel; the quasi-Fermi level drops across the channel and the pinched-off gap by Vds in total.',
+    x:{label:'Position from the source edge',unit:'nm',prefix:false},y:{label:'Energy',unit:'eV',prefix:false},legendAt:[0.02,0.3]});
+  charts.psis=new Chart(h,{title:'Surface potential vs Vgs at the source end',note:'ψs rises with Vgs in depletion, then pins near 2φF + Vsb once the surface inverts. Further gate voltage goes into inversion charge, not into more band bending.',
+    x:{label:'|Vgs|',unit:'V',prefix:false},y:{label:'ψs',unit:'V',prefix:false,zero:true},legendAt:[0.03,0.04]});
+  charts.wdv=new Chart(h,{title:'Depletion width vs Vgs at the source end',note:'The depletion region grows as √ψs and stops growing at its maximum, Wdep,max = √(2 εs (2φF + Vsb) / (q N)), once the channel inverts.',
+    x:{label:'|Vgs|',unit:'V',prefix:false},y:{label:'Depletion width',unit:'m',zero:true},legendAt:[0.03,0.04]});
+  // ---- small-signal
+  const ssp=$('#p-ss');
+  const top=el('div',{class:'ssgrid'});
+  const circ=el('div',{class:'card circ',id:'circ'});const vals=el('div',{class:'card ssvals',id:'ssvals'});
+  top.appendChild(circ);top.appendChild(vals);ssp.appendChild(top);
+  h=el('div',{class:'grid2'});ssp.appendChild(h);
+  charts.gm=new Chart(h,{title:'Small-signal conductances vs Vgs',note:'gm is the slope of the transfer curve, gds the slope of the output curve, gmb the body-effect transconductance.',
+    x:{label:'|Vgs|',unit:'V',prefix:false},y:{label:'Conductance',unit:'S',log:true}});
+  charts.bode=new Chart(h,{title:'Frequency response',note:'Short-circuit current gain |h21| crosses 0 dB at fT. Open-circuit voltage gain |Av| rolls off earlier because of Cgd and Cdb driving gds.',
+    x:{label:'Frequency',unit:'Hz',log:true},y:{label:'Gain',unit:'dB',prefix:false,fmt:v=>v.toFixed(1)+' dB'},legendAt:[0.5,0.04]});
+}
+function selectTab(id){
+  TABS.forEach(([t])=>{$('#tab-'+t).setAttribute('aria-selected',String(t===id));$('#p-'+t).hidden=t!==id;});
+  Object.values(charts).forEach(c=>c.resize());
+}
+
+/* ===================== Run: compute everything and paint ===================== */
+let snap=null,raf=0;
+function update(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;try{run();}catch(e){console.error(e);}});}
+const linspace=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
+const logspace=(a,b,n)=>Array.from({length:n},(_,i)=>Math.pow(10,a+(b-a)*i/(n-1)));
+const pct=(a,b)=>{if(!isFinite(a)||!isFinite(b)||b===0)return null;return (a-b)/Math.abs(b);};
+function deltaHTML(a,b){const p=pct(a,b);if(p==null||Math.abs(p)<0.005)return '';const up=p>0;return `<span class="d ${up?'up':'dn'}">${up?'+':'−'}${Math.abs(p*100)<10?Math.abs(p*100).toFixed(1):Math.abs(p*100).toFixed(0)}%</span>`;}
+function regionOf(D,st){
+  if(st.Vge<D.Vfb-2*D.Vt)return 'Accumulation';
+  if(st.ifc<1e-3)return 'Cut-off (depleted)';
+  if(st.ifc<1)return 'Weak inversion (subthreshold)';
+  const lvl=st.ifc<10?'Moderate inversion':'Strong inversion';
+  let mode;
+  if(st.Vds<0.85*st.Vdsat)mode='triode';
+  else if(D.flags.vsat&&st.VdsatV<0.75*st.aov)mode='saturation, velocity-limited';
+  else mode='saturation (pinch-off)';
+  return lvl+', '+mode;
+}
+function run(){
+  const D=derive(S),s=D.s,P=S,abs=t=>s===1?t:`|${t}|`;
+  const Vgs=s*S.vg,Vds=Math.max(s*S.vd,0),Vsb=-s*S.vb,vm=S.vmax;
+  const ss=smallSignal(D,Vgs,Vds,Vsb),st=ss.st;
+  const Vthe=vthEff(D,Vsb,Vds),Vthl=vthLong(D,Vsb);
+  const nTh=core(D,Vthe+Vsb,Vsb,Vsb+Vds,true).n;
+  const SS=nTh*D.Vt*Math.LN10*1000;
+  // ---------- cross-section ----------
+  XS.set(D,st,S);
+  const po=pinchOff(D,st);
+  // ---------- labels ----------
+  const lab={vgs:abs('Vgs'),vds:abs('Vds'),id:abs('Id')};
+  for(const c of ['idvd','idvg','cvg','cvd','mu','gm'])charts[c].cfg.x.label=(c==='idvd'||c==='cvd')?lab.vds:lab.vgs;
+  charts.idvd.cfg.y.label=lab.id;charts.idvg.cfg.y.label=lab.id;
+  // ---------- I-V ----------
+  const vdx=linspace(0,vm,90),fam=[];
+  for(let k=1;k<=5;k++){const vg=vm*k/5;fam.push({name:`Vgs = ${vg.toFixed(2)} V`,x:vdx,y:vdx.map(v=>dcSolve(D,vg,v,Vsb).Id),color:'c1',alpha:0.28+0.14*k,w:1.6});}
+  const opc={name:'Vgs = '+Vgs.toFixed(2)+' V (yours)',x:vdx,y:vdx.map(v=>dcSolve(D,Vgs,v,Vsb).Id),color:'c2',w:2.8,pin:true};
+  const ideal=[];
+  if(S.showIdeal){
+    ideal.push({name:'ideal square law',x:vdx,y:vdx.map(v=>idealId(D,Vgs,v,Vsb)),color:'ideal',w:1.6,dash:[6,4]});
+    for(let k=1;k<=5;k++){const vg=vm*k/5;ideal.push({x:vdx,y:vdx.map(v=>idealId(D,vg,v,Vsb)),color:'ideal',w:1.1,dash:[6,4],alpha:0.55});}
+  }
+  charts.idvd.set([...ideal,...fam,opc],[{x:Vds,y:st.Id,color:'c2'}]);
+  const vgx=linspace(0,vm,200);
+  const yl=ivMode==='log';const ysq=ivMode==='sqrt';
+  const f=v=>ysq?Math.sqrt(Math.max(v,0)*1e3):v;
+  const cfgY=charts.idvg.cfg.y;
+  if(ysq){cfgY.label='√'+lab.id;cfgY.unit='';cfgY.log=false;cfgY.zero=true;cfgY.prefix=false;cfgY.fmt=v=>sig(v)+' mA½';}
+  else{cfgY.label=lab.id;cfgY.unit='A';cfgY.log=yl;cfgY.zero=!yl;cfgY.prefix=true;cfgY.fmt=null;}
+  if(ysq)cfgY.label='√'+lab.id+' (mA½)';
+  const main={name:`Vds = ${Vds.toFixed(2)} V`,x:vgx,y:vgx.map(v=>f(dcSolve(D,v,Vds,Vsb).Id)),color:'c2',w:2.6,pin:true};
+  const lin={name:'Vds = 50 mV',x:vgx,y:vgx.map(v=>f(dcSolve(D,v,0.05,Vsb).Id)),color:'c1',w:2};
+  const idl=S.showIdeal?[{name:'ideal square law',x:vgx,y:vgx.map(v=>f(idealId(D,v,Vds,Vsb))),color:'ideal',w:1.6,dash:[6,4]}]:[];
+  charts.idvg.set([...idl,lin,main],[{x:Vgs,y:f(st.Id),color:'c2'}],[{x:Vthe,label:'Vth',color:'c4'}]);
+  // ---------- C-V ----------
+  const cvx=linspace(-vm,vm,170),vdc=S.cvVds==='op'?Vds:0;
+  const cv=cvx.map(v=>caps(D,v,vdc,Vsb));
+  const CoxWL=D.Cox*D.Wcm*D.Leff;
+  charts.cvg.set([
+    {name:'Cgs',x:cvx,y:cv.map(c=>c.Cgs),color:'c1',w:2.8,pin:true},
+    {name:'Cgd',x:cvx,y:cv.map(c=>c.Cgd),color:'c2',w:2},
+    {name:'Cgb',x:cvx,y:cv.map(c=>c.Cgb),color:'c3',w:2},
+    {name:'Cgg (total)',x:cvx,y:cv.map(c=>c.Cggt),color:'c4',w:2,pin:true,dash:[5,3]}],
+    [{x:Vgs,y:caps(D,Vgs,vdc,Vsb).Cgs,color:'c1'}],[{x:Vthe,label:'Vth',color:'c4'}],
+    [{y:CoxWL,label:'Cox·W·L',color:'ideal',scale:true}]);
+  const cdx=linspace(0,vm,90),cd=cdx.map(v=>caps(D,Vgs,v,Vsb));
+  charts.cvd.set([
+    {name:'Cgs',x:cdx,y:cd.map(c=>c.Cgs),color:'c1',w:2.8,pin:true},
+    {name:'Cgd',x:cdx,y:cd.map(c=>c.Cgd),color:'c2',w:2},
+    {name:'Cgb',x:cdx,y:cd.map(c=>c.Cgb),color:'c3',w:2},
+    {name:'Cgg (total)',x:cdx,y:cd.map(c=>c.Cggt),color:'c4',w:2,dash:[5,3]}],
+    [{x:Vds,y:ss.Cgs,color:'c1'}],[],[{y:CoxWL,label:'Cox·W·L',color:'ideal',scale:true}]);
+  // ---------- mobility ----------
+  const mx=linspace(0,vm,110),ms=mx.map(v=>dcSolve(D,v,Vds,Vsb));
+  const app=r=>D.flags.vsat?r.mu/(1+r.w*r.Vdse/r.Vc):r.mu;
+  charts.mu.set([
+    {name:'low-field μ₀ (no vertical field)',x:mx,y:mx.map(()=>D.mu0),color:'ideal',w:1.6,dash:[6,4]},
+    {name:'effective μeff',x:mx,y:ms.map(r=>r.mu),color:'c1',w:2.4,pin:true},
+    {name:'apparent μ (with velocity limit)',x:mx,y:ms.map(app),color:'c2',w:2.4,pin:true}],
+    [{x:Vgs,y:app(st),color:'c2'}],[{x:Vthe,label:'Vth',color:'c4'}]);
+  const Ex=logspace(2,6.2,90),mu=st.mu,vOf=E=>D.flags.vsat?mu*E/(1+mu*E/D.vsat):mu*E;
+  const Eavg=Math.max(st.Vdse/D.Leff,1e2);
+  charts.vE.set([
+    {name:'constant mobility μE',x:Ex,y:Ex.map(E=>mu*E),color:'ideal',w:1.6,dash:[6,4]},
+    {name:D.flags.vsat?'with velocity saturation':'velocity saturation off',x:Ex,y:Ex.map(vOf),color:'c1',w:2.6,pin:true}],
+    [{x:Eavg,y:vOf(Eavg),color:'c2'}],[{x:D.vsat/mu,label:'vsat/μ',color:'c4'}],
+    [{y:D.vsat,label:`vsat = ${sig(D.vsat)} cm/s`,color:'c4',scale:true}]);
+  const pr=profile(D,st,60),Qs=Math.max(pr[0].Qi,1e-30);
+  const xs=pr.map(p=>p.xi*D.Leff*1e7);
+  charts.vx.set([
+    {name:'carrier speed v / vsat',x:xs,y:pr.map(p=>Math.min(p.vr,1.1)),color:'c2',w:2.6,pin:true},
+    {name:'inversion charge Qi / Qi(source)',x:xs,y:pr.map(p=>Math.min(p.Qi/Qs,1.1)),color:'c1',w:2.2}],
+    [],[],[{y:1,label:'vsat',color:'c4'}]);
+  {
+    const Dn=st.qs*st.qs+st.qs-st.qd*st.qd-st.qd, ex=[],eg=[],es=[],eo=[];
+    for(const p of pr){
+      const vc=Math.min(p.vr,0.995);
+      ex.push(D.flags.vsat?(vc*D.vsat/st.mu)/(1-vc):p.vr*D.vsat/st.mu);
+      eg.push(Math.min(D.Vt*Dn/(Math.max(p.q,1e-12)*D.Leff),5e6));
+      const Qd=Math.sqrt(2*Q*D.epsS*D.N*p.psi);
+      es.push((Qd+p.Qi)/D.epsS);eo.push((Qd+p.Qi)/D.epsOx);
+    }
+    charts.exx.set([{name:'Ex (with velocity limit)',x:xs,y:ex,color:'c2',w:2.6,pin:true},
+      ...(Dn>1e-9?[{name:'gradual-channel, no limit',x:xs,y:eg,color:'ideal',w:1.6,dash:[6,4]}]:[])],[],[],
+      [{y:D.vsat/st.mu,label:'vsat/μ',color:'c4',scale:true}]);
+    charts.eys.set([{name:'Ey at Si surface',x:xs,y:es,color:'c1',w:2.6,pin:true},{name:'Ey in the oxide',x:xs,y:eo,color:'c3',w:2}]);
+    const dcur=[['near source',0.02,'c1'],['mid-channel',0.5,'c3'],['near drain',0.98,'c2']].map(([n,f,c])=>{
+      const i=Math.round(f*(pr.length-1)),p=pr[i],Qd=Math.sqrt(2*Q*D.epsS*D.N*p.psi);
+      const X=[0],Y=[(Qd+p.Qi)/D.epsS],Wn=p.Wd*1e7;
+      for(let k=1;k<=40;k++){const y=Wn*k/40;X.push(Math.max(y,0.4));Y.push(Q*D.N*(p.Wd-y*1e-7)/D.epsS);}
+      return {name:n,x:X,y:Y,color:c,w:2.4,pin:f===0.5};
+    });
+    charts.eyy.set(dcur);
+  }
+  const Ee=logspace(5,7,60);
+  charts.muE.set([{name:'μeff(E)',x:Ee,y:Ee.map(E=>D.flags.mobdeg?D.mu0/(1+Math.pow(E/D.E0,D.nu)):D.mu0),color:'c1',w:2.6,pin:true}],
+    [{x:st.Eeff,y:st.mu,color:'c2'}],[{x:st.Eeff,label:'you are here',color:'c2'}]);
+  // ---------- small-signal ----------
+  const gx=linspace(0,vm,120),gs=gx.map(v=>smallSignal(D,v,Vds,Vsb));
+  charts.gm.set([
+    {name:'gm',x:gx,y:gs.map(r=>r.gm),color:'c1',w:2.4,pin:true},
+    {name:'gds',x:gx,y:gs.map(r=>r.gds),color:'c2',w:2.4,pin:true},
+    {name:'gmb',x:gx,y:gs.map(r=>r.gmb),color:'c3',w:2}],
+    [{x:Vgs,y:ss.gm,color:'c1'}],[{x:Vthe,label:'Vth',color:'c4'}]);
+  const fr=logspace(6,13,100),ac=acResponse(ss,fr);
+  const db=a=>20*Math.log10(Math.max(a,1e-12));
+  charts.bode.set([
+    {name:'|h21| current gain',x:fr,y:ac.h21.map(db),color:'c1',w:2.6,pin:true},
+    {name:'|Av| voltage gain',x:fr,y:ac.av.map(db),color:'c2',w:2.6,pin:true}],
+    [],[{x:ss.fT,label:'fT = '+eng(ss.fT,'Hz'),color:'c4'}],[{y:0,label:'0 dB',color:'ideal'}]);
+  // ---------- channel potential: numerical integration ----------
+  {
+    const nm=potentialNumerics(D,st),Vsbi=nm.Vsb,Lnm=D.Leff*1e7;
+    const acmV=pr.map(p=>st.Vp-D.Vt*(Math.log(Math.max(p.q,1e-300))+2*p.q)-Vsbi);
+    const Vov=st.Vge-(D.Vfb+D.psi0+D.gamma*Math.sqrt(D.psi0+Vsbi)),Vd=Math.min(nm.Vds,Math.max(Vov,0));
+    const xi=linspace(0,1,60),idealV=Vov>0?xi.map(f=>Vov-Math.sqrt(Math.max(Vov*Vov-f*(2*Vov*Vd-Vd*Vd),0))):xi.map(()=>0);
+    const xsP=pr.map(p=>p.xi*po.xp*1e7);
+    const ser=[{name:'model (ACM charge profile)',x:xsP,y:acmV,color:'c1',w:2.6,pin:true}];
+    if(po.dL/D.Leff>0.004)ser.push({name:'depleted gap, pinch-off to drain',x:[po.xp*1e7,Lnm],y:[acmV[acmV.length-1],nm.Vds],color:'c1',w:2.6,dash:[2,3]});
+    if(nm.drift)ser.push({name:'numerical, charge-sheet, drift only',x:nm.drift.x,y:nm.drift.V,color:'c3',w:2.2,dash:[7,4]});
+    if(nm.vs)ser.push({name:'numerical, velocity-saturated',x:nm.vs.x,y:nm.vs.V,color:'c2',w:2.4});
+    ser.push({name:'ideal square law',x:xi.map(f=>f*Lnm),y:idealV,color:'ideal',w:1.6,dash:[3,4]});
+    charts.pot.set(ser,nm.vs?[{x:nm.vs.xend,y:nm.vs.Vend,color:'c2'}]:[]);
+    $('#potnote').innerHTML=`<h3>How the integration works</h3>
+      <p class="note" style="margin:0 0 6px">Current continuity in the gradual-channel picture: Id = W·Qi(V)·v. With drift only, v = μ·dV/dx, so Id·dx = μ·W·Qi(V)·dV. Integrating from the source gives</p>
+      <p style="margin:0 0 6px"><b>x(V) = L · ∫₀ᵛ Qi dV′ / ∫₀ᵛᵐ Qi dV′</b></p>
+      <p class="note" style="margin:0 0 6px">where Qi(V) = Cox·(Vge − Vfb − ψ − γ√ψ), ψ = 2φF + Vsb + V, and Vm is the smaller of Vds and the pinch-off voltage where Qi reaches zero. With velocity saturation the model’s current is imposed, v = Id/(W·Qi), and the field comes from the velocity curve, so dx = dV / E(V).</p>
+      <table><tr><td>Id, model</td><td></td><td>${eng(Math.abs(st.Id),'A')}</td></tr>
+      <tr><td>Id, charge-sheet integral</td><td>drift only</td><td>${nm.drift?eng(nm.drift.I,'A'):'not in strong inversion'}</td></tr>
+      <tr><td>Pinch-off voltage Vm</td><td>charge sheet</td><td>${nm.Vm.toFixed(3)} V</td></tr>
+      <tr><td>Channel length covered</td><td>velocity-saturated</td><td>${nm.vs?nm.vs.xend.toFixed(1)+' nm of '+Lnm.toFixed(1)+' nm':'–'}</td></tr>
+      <tr><td>Pinch-off distance</td><td>from the current rise</td><td>${(po.xp*1e7).toFixed(1)} nm of ${Lnm.toFixed(1)} nm (ΔL = ${(po.dL*1e7).toFixed(1)} nm)</td></tr></table>`;
+    let tb='<h3>Integration table (drift-only charge sheet, with the velocity-saturated column)</h3><div style="overflow-x:auto"><table><tr><td><b>V (V)</b></td><td><b>Qi (µC/cm²)</b></td><td><b>∫Qi dV (nC·V/cm²)</b></td><td><b>x drift (nm)</b></td><td><b>x vel-sat (nm)</b></td><td><b>E vel-sat (kV/cm)</b></td></tr>';
+    if(nm.drift){
+      const dr=nm.drift,N=dr.V.length-1,vsx=nm.vs;
+      for(let k=0;k<=10;k++){
+        const i=Math.round(k*N/10),V=dr.V[i];
+        let xv='–',ev='–';
+        if(vsx&&V<=vsx.Vend+1e-9){const j=Math.min(vsx.V.length-1,Math.round(V/vsx.Vend*(vsx.V.length-1)));xv=vsx.x[j].toFixed(1);ev=(vsx.E(V)/1e3).toFixed(1);}
+        tb+=`<tr><td>${V.toFixed(3)}</td><td>${(nm.Qi(V)*1e6).toFixed(3)}</td><td>${(dr.cum[i]*1e9).toFixed(3)}</td><td>${dr.x[i].toFixed(1)}</td><td>${xv}</td><td>${ev}</td></tr>`;
+      }
+    }else tb+='<tr><td colspan="6">The charge-sheet formula needs strong inversion. Raise Vgs above Vth to see the table.</td></tr>';
+    tb+='</table></div><p class="note" style="margin:6px 0 0">The drift-only current is higher than the model current because the model also includes velocity saturation, mobility loss, series resistance and CLM. Switch those off in Physics and the two agree closely (see the README).</p>';
+    $('#pottable').innerHTML=tb;
+  }
+  // ---------- pinch-off position vs Vds ----------
+  {
+    const Lnm=D.Leff*1e7,vv=linspace(0,vm,90),aov=Math.max(st.aov,1e-3);
+    const xpm=vv.map(v=>{const r=dcSolve(D,Vgs,v,Vsb);return pinchOff(D,r).xp*1e7;});
+    const gca=vv.map(v=>v<aov?Math.min(Lnm/(1-Math.pow(1-v/aov,2)),2*Lnm):Lnm);
+    charts.xpv.cfg.y.max=2.1*Lnm;charts.xpv.cfg.y.min=0;charts.xpv.cfg.x.label=lab.vds;
+    charts.xpv.set([
+      {name:'simulator (CLM shortens the channel)',x:vv,y:xpm,color:'c2',w:2.8,pin:true},
+      {name:'gradual-channel result, no CLM',x:vv,y:gca,color:'ideal',w:1.8,dash:[7,4]}],
+      [{x:Vds,y:po.xp*1e7,color:'c2'}],[{x:st.aov,label:'long-channel Vdsat',color:'c4'}],[{y:Lnm,label:'drain edge',color:'ink',dash:[2,3]}]);
+  }
+  // ---------- body bias ----------
+  {
+    const vbs=S.type==='N'?linspace(-3,0.4,40):linspace(-0.4,3,40);
+    const sb=v=>-s*v;
+    const fam=[],cols=['c1','c3','c4','c2'],levels=S.type==='N'?[0,-1,-2,-3]:[0,1,2,3];
+    levels.forEach((vb,i)=>fam.push({name:`Vbs = ${vb} V`,x:vgx,y:vgx.map(v=>dcSolve(D,v,Vds,sb(vb)).Id),color:cols[i],w:2.2}));
+    charts.bbA.cfg.y.label=lab.id;charts.bbA.cfg.x.label=lab.vgs;
+    charts.bbA.set(fam,[],[]);
+    // constant-current Vth by bisection
+    const Ith=1e-7*D.Wcm/D.Leff; // 100 nA x W/L
+    const Vcc=sbv=>{let lo=-1,hi=vm+4;for(let i=0;i<40;i++){const mid=(lo+hi)/2;dcSolve(D,mid,0.05,sbv).Id>Ith?hi=mid:lo=mid;}return (lo+hi)/2;};
+    const v0=Vcc(0),dsim=vbs.map(v=>Vcc(sb(v))-v0);
+    const dan=vbs.map(v=>D.gamma*(Math.sqrt(D.psi0+sb(v))-Math.sqrt(D.psi0)));
+    charts.bbB.set([{name:'analytic γ(√(2φF+Vsb) − √2φF)',x:vbs,y:dan,color:'c1',w:2.6},{name:'simulated (constant-current Vth)',x:vbs,y:dsim,color:'c2',w:2.2,dash:[7,4]}],[{x:S.vb,y:D.gamma*(Math.sqrt(D.psi0+Vsb)-Math.sqrt(D.psi0)),color:'c2'}]);
+    const rat=vbs.map(v=>{const q=smallSignal(D,Vgs,Vds,sb(v));return q.gm>0?q.gmb/q.gm:0;});
+    const ran=vbs.map(v=>D.gamma/(2*Math.sqrt(D.psi0+sb(v))));
+    charts.bbC.set([{name:'numeric gmb / gm',x:vbs,y:rat,color:'c2',w:2.6},{name:'γ / (2√(2φF+Vsb))',x:vbs,y:ran,color:'c1',w:2,dash:[7,4]}],[{x:S.vb,y:ss.gm>0?ss.gmb/ss.gm:0,color:'c2'}]);
+    charts.bbD.set([{name:'Wdep,max',x:vbs,y:vbs.map(v=>Math.sqrt(2*D.epsS*(D.psi0+sb(v))/(Q*D.N))*1e-2),color:'c4',w:2.6}],[{x:S.vb,y:Math.sqrt(2*D.epsS*(D.psi0+Vsb)/(Q*D.N))*1e-2,color:'c2'}]);
+  }
+  // ---------- band diagrams ----------
+  {
+    const Eg=D.m.Eg,Vt=D.Vt,phiF=D.phiF,EcB=Eg/2+phiF,EvB=phiF-Eg/2,EiB=phiF;
+    const Vsbi=st.Vsbi!==undefined?st.Vsbi:Vsb;
+    const Vch=p=>st.Vp-Vt*(Math.log(Math.max(p.q,1e-300))+2*p.q)-Vsbi;
+    // mirror helper for p-channel: swap Ec/Ev and negate
+    const fl=(c,v)=>s===1?{Ec:c,Ev:v}:{Ec:v.map(e=>-e),Ev:c.map(e=>-e)};
+    const neg=e=>s===1?e:-e;
+    // --- vertical cut
+    const i0=Math.round(bandPos*(pr.length-1)),p0=pr[i0],psis=p0.psi,Wd=Math.max(p0.Wd*1e7,0.5);
+    const Vox=st.Vge-D.Vfb-psis,tox=Math.max(D.tox*1e7,0.07*Wd),pad=Math.max(0.12*Wd,3*tox);
+    const ys=[];for(let k=0;k<=80;k++)ys.push(Wd*1.7*k/80);
+    const psiY=y=>y<Wd?psis*Math.pow(1-y/Wd,2):0;
+    const EcS=ys.map(y=>EcB-psiY(y)),EvS=ys.map(y=>EvB-psiY(y)),EiS=ys.map(y=>EiB-psiY(y));
+    const ox=[-tox,0],EcOx=[EcS[0]+3.1-Vox,EcS[0]+3.1],EvOx=EcOx.map(e=>e-8.9);
+    const bS=fl(EcS,EvS),bO=fl(EcOx,EvOx),Ei=EiS.map(neg);
+    const xmax=Wd*1.7,gx=[-tox-pad,-tox];
+    const EFm=neg(-st.Vge),EFn=neg(-(Vsbi+Vch(p0)));
+    charts.bandV.set([
+      {name:'conduction band Ec',x:ys,y:bS.Ec,color:'c1',w:2.6},
+      {name:'valence band Ev',x:ys,y:bS.Ev,color:'c2',w:2.6},
+      {name:'intrinsic level Ei',x:ys,y:Ei,color:'ideal',w:1.4,dash:[4,4]},
+      {name:'body Fermi level',x:[-tox-pad,xmax],y:[0,0],color:'c3',w:1.6,dash:[8,4]},
+      {name:s===1?'electron quasi-Fermi level':'hole quasi-Fermi level',x:[0,xmax],y:[EFn,EFn],color:'c4',w:2},
+      {name:'gate Fermi level',x:gx,y:[EFm,EFm],color:'c5',w:2.6},
+      {x:ox,y:bO.Ec,color:'c1',w:2.6},{x:ox,y:bO.Ev,color:'c2',w:2.6,noscale:true}],
+      [],[{x:-tox,label:'gate',color:'ideal'},{x:0,label:'oxide / Si',color:'ideal'}]);
+    // --- lateral cut
+    const Lnm=D.Leff*1e7,cn=Eg/2-Vt*Math.log(D.ND/D.ni),xs2=[],Ec2=[],Ev2=[],Ef2=[];
+    const push=(x,ec,ef)=>{xs2.push(x);Ec2.push(ec);Ev2.push(ec-Eg);Ef2.push(ef);};
+    const EcSrc=-Vsbi+cn,Vds_i=st.Vds,EcDrn=-(Vsbi+Vds_i)+cn;
+    push(-0.35*Lnm,EcSrc,-Vsbi);push(-0.04*Lnm,EcSrc,-Vsbi);
+    pr.forEach(p=>{push(p.xi*po.xp*1e7,EcB-p.psi,-(Vsbi+Vch(p)));});
+    const Vend=Vch(pr[pr.length-1]);
+    push(1.07*Lnm,EcDrn,-(Vsbi+Vds_i));push(1.35*Lnm,EcDrn,-(Vsbi+Vds_i));
+    const bl=fl(Ec2,Ev2);
+    charts.bandL.set([
+      {name:'conduction band Ec',x:xs2,y:bl.Ec,color:'c1',w:2.6},
+      {name:'valence band Ev',x:xs2,y:bl.Ev,color:'c2',w:2.6},
+      {name:s===1?'electron quasi-Fermi level':'hole quasi-Fermi level',x:xs2,y:Ef2.map(neg),color:'c4',w:2.2,dash:[7,4]},
+      {name:'body Fermi level',x:[-0.35*Lnm,1.35*Lnm],y:[0,0],color:'c3',w:1.4,dash:[8,4]}],
+      [],[{x:0,label:'source edge',color:'ideal'},{x:Lnm,label:'drain edge',color:'ideal'}]);
+    // --- surface potential and depletion width vs Vgs (source end)
+    const gv=linspace(0,vm,90).map(v=>dcSolve(D,v,Vds,Vsb));
+    const psi0v=gv.map(r=>Math.max(D.psi0+r.Vp-2*Vt*r.qs,0));
+    charts.psis.set([{name:'surface potential ψs',x:mx,y:psi0v,color:'c1',w:2.6}],[],[{x:Vthe,label:'Vth',color:'c4'}],[{y:D.psi0+Vsb,label:'2φF + Vsb',color:'ideal',scale:true}]);
+    const Wm=Math.sqrt(2*D.epsS*(D.psi0+Vsb)/(Q*D.N))*1e-2;
+    charts.wdv.set([{name:'depletion width',x:mx,y:psi0v.map(p=>Math.sqrt(2*D.epsS*p/(Q*D.N))*1e-2),color:'c2',w:2.6}],[],[{x:Vthe,label:'Vth',color:'c4'}],[{y:Wm,label:'Wdep,max',color:'ideal',scale:true}]);
+  }
+  // ---------- readouts ----------
+  const rows=[
+    ['Id','Drain current',s*ss.Id,v=>eng(v,'A')],
+    ['Vth','Threshold Vth',s*Vthe,v=>v.toFixed(3)+' V'],
+    ['Vov','Vgs − Vth',s*(Vgs-Vthe),v=>v.toFixed(3)+' V'],
+    ['Vdsat','Vdsat',st.VdsatV,v=>v.toFixed(3)+' V'],
+    ['gm','gm',ss.gm,v=>eng(v,'S')],
+    ['gds','gds',ss.gds,v=>eng(v,'S')],
+    ['Av','gm / gds',ss.Av,v=>sig(v)],
+    ['mu','μeff',st.mu,v=>sig(v)+' cm²/V·s'],
+    ['Cgs','Cgs',ss.Cgs,v=>eng(v,'F')],
+    ['Cgd','Cgd',ss.Cgd,v=>eng(v,'F')],
+    ['fT','fT',ss.fT,v=>eng(v,'Hz')],
+    ['SS','Subthreshold slope',SS,v=>v.toFixed(1)+' mV/dec']
+  ];
+  const ro=$('#ro');let html=`<div style="grid-column:span 2"><dt>Operating region</dt><dd class="txt">${regionOf(D,st)}</dd></div>`;
+  for(const [k,l,v,fm] of rows){html+=`<div><dt>${l}</dt><dd>${fm(v)}${snap&&snap.rows[k]!=null?deltaHTML(Math.abs(v),Math.abs(snap.rows[k])):''}</dd></div>`;}
+  ro.innerHTML=html;
+  const cur={};rows.forEach(r=>cur[r[0]]=r[2]);
+  // derived
+  const dv=[['Cox',sig(D.Cox*1e6)+' µF/cm²'],['EOT',sig(D.EOT)+' nm'],['Fermi potential φF',D.phiF.toFixed(3)+' V'],
+    ['Flat-band Vfb',D.VfbA.toFixed(3)+' V'],['Body factor γ',D.gamma.toFixed(3)+' V½'],['Slope factor n (at Vth)',nTh.toFixed(2)],
+    ['Long-channel Vth',(s*Vthl).toFixed(3)+' V'],['Max depletion width',eng(D.Wdm*1e-2,'m',3)],['Scale length λ',eng(D.lt*1e-2,'m',3)],
+    ['Leff',eng(D.Leff*1e-2,'m',3)],['Intrinsic ni',sig(D.ni)+' cm⁻³'],['Low-field μ₀',sig(D.mu0)+' cm²/V·s'],
+    ['Saturation velocity',sig(D.vsat)+' cm/s'],['Critical field vsat/μ₀',eng(D.vsat/D.mu0,'V/cm')],
+    ['Cox·W·Leff',eng(CoxWL,'F')],['Overlap Cov (each side)',eng(D.Cov,'F')],['Series R (each side)',D.flags.rs?sig(D.Rs)+' Ω':'off'],
+    ['Vth shift: roll-off',(-D.roll*1000).toFixed(0)+' mV'],['DIBL η',(D.eta*1000).toFixed(0)+' mV/V']];
+  $('#derived').innerHTML=dv.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('');
+  // legend
+  const pType=s===1;
+  $('#xs-legend').innerHTML=[['gate','Gate metal'],['oxide','Gate oxide'],[pType?'pbody':'nbody',pType?'p-type body':'n-type body'],[pType?'nplus':'pplus',pType?'n⁺ source/drain':'p⁺ source/drain'],['depl','Depletion region'],[pType?'elec':'hole',pType?'Electron channel':'Hole channel'],['velsat','Velocity-saturated']]
+    .map(([c,t])=>`<span><i style="background:var(--${c})"></i>${t}</span>`).join('');
+  $('#xs-note').textContent=s===1?'Not to scale':'p-channel: plots show magnitudes';
+  // small-signal circuit + table
+  $('#circ').innerHTML=circuitSVG(ss,snap&&snap.ss,D);
+  const t=[['gm','transconductance',ss.gm,'S'],['gmb','body transconductance',ss.gmb,'S'],['gds','output conductance',ss.gds,'S'],['ro','1 / gds',ss.ro,'Ω'],
+    ['Av','gm / gds',ss.Av,''],['gmId','gm / Id',ss.gmId,'1/V'],['Cgs','gate–source',ss.Cgs,'F'],['Cgd','gate–drain',ss.Cgd,'F'],['Cgb','gate–body',ss.Cgb,'F'],
+    ['Cdb','drain–body junction',ss.Cdb,'F'],['Csb','source–body junction',ss.Csb,'F'],['fT','unity current gain',ss.fT,'Hz']];
+  $('#ssvals').innerHTML='<h3>Element values at this bias</h3><table>'+t.map(([n,d,v,u])=>`<tr><td>${n}</td><td>${d}</td><td>${u?eng(v,u):sig(v)}${snap&&snap.ss?deltaHTML(v,snap.ss[n]):''}</td></tr>`).join('')+'</table>';
+  run.cur={rows:cur,ss:Object.assign({},ss,{gmId:ss.gmId,Av:ss.Av})};
+}
+
+/* ===================== Small-signal circuit drawing ===================== */
+function circuitSVG(ss,ref,D){
+  const dtx=(a,b)=>{const p=ref?pct(a,b):null;if(p==null||Math.abs(p)<0.005)return '';const up=p>0;return `<tspan fill="${up?C('c3'):C('c5')}">${up?'+':'−'}${Math.abs(p*100)<10?Math.abs(p*100).toFixed(1):Math.abs(p*100).toFixed(0)}%</tspan>`;};
+  const T=(x,y,txt,o={})=>`<text x="${x}" y="${y}" font-size="${o.fs||12.5}" font-weight="${o.b?600:400}" text-anchor="${o.a||'start'}">${txt}</text>`;
+  const L3=(x,y,name,v,u,key,a)=>T(x,y,name,{b:1,fs:13,a})+T(x,y+15,eng(v,u),{a})+(ref?T(x,y+29,dtx(v,ref[key]),{a,fs:12}):'');
+  const capV=(x,y)=>`<line class="w" x1="${x}" y1="${y-24}" x2="${x}" y2="${y-5}"/><line class="w" x1="${x-12}" y1="${y-5}" x2="${x+12}" y2="${y-5}"/><line class="w" x1="${x-12}" y1="${y+5}" x2="${x+12}" y2="${y+5}"/><line class="w" x1="${x}" y1="${y+5}" x2="${x}" y2="${y+24}"/>`;
+  const capH=(x,y)=>`<line class="w" x1="${x-24}" y1="${y}" x2="${x-5}" y2="${y}"/><line class="w" x1="${x-5}" y1="${y-12}" x2="${x-5}" y2="${y+12}"/><line class="w" x1="${x+5}" y1="${y-12}" x2="${x+5}" y2="${y+12}"/><line class="w" x1="${x+5}" y1="${y}" x2="${x+24}" y2="${y}"/>`;
+  const resV=(x,y,h)=>`<rect class="w" x="${x-7}" y="${y-h/2}" width="14" height="${h}" rx="2"/>`;
+  const isrc=(x,y)=>`<circle class="w" cx="${x}" cy="${y}" r="16" fill="${C('panel')}"/><line class="w" x1="${x}" y1="${y+9}" x2="${x}" y2="${y-9}"/><path class="w" d="M${x-5} ${y-4} L${x} ${y-10} L${x+5} ${y-4}"/>`;
+  const dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.4" fill="${C('ink')}"/>`;
+  const term=(x,y,n,a)=>`<circle cx="${x}" cy="${y}" r="4.5" fill="${C('panel')}" stroke="${C('ink')}" stroke-width="1.6"/>`+T(x+(a==='end'?-10:10),y+4,n,{b:1,fs:13,a});
+  const w=(x1,y1,x2,y2)=>`<line class="w" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  let g='';
+  g+=w(100,70,100,300)+w(40,160,100,160)+w(100,300,660,300)+w(660,300,690,300);
+  g+=w(100,70,151,70)+capH(175,70)+w(199,70,600,70);
+  g+=w(100,250,151,250)+capH(175,250)+w(199,250,530,250);
+  g+=capV(100,275);
+  g+=w(310,70,310,250)+w(390,70,390,250)+w(470,70,470,250);
+  g+=isrc(310,160)+isrc(390,160)+`<rect x="463" y="143" width="14" height="34" rx="2" class="w" fill="${C('panel')}"/>`;
+  g+=capV(250,275)+w(250,250,250,300);
+  g+=w(530,250,530,300)+`<rect x="523" y="263" width="14" height="24" rx="2" class="w" fill="${C('panel')}"/>`;
+  g+=w(585,70,585,300)+`<rect x="569" y="176" width="32" height="24" fill="${C('panel')}"/><line class="w" x1="573" y1="183" x2="597" y2="183"/><line class="w" x1="573" y1="193" x2="597" y2="193"/>`;
+  g+=w(600,70,610,70)+`<rect x="610" y="63" width="38" height="14" rx="2" class="w" fill="${C('panel')}"/>`+w(648,70,690,70);
+  g+=[[100,160],[100,250],[100,70],[310,70],[390,70],[470,70],[585,70],[310,250],[390,250],[470,250],[250,250],[530,250],[250,300],[530,300],[585,300],[100,300]].map(p=>dot(p[0],p[1])).join('');
+  g+=term(40,160,'G','end')+term(690,70,'D','start')+term(690,300,'S, B','start');
+  g+=T(228,62,'D′',{fs:12})+T(228,242,'S′',{fs:12});
+  g+=L3(150,24,'Cgd',ss.Cgd,'F','Cgd','start');
+  g+=L3(150,200,'Cgs',ss.Cgs,'F','Cgs','start');
+  g+=L3(10,262,'Cgb',ss.Cgb,'F','Cgb','start');
+  g+=L3(232,322,'Csb',ss.Csb,'F','Csb','start');
+  g+=L3(310,100,'gm',ss.gm,'S','gm','middle');
+  g+=L3(390,100,'gmb',ss.gmb,'S','gmb','middle');
+  g+=L3(470,100,'ro',ss.ro,'Ω','ro','middle');
+  g+=L3(597,130,'Cdb',ss.Cdb,'F','Cdb','start');
+  g+=T(629,50,'Rd',{b:1,fs:13,a:'middle'})+T(629,96,D.flags.rs?sig(D.Rs)+' Ω':'0 Ω',{a:'middle'});
+  g+=T(510,322,'Rs',{b:1,fs:13,a:'start'})+T(536,322,D.flags.rs?sig(D.Rs)+' Ω':'0 Ω');
+  g+=T(420,358,'gm and gmb are the controlled sources gm·vgs and gmb·vbs',{fs:11.5,a:'middle'}).replace('<text','<text class="sub"');
+  return `<svg viewBox="0 0 770 372" role="img" aria-label="Small-signal equivalent circuit with live element values">${g}</svg>
+  <p class="note" style="margin:2px 0 0">Hybrid-π model: the intrinsic device sits between D′ and S′; Rs and Rd come from the S/D doping. Pin a reference to see percent changes on each element.</p>`;
+}
+
+/* ===================== Quiz ===================== */
+const LB={type:'N',mat:'Si',T:300,W:10,L:2000,tox:10,kox:3.9,phim:4.6,Nf:0,N:1e16,ND:1e20,xj:100,Lsd:300,Lov:20,clm:0.04,vmax:3,vd:3,vb:0,vg:2};
+const D180={L:180,W:1,tox:3,kox:3.9,N:1e17,ND:1e20,phim:4.6,Lov:10,xj:20,Lsd:100,vg:1.2,vd:1,vb:0,vmax:1.8};
+const D45={L:45,W:0.5,tox:5,kox:22,N:3e18,ND:3e20,phim:4.3,Lov:5,xj:15,Lsd:40,vg:0,vd:0.05,vb:0,vmax:1.2};
+const QUIZ=[
+ {topic:'Temperature',q:'A long-channel n-MOSFET (L = 2 µm, tox = 10 nm, N = 10¹⁶ cm⁻³) is biased at Vgs = 3 V and Vds = 3 V, far above threshold. The temperature rises from 300 K to 400 K. What happens to the drain current?',
+  opts:['It rises, because more carriers are thermally generated.','It is unchanged, because Id depends only on Vgs − Vth.','It rises about 25 %, because the threshold voltage falls.','It falls by about a quarter, because lower mobility outweighs the lower threshold.'],ans:3,
+  why:'Phonon scattering lowers the mobility roughly as T^−1.5; the simulator’s low-field mobility drops from 712 to 462 cm²/V·s. The threshold falls by about 0.1 V, which would raise the current, but with 2.5 V of overdrive that gain is only a few percent. The simulator gives 1685 µA at 300 K and 1250 µA at 400 K, a 26 % drop.',
+  base:{...LB,vg:3,vd:3},change:{T:400},tab:'iv'},
+ {topic:'Temperature',q:'For the same long-channel device, how does the threshold voltage change when the temperature rises from 300 K to 400 K?',
+  opts:['It rises by about 0.1 V.','It falls by about 0.1 V, roughly −1 mV/K.','It stays the same, since Vth is set by the oxide.','It falls by about 0.5 V.'],ans:1,
+  why:'The Fermi potential φF = (kT/q)·ln(N/ni) falls because the intrinsic density ni grows exponentially with temperature. Both the 2φF term and the body term γ√(2φF) in Vth shrink. The simulator gives 0.488 V at 300 K and 0.388 V at 400 K, which is −1.0 mV/K; typical measured values are −1 to −2 mV/K.',
+  base:{...LB},change:{T:400},tab:'iv'},
+ {topic:'Temperature',q:'The same device is biased below threshold at Vgs = 0.2 V, Vds = 1 V. The temperature rises from 300 K to 400 K. What happens to the drain current and the subthreshold swing?',
+  opts:['The current rises by orders of magnitude (about 200×) and the swing grows in proportion to T.','The current falls and the swing shrinks.','The current rises about 25 % and the swing is unchanged.','The current is unchanged; the swing falls as 1/T.'],ans:0,
+  why:'Below threshold Id ∝ exp((Vgs − Vth)/(n·kT/q)). Raising T makes kT/q 33 % larger and lowers Vth by 0.1 V, so the exponent grows. The simulator shows 8×10⁻¹¹ A rising to 1.7×10⁻⁸ A at Vgs = 0.2 V, and the swing SS = n·(kT/q)·ln 10 rising from 68 to 92 mV/decade, in proportion to T. This is why leakage is worst when hot.',
+  base:{...LB,vg:0.2,vd:1,vmax:1.2},change:{T:400},tab:'iv',logIV:true},
+ {topic:'Temperature',q:'The transfer curves of this device at 300 K and 400 K cross at one gate voltage, the zero-temperature-coefficient (ZTC) point. Which statement is correct for Vds = 0.1 V?',
+  opts:['The current falls with temperature at every gate voltage.','The current rises with temperature at every gate voltage.','Below the ZTC point the current rises with temperature; above it, the current falls.','Below the ZTC point the current falls with temperature; above it, the current rises.'],ans:2,
+  why:'Two effects compete. The mobility falls with temperature, which lowers the current; the threshold falls too, which raises it. Near threshold the lower Vth wins, so the current rises with T. At high overdrive the mobility loss wins. In the simulator the ratio Id(400 K)/Id(300 K) is 1.60 at Vgs = 0.6 V, 0.90 at 0.8 V and 0.68 at 2 V, crossing 1 near 0.74 V.',
+  base:{...LB,vg:1,vd:0.1,vmax:2},change:{T:400},tab:'iv'},
+ {topic:'Ballistic transport',q:'In a very short channel the length is much smaller than the carrier mean free path, so carriers cross without scattering (ballistic transport). How does the saturation current scale with the gate length L?',
+  opts:['It grows as 1/L, as in the long-channel square law.','It grows as 1/L², because the field rises.','It becomes nearly independent of L; it is set by the injection velocity at the source, Id ≈ W·Cox·(Vgs − Vth)·vinj.','It falls exponentially as L shrinks.'],ans:2,
+  why:'With no scattering inside the channel there is nothing for the length to limit. The current is the charge at the top of the source barrier times the velocity at which carriers are injected, vinj (about 1.2×10⁷ cm/s for silicon at room temperature, set by the thermal velocity, not by the mobility). The simulator does not model ballistic transport. Its velocity-saturation limit has the same form, Id → W·Cox·vsat·(Vgs − Vth) with vsat in place of vinj, which is why Id stops following 1/L in short devices.',
+  sim:false},
+ {topic:'Ballistic transport',q:'A short transistor is operated close to the ballistic limit. Strain doubles the low-field mobility. What happens to the on-current?',
+  opts:['It barely changes: the current is set by the injection velocity and by backscattering near the source, not by the channel mobility.','It doubles.','It rises about 40 %, as the square root of the mobility.','It falls, because the carriers move faster and scatter more.'],ans:0,
+  why:'In the ballistic picture Id = W·Cox·vinj·(Vgs − Vth)·(1 − r)/(1 + r), where r is the fraction of carriers scattered back toward the source within the first few kT/q of the barrier. Mobility enters only through r, so doubling it changes the current by far less than the long-channel prediction of 2×. Real strained devices gain mostly through a lower effective mass, which raises vinj. This effect is not in the simulator.',
+  sim:false},
+ {topic:'Body bias',q:'A long-channel n-MOSFET (L = 2 µm) is in saturation at Vgs = 2 V, Vds = 3 V. The body bias is changed from Vbs = 0 to Vbs = −2 V. What happens to the saturation current and to the subthreshold transconductance (gm at Vgs ≈ 0.3 V)?',
+  opts:['Both are unchanged, since the body is not the gate.','Isat rises and the subthreshold gm falls.','Isat falls about 14 % and the subthreshold gm falls about 14 %.','Isat falls about 14 % but the subthreshold gm falls about 200-fold.'],ans:3,
+  why:'Reverse body bias widens the depletion region and raises Vth by γ(√(2φF + Vsb) − √2φF) = 0.134 V. In saturation Id ∝ (Vgs − Vth)², a modest change: 763 µA to 658 µA (−14 %). Below threshold the current is exponential in Vgs − Vth, so the same shift cuts it by a factor near 260. The subthreshold gm = Id/(n·kT/q) tracks the current, so it also falls about 200-fold (5×10⁻³ of its value). The swing even improves slightly, from 68 to 63 mV/decade, because the depletion capacitance is smaller.',
+  base:{...LB,vg:2,vd:3},change:{vb:-2},tab:'bb'},
+ {topic:'Body bias',q:'What happens when a small forward body bias, Vbs = +0.3 V, is applied to the same n-MOSFET?',
+  opts:['Vth rises and the current falls.','Vth falls by about 30 mV, Isat rises a few percent and the subthreshold current rises about 5×.','Nothing changes until the body–source diode turns on at 0.3 V.','Vth falls by the full 0.3 V.'],ans:1,
+  why:'Forward bias narrows the depletion region, which reduces the body-charge term in the threshold. The simulator gives ΔVth = −34 mV, Isat up 2.8 % and the current at Vgs = 0.2 V up 4.8×. The change is much smaller than Vbs because the body-effect slope dVth/dVsb is only about 0.1. Forward body bias is limited to roughly 0.4–0.5 V before the source–body junction conducts, which the model does not include.',
+  base:{...LB,vg:2,vd:3},change:{vb:0.3},tab:'bb'},
+ {topic:'Body bias',q:'The body doping is raised from 10¹⁶ to 10¹⁷ cm⁻³ at Vgs = 2.5 V, Vds = 3 V. What happens to the back-gate transconductance ratio gmb/gm?',
+  opts:['It falls about 3×.','It stays the same.','It rises about 3×.','It rises about 10×.'],ans:2,
+  why:'The ratio is roughly γ/(2√(2φF + Vsb)) with γ = √(2·q·εs·N)/Cox, so it grows as √N. The simulator gives 0.080 for 10¹⁶ cm⁻³ and 0.267 for 10¹⁷ cm⁻³ (γ goes from 0.167 to 0.528 V^½). A heavily doped body makes the back gate a stronger control, at the price of a larger body effect.',
+  base:{...LB,vg:2.5,vd:3},change:{N:1e17},tab:'bb'},
+ {topic:'Gate stack',q:'The oxide thickness is halved from 10 nm to 5 nm, with the gate voltage adjusted so the overdrive Vgs − Vth stays at 1 V. What happens to the saturation current and to the body factor γ?',
+  opts:['The current roughly doubles and γ halves.','The current roughly doubles and γ doubles.','The current is unchanged and γ halves.','The current roughly doubles and γ is unchanged.'],ans:0,
+  why:'Cox = κε0/tox doubles, so the charge at a given overdrive and therefore the current doubles; the simulator gives 379 µA to 724 µA (1.9×, a little less because the higher vertical field degrades the mobility). The body factor γ = √(2qεsN)/Cox is proportional to tox, so it halves from 0.167 to 0.083 V^½. Vth also falls by 0.07 V, which is why the gate voltage must be reduced to keep the overdrive fixed.',
+  base:{...LB,vg:1.49,vd:3},change:{tox:5,vg:1.42},tab:'iv'},
+ {topic:'Gate stack',q:'The SiO₂ gate dielectric (κ = 3.9) is replaced by HfO₂ (κ = 22) at the same physical thickness, and the gate voltage is adjusted to keep Vgs − Vth = 1 V. What happens to the on-current?',
+  opts:['It is unchanged, because the overdrive is the same.','It falls, because a higher κ means weaker coupling.','It rises as √κ, about 2.4×.','It rises, by up to the capacitance ratio of 5.6×, and somewhat less in practice.'],ans:3,
+  why:'The oxide capacitance scales with κ, so at fixed overdrive the inversion charge, and the current, scale with κ. The simulator gives 379 µA to 1454 µA, which is 3.8×, below the 5.6× ceiling because the higher vertical field degrades the mobility and the stronger drive meets velocity saturation and channel-length modulation. High-κ is used for this reason: it gives the capacitance of a very thin SiO₂ layer without its tunnelling leakage (leakage is not modelled here).',
+  base:{...LB,vg:1.49,vd:3},change:{kox:22,vg:1.37},tab:'iv'},
+ {topic:'Gate stack',q:'The metal work function of the gate of an n-MOSFET is raised by 0.3 eV (from 4.6 eV to 4.9 eV). What happens to the threshold voltage and to the current at Vgs = Vds = 1 V?',
+  opts:['Vth falls by 0.3 V and the current rises.','Vth rises by about 0.15 V, half the change.','Vth rises by 0.3 V and the current falls about 5×.','Nothing changes, because the work function acts only at flat-band.'],ans:2,
+  why:'Vfb = φm − φs, so the flat-band voltage and with it the threshold shift one-for-one with the work function: 0.488 V to 0.788 V. At Vgs = 1 V the overdrive drops from 0.51 V to 0.21 V, so the current falls from 108 µA to 21 µA. This is how metal-gate processes tune threshold without changing channel doping.',
+  base:{...LB,vg:1,vd:1},change:{phim:4.9},tab:'iv'},
+ {topic:'Gate stack',q:'A positive fixed charge of 10¹² cm⁻² is introduced in the oxide of the long-channel n-MOSFET (tox = 10 nm). What happens to the threshold voltage?',
+  opts:['It rises by about 0.46 V.','It falls by about 0.46 V.','It falls by about 0.05 V.','It is unchanged, because the charge is not in the channel.'],ans:1,
+  why:'The oxide charge adds to the field and helps the gate attract electrons, so the flat-band voltage moves by −Qf/Cox = −(1.6×10⁻⁷ C/cm²)/(3.45×10⁻⁷ F/cm²) = −0.464 V. The simulator gives 0.488 V to 0.024 V. This is why sodium contamination, which makes mobile positive oxide charge, shifted thresholds in early MOS devices.',
+  base:{...LB,vg:1,vd:1},change:{Nf:10},tab:'iv'},
+ {topic:'Doping',q:'The body doping is raised from 10¹⁶ to 10¹⁷ cm⁻³ in the long-channel device. What happens to the threshold and to the current at Vgs = 1.5 V, Vds = 3 V?',
+  opts:['Vth falls and the current rises, because the depletion region narrows.','Vth is unchanged and the current falls because of lower mobility.','Vth rises by about 0.1 V and the current falls about 20 %.','Vth rises by about 0.4 V and the current falls about 5×.'],ans:3,
+  why:'More acceptors need more gate charge to deplete, so Vth rises through both 2φF and the body term: 0.488 V to 0.888 V. The overdrive at Vgs = 1.5 V drops from 1.01 V to 0.61 V, and the low-field mobility also falls from 712 to 434 cm²/V·s. The current falls from 387 µA to 77 µA. The narrower depletion region (304 nm to 104 nm) does not help the current; it matters for short-channel control.',
+  base:{...LB,vg:1.5,vd:3},change:{N:1e17},tab:'iv'},
+ {topic:'Short channel',q:'A 180 nm-class device is scaled from L = 1 µm to L = 100 nm at the same overdrive (1 V) and Vds = 1.8 V, ignoring threshold roll-off and series resistance. The long-channel law predicts a tenfold increase in current. What does the simulator give, and why?',
+  opts:['About 4.7×, because velocity saturation limits the current.','About 10×, as the square law says.','About 100×, because the field rises as 1/L².','The current falls, because the shorter channel has less charge.'],ans:0,
+  why:'Under velocity saturation the carriers cannot go faster than vsat, so Id → W·Cox·vsat·(Vgs − Vth) no longer depends on L. A short device therefore gains much less than 1/L. The simulator gives 100 µA (1 µm) and 471 µA (100 nm): 4.7×. With velocity saturation switched off the ratio would be 12×.',
+  base:{...D180,L:1000,vg:1.55,vd:1.8,fclm:false,frs:false,sce:false},change:{L:100},tab:'iv'},
+ {topic:'Short channel',q:'A 100 nm device with velocity saturation is in saturation (Vds = 2 V). The overdrive is doubled from 0.5 V to 1.0 V. By what factor does the saturation current grow?',
+  opts:['4×, as in the square law.','About 2.5×, close to linear in overdrive.','About 1.2×.','It does not change.'],ans:1,
+  why:'Velocity saturation turns the quadratic dependence into a nearly linear one, Id ≈ W·Cox·vsat·(Vgs − Vth). The simulator gives a factor of 2.5 with velocity saturation on. With it off the factor is 3.3 (not 4, because the mobility degradation and the body charge also reduce it).',
+  base:{...D180,L:100,vg:1.05,vd:2,vmax:2,fclm:false,frs:false,sce:false,fvsat:true},change:{vg:1.55},tab:'iv'},
+ {topic:'Short channel',q:'A 0.5 µm transistor is in saturation at Vgs = 1.5 V. The drain voltage is raised from 1 V to 3 V. What happens to the current, and what happens inside the channel?',
+  opts:['The current stays exactly constant.','The current falls as the field increases.','The current rises about 14 %, because the pinch-off point moves toward the source and the effective length shrinks.','The current doubles.'],ans:2,
+  why:'Beyond Vdsat the extra voltage is dropped across a depleted gap whose width grows as √(Vds − Vdsat), so the pinch-off point retreats toward the source and Leff = L − ΔL falls. The simulator gives 1673 µA at Vds = 1 V and 1908 µA at 3 V (+14 %). The output conductance is gds ≈ λ·Id with λ = 0.07 V⁻¹ here, so the stage has a finite output resistance and the gain is limited. In the simulator the shortening is inferred from the current rise, ΔL = Leff·(1 − Id,sat/Id), and the cross-section and the Channel potential tab show the pinch-off point moving toward the source as Vds grows.',
+  base:{...LB,L:500,Lov:10,tox:3,N:1e17,sce:false,vg:1.5,vd:1,vmax:3},change:{vd:3},tab:'iv'},
+ {topic:'Short channel',q:'The 45 nm high-κ preset is biased in the off state (Vgs = 0). The drain voltage is raised from 50 mV to 1 V. What happens?',
+  opts:['The leakage current is unchanged, because the gate is off.','The threshold falls by about 90 mV and the leakage rises about 45×.','The threshold rises and the leakage falls.','The leakage rises only about 2×, as the drain–source field grows.'],ans:1,
+  why:'This is drain-induced barrier lowering: the drain field penetrates the channel and lowers the source barrier, so Vth falls (0.424 V to 0.334 V in the simulator). Since the current below threshold is exponential in Vth, the leakage rises 45×. With short-channel effects switched off, only the (1 − e^(−Vds/Vt)) factor acts and the increase is just 2.3×.',
+  base:{...D45,vg:0,vd:0.05},change:{vd:1},tab:'iv',logIV:true},
+ {topic:'Parasitics',q:'The 180 nm device (Vgs = 1.2 V, Vds = 1 V) is given lightly doped, shallow, long source/drain extensions: ND = 2×10¹⁸ cm⁻³, xj = 5 nm and contact length 300 nm, which gives Rs ≈ 9 kΩ per side. What happens?',
+  opts:['The saturation current falls about 80 % and gm falls about 45 %.','Nothing noticeable; resistance is irrelevant in saturation.','The current is unchanged but gm doubles.','The saturation current rises, because the source field is lower.'],ans:0,
+  why:'The drain current develops a voltage drop Id·Rs across the source, which reduces the effective gate drive (source degeneration), and Id·Rd across the drain. The simulator gives Id from 259 µA to 43 µA and gm from 471 µS to 255 µS. A useful estimate is gm,eff ≈ gm/(1 + gm·Rs). At the default doping, Rs is 40 Ω and the effect is only 1 %.',
+  base:{...D180},change:{ND:2e18,xj:5,Lsd:300},tab:'iv'},
+ {topic:'Scaling',q:'The width of the 180 nm device is doubled from 1 µm to 2 µm at the same bias. Which quantity stays unchanged?',
+  opts:['The drain current.','The gate–source capacitance.','The transconductance.','The unity-gain frequency fT.'],ans:3,
+  why:'Id, gm and Cgs are all proportional to W: 259 µA to 518 µA, 471 µS to 943 µS, 1.42 fF to 2.84 fF. The unity-current-gain frequency fT = gm/(2π·Cgg) is a ratio of two quantities that both scale with W, so it stays at 47.7 GHz. This is why fT is a good figure of merit for comparing technologies.',
+  base:{...D180},change:{W:2},tab:'ss'}
+];
+const quiz={i:0,ans:Array(QUIZ.length).fill(null)};
+const LETTERS=['A','B','C','D'];
+function buildQuiz(){
+  const host=$('#p-quiz');host.innerHTML='';
+  const wrap=el('div',{class:'quiz'});host.appendChild(wrap);
+  quiz.wrap=wrap;renderQuiz();
+}
+function renderQuiz(){
+  const w=quiz.wrap,i=quiz.i,q=QUIZ[i],done=quiz.ans.filter(a=>a!==null).length,score=quiz.ans.reduce((s,a,k)=>s+(a===QUIZ[k].ans?1:0),0);
+  w.innerHTML='';
+  const head=el('div',{class:'qhead'});
+  head.appendChild(el('div','',`<h2>Quiz: predict the effect</h2><p class="note">${QUIZ.length} changes to a device. Pick the outcome, then run the same change in the simulator to see it.</p>`));
+  head.appendChild(el('div',{class:'qscore','aria-live':'polite'},`<b>${score}</b> correct of ${done} answered`));
+  w.appendChild(head);
+  const dots=el('div',{class:'qdots',role:'group','aria-label':'Questions'});
+  QUIZ.forEach((_,k)=>{const a=quiz.ans[k];const b=el('button',{type:'button','aria-label':`Question ${k+1}${a===null?'':a===QUIZ[k].ans?', correct':', incorrect'}`,'aria-current':String(k===i)},String(k+1)+(a===null?'':a===QUIZ[k].ans?' ✓':' ✗'));
+    if(a!==null)b.className=a===QUIZ[k].ans?'ok':'bad';b.addEventListener('click',()=>{quiz.i=k;renderQuiz();});dots.appendChild(b);});
+  w.appendChild(dots);
+  const card=el('div',{class:'card qcard'});
+  card.appendChild(el('div',{class:'qtopic'},`Question ${i+1} of ${QUIZ.length}, ${q.topic}`));
+  card.appendChild(el('p',{class:'qtext'},q.q));
+  const opts=el('div',{class:'qopts',role:'group','aria-label':'Answer options'});
+  const chosen=quiz.ans[i];
+  q.opts.forEach((t,k)=>{
+    const b=el('button',{type:'button',class:'qopt'},`<span class="ql">${LETTERS[k]}</span><span>${t}</span>`);
+    if(chosen!==null){b.disabled=true;if(k===q.ans){b.classList.add('ok');b.insertAdjacentHTML('beforeend','<span class="qmark">Correct</span>');}else if(k===chosen){b.classList.add('bad');b.insertAdjacentHTML('beforeend','<span class="qmark">Your answer</span>');}}
+    b.addEventListener('click',()=>{quiz.ans[i]=k;renderQuiz();});opts.appendChild(b);});
+  card.appendChild(opts);
+  if(chosen!==null){
+    const fb=el('div',{class:'qfb'});
+    fb.appendChild(el('p','',`<b>${chosen===q.ans?'Correct.':`Not quite. The answer is ${LETTERS[q.ans]}.`}</b> ${q.why}`));
+    const row=el('div',{class:'qrow'});
+    if(q.sim===false){row.appendChild(el('p',{class:'note'},'This effect is not modelled in the simulator, so there is no experiment to run for this question.'));}
+    else{const run1=el('button',{type:'button',class:'btn primary'},'Run this change in the simulator');run1.addEventListener('click',()=>runExperiment(q,i));row.appendChild(run1);row.appendChild(el('span',{class:'note'},'Replaces your current settings; the faint lines show the state before the change.'));}
+    fb.appendChild(row);card.appendChild(fb);
+  }
+  w.appendChild(card);
+  const nav=el('div',{class:'qnav'});
+  const prev=el('button',{type:'button',class:'btn'},'Previous');prev.disabled=i===0;prev.addEventListener('click',()=>{quiz.i--;renderQuiz();});
+  const next=el('button',{type:'button',class:'btn'},'Next');next.disabled=i===QUIZ.length-1;next.addEventListener('click',()=>{quiz.i++;renderQuiz();});
+  const reset=el('button',{type:'button',class:'btn'},'Restart quiz');reset.addEventListener('click',()=>{quiz.ans.fill(null);quiz.i=0;renderQuiz();});
+  nav.appendChild(prev);nav.appendChild(next);nav.appendChild(reset);w.appendChild(nav);
+  if(done===QUIZ.length){
+    const topics={};QUIZ.forEach((qq,k)=>{const t=topics[qq.topic]||(topics[qq.topic]=[0,0]);t[1]++;if(quiz.ans[k]===qq.ans)t[0]++;});
+    const sum=el('div',{class:'card qcard'});sum.appendChild(el('h3','',`Final score: ${score} of ${QUIZ.length}`));
+    sum.appendChild(el('table',{class:'qsum'},'<tbody>'+Object.entries(topics).map(([t,[a,b]])=>`<tr><td>${t}</td><td>${a} of ${b}</td></tr>`).join('')+'</tbody>'));
+    w.appendChild(sum);
+  }
+}
+function runExperiment(q,i){
+  const logB=()=>{const b=document.querySelector('#p-iv .seg button[data-v="log"]');if(b)b.click();};
+  Object.assign(S,DEFAULTS,q.base);syncControls();
+  if(q.logIV){selectTab('iv');logB();}
+  run();Object.values(charts).forEach(c=>c.pin());snap=run.cur?JSON.parse(JSON.stringify(run.cur)):null;
+  Object.assign(S,q.change);syncControls();update();
+  selectTab(q.tab);
+  const bn=$('#qbanner');bn.hidden=false;bn.innerHTML=`<span><b>Quiz experiment ${i+1}.</b> Faint lines and the percent labels show the change from the starting device to the modified one.</span>`;
+  const back=el('button',{type:'button',class:'btn'},'Back to the quiz');back.addEventListener('click',()=>{bn.hidden=true;selectTab('quiz');});bn.appendChild(back);
+  bn.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ---- more questions: interesting trends ---- */
+const QUIZ2=[
+ {topic:'Analog trends',q:'For the long-channel device (Vds = 3 V), the transconductance efficiency gm/Id is compared in weak inversion (Vgs = 0.2 V) and in strong inversion (Vgs = 2 V). What is the trend?',
+  opts:['It stays near 35 V⁻¹ in both regions.','It rises from about 34 V⁻¹ to about 100 V⁻¹.','It falls from about 34 V⁻¹ to about 1 V⁻¹.','It falls from about 3 V⁻¹ to about 1 V⁻¹.'],ans:2,
+  why:'In weak inversion gm = Id/(n·kT/q), so gm/Id reaches its maximum, 1/(n·kT/q) ≈ 35 V⁻¹; the simulator gives 34 V⁻¹ at Vgs = 0.1–0.3 V. In strong inversion gm/Id ≈ 2/(Vgs − Vth) keeps falling: 3.7 V⁻¹ at 1 V, 1.1 V⁻¹ at 2 V, 0.6 V⁻¹ at 3 V. Analog designers pick the operating point on this curve: weak inversion for efficiency, strong inversion for speed.',
+  base:{...LB,vg:0.2,vd:3},change:{vg:2},tab:'ss'},
+ {topic:'Analog trends',q:'At the same overdrive (Vgs − Vth = 0.5 V) and Vds = 1 V, the gate length of the 180 nm device is increased to 1 µm. The intrinsic gain gm/gds is 6.8 at 180 nm. What is it at 1 µm?',
+  opts:['About 10, a modest rise.','About 77, roughly 11× higher: more than the 5.6× length ratio.','About 38, exactly in proportion to L.','About 210, as L².'],ans:1,
+  why:'The transconductance falls as L grows (432 µS to 114 µS) but the output conductance falls much faster (63 µS to 1.5 µS), because channel-length modulation and DIBL both weaken with length. The gain rises from 6.8 to 77, 11×. This is why analog stages use longer-than-minimum devices.',
+  base:{...D180,L:180,vg:0.95,vd:1},change:{L:1000,vg:1.05},tab:'ss'},
+ {topic:'Scaling trends',q:'At a fixed overdrive of 0.6 V, the gate length of the 180 nm-class device is reduced from 360 nm to 90 nm. By what factor does fT rise?',
+  opts:['About 4×, as 1/L.','About 16×, as 1/L².','About 2×.','About 10×, between the two laws.'],ans:3,
+  why:'In a long, mobility-limited device fT ∝ μ·Vov/L² (16× for a fourfold shortening). In a velocity-saturated device fT ≈ 3·vsat/(4πL) ∝ 1/L (4×). This range straddles the two regimes, so the simulator gives 15.5 GHz at 360 nm and 150 GHz at 90 nm, close to 10×. The overlap capacitance, which does not scale, holds the gain below the ideal.',
+  base:{...D180,L:360,vg:1.15,vd:1},change:{L:90,vg:0.72},tab:'ss'},
+ {topic:'Power and speed',q:'The threshold of the 180 nm device is lowered by 0.1 V (work function 4.6 eV to 4.5 eV) to gain speed. What happens to the on-current (Vgs = Vds = 1 V) and the off-current (Vgs = 0, Vds = 1 V)?',
+  opts:['The on-current rises about 26 % and the off-current rises about 30×.','The on-current rises about 10 % and the off-current rises about 10 %.','The on-current rises about 30× and the off-current rises about 26 %.','Both double.'],ans:0,
+  why:'The on-current is roughly quadratic or linear in overdrive, so a 0.1 V gain on 0.45 V of overdrive buys only 26 % (the simulator gives ×1.26). The off-current is exponential in Vth: a 0.1 V shift is a factor e^(0.1/(n·kT/q)) ≈ 35, and the simulator gives ×31. This is the central speed–leakage trade-off behind multi-threshold design.',
+  base:{...D180,vg:1,vd:1},change:{phim:4.5},tab:'iv',logIV:true},
+ {topic:'Power and speed',q:'The supply voltage of the 180 nm device is halved, from 1.8 V to 0.9 V, with Vgs = Vds = Vdd. By how much does the on-current fall, and what happens to the off-current?',
+  opts:['The on-current halves and the leakage halves.','The on-current falls 25 % and the leakage is unchanged.','The on-current falls about 40 % and the leakage falls 2×.','The on-current falls about 80 % (to 19 %) and the leakage falls about 11×.'],ans:3,
+  why:'Halving Vdd cuts the overdrive from about 1.4 V to 0.45 V, a factor of three, and the device also leaves velocity saturation, so the on-current falls from 645 µA to 121 µA (×0.19). The dynamic energy per switch falls by 4× (C·Vdd²). The leakage falls even more, to 0.09 of its value, because the lower drain voltage reduces DIBL. Lower supplies save energy but cost speed.',
+  base:{...D180,vg:1.8,vd:1.8,vmax:1.8},change:{vg:0.9,vd:0.9,vmax:0.9},tab:'iv'},
+ {topic:'Scaling trends',q:'The 180 nm-class device is measured in the linear region (Vds = 50 mV). The gate length is reduced from 1 µm to 90 nm. What happens to the threshold voltage?',
+  opts:['It stays the same.','It falls by about 0.13 V (0.55 V to 0.42 V): threshold roll-off.','It rises, because the depletion region is shared with the source and drain.','It falls by about 0.5 V.'],ans:1,
+  why:'In a short channel the source and drain depletion regions support part of the charge that the gate would otherwise have to support, so less gate voltage is needed. The effect grows as exp(−L/2λ): none at 1 µm and 0.5 µm (0.551 V), 0.521 V at 180 nm, 0.422 V at 90 nm and 0.289 V at 45 nm. At Vds = 1 V drain-induced barrier lowering adds a further drop, to 0.12 V at 90 nm.',
+  base:{...D180,L:1000,vg:1,vd:0.05,vmax:1.2},change:{L:90},tab:'iv'},
+ {topic:'Scaling trends',q:'At L = 100 nm the gate oxide of the 180 nm-class device is thinned from 3 nm to 1.5 nm. What happens to DIBL?',
+  opts:['It falls by about 40 % (270 to 157 mV/V), because the gate has better control of the channel.','It rises, because the oxide field is higher.','It is unchanged, since DIBL depends only on the gate length.','It disappears.'],ans:0,
+  why:'The natural length λ = √((εs/εox)·tox·Wdep) shrinks with √tox, from 30.6 nm to 21.6 nm, and DIBL and roll-off scale as exp(−L/2λ). A thinner oxide moves the gate closer to the channel so it dominates over the drain field. The simulator gives 270 mV/V to 157 mV/V. This is why gate stacks keep getting thinner, and why FinFETs, which shrink λ through a thin fin, extend scaling further.',
+  base:{...D180,L:100,tox:3,vg:0,vd:1,vmax:1.2},change:{tox:1.5},tab:'iv',logIV:true},
+ {topic:'Subthreshold',q:'For a device with a 10¹⁷ cm⁻³ body, the oxide thickness is reduced from 10 nm to 1 nm. How does the subthreshold swing change?',
+  opts:['It stays at 81 mV/decade.','It rises to about 100 mV/decade.','It falls from 81 to 62 mV/decade, towards but not below 60.','It falls below 40 mV/decade.'],ans:2,
+  why:'SS = (kT/q)·ln 10·(1 + Cd/Cox), where Cd is the depletion capacitance. A larger Cox shrinks the ratio, so the swing tends to 60 mV/decade at room temperature, the thermionic limit of a conventional MOSFET. The simulator gives 81, 66 and 62 mV/decade for 10, 3 and 1 nm. Going below 60 needs a different mechanism, such as tunnelling or negative capacitance.',
+  base:{...LB,tox:10,N:1e17,vg:0.6,vd:1,vmax:1.5},change:{tox:1},tab:'iv',logIV:true},
+ {topic:'Capacitance',q:'For the long-channel device biased at Vgs = 3 V, the drain voltage is raised from 20 mV to 5 V. What happens to Cgs and Cgd (as fractions of Cox·W·L)?',
+  opts:['Both stay at one half.','Cgs falls to zero and Cgd rises to two thirds.','Cgs rises from about 0.5 to about 0.7 and Cgd collapses to nearly zero.','Both fall to zero.'],ans:2,
+  why:'At Vds ≈ 0 the channel is symmetric and shared equally: Cgs = Cgd ≈ 0.5·Cox·W·L (the simulator gives 0.496 and 0.493). Once the channel pinches off, the inversion charge is controlled by the source side, and Cgs rises toward two thirds (0.70 here, a little above 2/3 because of velocity saturation) while Cgd drops to the overlap value (0.001). This is why Cgd is small in saturation and why the Miller effect only matters through gain.',
+  base:{...LB,vg:3,vd:0.02,vmax:3},change:{vd:5},tab:'cv'},
+ {topic:'Capacitance',q:'The gate of the long-channel device is driven well below the flat-band voltage (Vgs = −2 V), into accumulation. Which capacitance accounts for nearly all of Cox·W·L?',
+  opts:['Cgs.','Cgb, the gate–body capacitance.','Cgd.','None: all gate capacitances vanish in accumulation.'],ans:1,
+  why:'In accumulation holes pile up at the surface and form the second plate of the oxide capacitor, so all gate charge is balanced by the body. The channel does not exist, so Cgs and Cgd are only the overlap parts. The simulator gives Cgb = 1.000·Cox·W·L, and Cgs = Cgd = 0. In inversion the picture reverses: the channel screens the body and Cgb falls to almost zero.',
+  base:{...LB,vg:1,vd:0.1,vmax:3},change:{vg:-2},tab:'cv'},
+ {topic:'Mobility',q:'In the long-channel device the gate voltage is raised from 1 V to 3 V (Vds = 0.1 V). What happens to the effective channel mobility?',
+  opts:['It falls about 28 % (672 to 483 cm²/V·s), because the vertical field pulls carriers against the interface.','It rises, because there are more carriers.','It is constant: mobility is a material property.','It falls about 90 %.'],ans:0,
+  why:'A stronger gate field pushes the inversion layer against the oxide interface, increasing surface-roughness and phonon scattering. The effective vertical field Eeff = (Qdep + η·Qinv)/εs grows from 0.12 to 0.44 MV/cm, and μeff = μ0/(1 + (Eeff/E0)^ν) falls from 672 to 483 cm²/V·s (μ0 = 712). This mobility loss is why the current stops growing quadratically at high gate voltage.',
+  base:{...LB,vg:1,vd:0.1,vmax:3},change:{vg:3},tab:'mob'},
+ {topic:'Scaling trends',q:'At an overdrive of 1 V the saturation voltage Vdsat is read for a 2 µm device (about 0.82 V) and for a 100 nm device. What does the short device show?',
+  opts:['Also about 0.82 V.','Higher, about 1.5 V.','Near zero.','About 0.47 V, lower, because velocity saturation sets in before the channel pinches off.'],ans:3,
+  why:'In a long channel the current saturates when the drain end pinches off at Vdsat ≈ Vov/n. In a short channel the carriers reach vsat first, which limits the current at a much smaller drain voltage: Vdsat = Vc·(√(1 + 2Vov/(nVc)) − 1), with Vc = (vsat/μ)·L. The simulator gives 0.47 V for L = 100 nm against 0.82 V for 2 µm. Short devices therefore lose less headroom, which helps low-voltage design, but the current grows only linearly with overdrive.',
+  base:{...LB,tox:3,N:1e17,sce:false,vg:1.55,vd:2.5,vmax:3},change:{L:100,Lov:10},tab:'iv'},
+ {topic:'Analog trends',q:'In saturation at a fixed gate voltage, the Early voltage VA = Id/gds is read for L = 0.5 µm (14 V). What happens to VA if L is doubled to 1 µm and again to 2 µm?',
+  opts:['It is independent of L.','It doubles each time: 27 V, then 51 V.','It quadruples each time.','It falls with L.'],ans:1,
+  why:'The depleted gap that causes channel-length modulation has a width ΔL that does not depend on L, so the fractional change in length, and therefore λ, is ΔL/L. The Early voltage VA = 1/λ is then proportional to L. The simulator gives 14.3 V, 26.7 V and 51.2 V for 0.5, 1 and 2 µm.',
+  base:{...LB,L:500,Lov:10,tox:3,N:1e17,sce:false,vg:1.5,vd:3,vmax:3},change:{L:2000,Lov:20},tab:'ss'},
+ {topic:'Scaling trends',q:'In saturation the ratio of the drain capacitance to the source capacitance of the gate, Cgd/Cgs, is read for the 180 nm process at L = 1 µm. The length is then reduced to 45 nm with the overlap fixed near 10 nm. What happens to the ratio?',
+  opts:['It falls towards zero.','It stays at about 2 %.','It rises from about 2 % to about 29 %.','It rises to 100 %.'],ans:2,
+  why:'In saturation Cgd is almost entirely the overlap capacitance W·Lov·Cox, which does not scale with the gate length, while Cgs ∝ W·L·Cox. So the ratio grows as L shrinks: 2.3 % at 1 µm, 8.6 % at 180 nm, 16 % at 90 nm and 29 % at 45 nm (the simulator). This is the reason the "Cgs only" approximation of the README’s test gets worse with scaling.',
+  base:{...D180,L:1000,vg:1.2,vd:1,vmax:1.8},change:{L:45,Lov:9},tab:'ss'},
+ {topic:'Analog trends',q:'For the 180 nm device at Vgs = 1.2 V, Vds = 1 V, the body bias is changed from 0 to −3 V (reverse). What happens to the back-gate transconductance ratio gmb/gm?',
+  opts:['It falls about by half, from 0.10 to 0.05.','It rises.','It is unchanged.','It vanishes at Vbs = −1 V.'],ans:0,
+  why:'The ratio is roughly γ/(2√(2φF + Vsb)). Reverse bias widens the depletion region, so the extra depletion charge needed for a further volt of Vsb is smaller (the relation is a square root), and the body effect gets weaker: 0.101, 0.074, 0.060, 0.052 at Vbs = 0, −1, −2, −3 V. Back-biasing therefore has diminishing returns.',
+  base:{...D180,vg:1.2,vd:1,vb:0},change:{vb:-3},tab:'bb'}
+];
+QUIZ.push(...QUIZ2);
+
+/* ===================== Init ===================== */
+function init(){
+  buildControls();buildCharts();buildQuiz();XS.init();
+  // preset picker
+  const sel=el('select',{id:'preset','aria-label':'Load a preset device'});sel.style.width='auto';
+  sel.appendChild(el('option',{value:''},'Load a preset…'));
+  Object.keys(PRESETS).forEach(k=>sel.appendChild(el('option',{value:k},k)));
+  sel.addEventListener('change',()=>{if(sel.value){applyPreset(sel.value);sel.value='';}});
+  $('.actions').prepend(sel);
+  $('#b-snap').addEventListener('click',()=>{Object.values(charts).forEach(c=>c.pin());snap=run.cur?JSON.parse(JSON.stringify(run.cur)):null;update();});
+  $('#b-clear').addEventListener('click',()=>{Object.values(charts).forEach(c=>c.unpin());snap=null;update();});
+  $('#b-reset').addEventListener('click',()=>{Object.assign(S,DEFAULTS);syncControls();update();});
+  const an=$('#anim');an.checked=!matchMedia('(prefers-reduced-motion: reduce)').matches;XS.anim=an.checked;
+  an.addEventListener('change',()=>{XS.anim=an.checked;XS.draw();});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{for(const k in cssCache)delete cssCache[k];Object.values(charts).forEach(c=>c.draw());XS.draw();update();});
+  $('#foot').innerHTML=`<p><b>What the model is.</b> A charge-based compact model (ACM/EKV family) built on the depletion approximation. It covers accumulation, depletion, weak, moderate and strong inversion in one continuous expression, plus body effect, vertical-field mobility degradation, velocity saturation (Sakurai–Newton form), channel-length modulation, DIBL and Vth roll-off, S/D series resistance and overlap and junction capacitances. Capacitances come from differentiating the total gate charge.</p>
+  <p><b>What it leaves out.</b> Quantum confinement, poly depletion, gate tunnelling, band-to-band leakage, impact ionisation and self-heating. The Ge and GaAs parameters are rough, and GaAs has no good native oxide, so treat it as an idealised gate stack. For p-channel devices every plot shows magnitudes.</p>`;
+  syncControls();update();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+</script>
+</body>
+</html>

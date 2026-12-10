@@ -1,0 +1,297 @@
+SHORT-CHANNEL EXTENSION
+The existing site now includes 03 - Short-channel comparison, with 16 English
+steps and interactive circuit, band, current, speed, oxide and injection views.
+Use Start / Next in that tab. See SHORT_CHANNEL_NOTES.txt for its separate
+models, validation and limitations. The original 33-step tour is unchanged.
+Statements below about hard cutoff and omitted short-channel effects apply
+to the original long-channel device/inverter experiments, not the new tab.
+Keep every file and the fonts folder together; submit the updated ZIP.
+New required files: short-model.js, short-ui.js and short.css.
+
+MOSFET, from channel to logic
+EE 216 Interactive Demo Extra Credit
+
+RUN
+Extract the ZIP and open index.html in a modern browser (Edge, Chrome, Firefox
+or Safari). Keep index.html, style.css, model.js, app.js, tour.js and the fonts folder together. No install,
+backend, internet, external libraries, API keys or build step is required.
+The interface, explanations and all submitted source files are English-only.
+Equations use native MathML for offline fractions, radicals and subscripts.
+
+GUIDED TOUR
+Select Start guided tour for 33 reproducible experiments. Next and Previous
+automatically set all parameters and switch between device and CMOS views.
+Each step automatically shows its live figure beside the explanation on wide
+screens. View buttons switch between the highlighted figures in place. On
+narrow screens, the figure and explanation stack in the same reading stage.
+Gold outlines and numbered labels identify the observation panels; the channel
+or selected circuit node is also highlighted. Look buttons replace the figure without leaving the explanation.
+Jump to step selects any experiment. Manual edits mark the preset explanation
+as out of sync; Reapply step restores it. Exit tour leaves values for exploration.
+The tour covers channel formation, zero-bias current, triode, pinch-off,
+saturation, gate control, CMOS rails, simultaneous conduction, pull-current
+balance, width asymmetry, and optional channel-length modulation/body effect.
+
+CONCEPT AND INTERACTION
+Gate-controlled inversion connects device electrostatics to circuit logic.
+Experiment 1 links an NMOS cross-section to output and transfer curves, inversion
+charge, and channel potential. Change VGS, VDS and VSB; expand the device section
+for VT0, mobility, oxide thickness, W, L and channel-length modulation. Presets
+illustrate cutoff, triode, onset of pinch-off, and saturation. Presets restore all
+device defaults. Pin a condition before changing parameters to compare dashed
+reference curves. Graph vertical axes automatically rescale; read the axes.
+
+Experiment 2 connects an interactive CMOS circuit to its voltage-transfer curve,
+supply current, and quasi-static input/output sweep. Click either transistor or
+the Vin, VDD and Vout nodes (or their corresponding buttons) for terminal voltages
+and explanations. Arrow keys can adjust sliders; number boxes accept direct values.
+
+Vtest is a separate hypothetical output voltage. At Vtest, compare PMOS current
+into the node with NMOS current out of it. IP > IN tends to raise the output;
+IP < IN tends to lower it. The intersection gives the actual equilibrium Vout,
+where IP = IN. It is misleading to call one DC branch's current dominant after
+equilibrium. Vtest does not alter the solved DC output. If a load capacitor were
+included, C dVout/dt = IP - IN; no transient integration is performed here.
+
+WHAT TO LOOK FOR / PHYSICAL EXPLANATION
+1. With VGS below VT, no strong inversion channel exists in this model. Raise
+   VGS above VT to form an electron channel. Gate voltage controls charge; the
+   gate does not open mechanically. The insulated gate carries no DC current.
+2. At VDS = 0 a channel may exist but net drain current is zero. Increase VDS to
+   drive electrons source to drain (conventional current is drain to source).
+3. Increasing VDS lowers VGD = VGS - VDS and removes drain-side inversion charge.
+   At VDS = VGS - VT the channel pinches off. Current does NOT stop: the drain
+   high-field region collects electrons arriving at the channel end.
+4. Ideal saturation is flat. A positive lambda models rising current as the
+   effective channel shortens. Reverse body bias raises VT and delays turn-on.
+5. In CMOS, low Vin turns PMOS on and NMOS off; high Vin reverses these roles.
+   PMOS responds to VSG = VDD - Vin, not Vin alone. At the logic rails, settled
+   ideal current is zero even though one transistor has a conducting channel.
+6. A held intermediate input can turn BOTH devices on and draw DC current.
+   This is distinct from charging/discharging power during actual switching.
+   Wp/Wn = 2 compensates the assumed 2:1 electron/hole mobility ratio. Increasing
+   PMOS width shifts the inverter transition toward higher input voltage.
+
+MODEL EQUATIONS AND UNITS
+All voltages are in V. Geometry input W,L is in um; tox is in nm. Mobility is
+in cm^2/(V s). Internally Cox is in F/cm^2 and beta is in mA/V^2.
+epsilon_0 = 8.8541878128e-14 F/cm; epsilon_ox = 3.9 epsilon_0.
+Cox = epsilon_ox / (tox * 1e-7).
+beta = 1000 * mu * Cox * (W/L).
+VT = VT0 + gamma [sqrt(2phiF + VSB) - sqrt(2phiF)].
+gamma = 0.45 sqrt(V), 2phiF = 0.70 V; VSB >= 0; source = 0, body = -VSB.
+Let u = VGS - VT. For nonnegative VDS:
+  cutoff, u <= 0: ID = 0.
+  triode, 0 <= VDS < u: ID = beta (u VDS - VDS^2/2).
+  saturation, VDS >= u > 0:
+    ID = (beta/2) u^2 [1 + lambda (VDS - u)].
+The saturation correction uses excess drain voltage, matching the Dec 1 notes,
+and is continuous at VDS = u (unlike multiplying only saturation by 1+lambda VDS).
+
+Spatial charge-sheet solution (u > 0): t = y/Lch, Ve = min(VDS,u),
+V(t) = u - sqrt[u^2 - (2u Ve - Ve^2)t],
+Qi(t) = -Cox [u - V(t)]. Charge graph displays |Qi| in microC/cm^2.
+In triode Lch = L. In saturation Lch denotes source-to-pinch-off channel extent;
+the ideal solution ends at V = u. The additional VDS-u is across the high-field
+drain region, not across this plotted inversion channel. With cutoff, the
+inversion-charge plot is zero and the channel-potential curve is omitted.
+
+CMOS uses the same current equations, with positive PMOS voltage magnitudes:
+IN = ID(Vin,Vout; VTn,beta_n,lambda_n),
+IP = ID(VDD-Vin,VDD-Vout; |VTp|,beta_p,lambda_p).
+Vout is found by 70 bisection iterations solving IN = IP on [0,VDD].
+CMOS parameters are separate from experiment 1:
+VTn = |VTp| = 0.70 V; mu_n = 400, mu_p = 200 cm^2/(V s);
+Ln = Lp = 2 um; Wn = 10 um; Wp = Wn * width ratio; tox = 10 nm;
+lambda_n = lambda_p = 0.04 V^-1; body tied to source for each transistor.
+VDD range 2-5 V avoids both devices being off simultaneously. Positive lambda
+gives a unique DC solution in the central both-saturated region.
+
+ASSUMPTIONS AND LIMITS
+Long-channel gradual-channel/charge-sheet model, constant mobility, quasi-static
+operation, lumped bias-dependent threshold. VT0, gamma and 2phiF are independent
+model parameters; changing tox does not recompute threshold or substrate doping.
+Thus tox sweeps isolate Cox's effect on inversion charge and current, rather than
+representing every correlated process change in a real fabricated device.
+No subthreshold diffusion, leakage, velocity saturation, DIBL, breakdown, junction
+currents, series resistance, self-heating, or parasitic capacitance. Hard cutoff
+is pedagogical and least accurate near threshold. No claim of SPICE accuracy.
+Spatial profiles use lambda=0 GCA even when the current has lambda correction;
+they are not a self-consistent 2-D electrostatic solution. Channel thickness
+represents charge, not depth. Depletion boundaries, pinch-off extent and particle
+animation are schematic; animated dot speed is not an actual drift velocity.
+For u>0 the blue channel extends to source/drain or pinch-off; electrons continue
+through the depleted drain-end region. MOSFET small-signal parasitic networks are outside this model. The separate
+capacitor module below includes band diagrams and MOS C-V.
+The triangular sweep graph uses normalized sweep progress, NOT time. It is a
+sequence of DC equilibria; there is no calculated delay or dynamic switching power.
+
+HAND CALCULATION / KNOWN-RESULT CHECKS
+Set mu=400 cm^2/(V s), tox=10 nm, W=10 um, L=2 um, VT0=1.00 V,
+VSB=0, lambda=0, VGS=2.00 V. Then
+  Cox = 3.45313325e-7 F/cm^2,
+  beta = 0.690626649 mA/V^2, u = 1.00 V.
+At VDS=0.20 V (triode),
+  ID = 0.690626649 * (1*0.2 - 0.2^2/2)
+     = 0.124312797 mA (display: 0.124 mA).
+At VDS=2.00 V (saturation),
+  ID = 0.5 * 0.690626649 * 1^2
+     = 0.345313325 mA (display: 0.345 mA).
+At VDS=2.00 V and lambda=0.10 V^-1,
+  ID = 0.345313325 * [1 + 0.1*(2-1)] = 0.379844657 mA.
+These values were checked directly against the implemented model.
+With default balanced CMOS, VDD=3.30 V and Wp/Wn=2:
+  Vin=0 -> Vout=3.30 V; Vin=3.30 -> Vout=0 V; static current=0.
+  Vin=1.65 -> Vout=1.65 V; IN=IP=0.320371343 mA.
+Automated checks also covered threshold/body-bias trends, continuity at pinch-off,
+source/drain spatial endpoints, and current balance over 909 CMOS conditions
+(3 supplies x 3 width ratios x 101 inputs).
+
+SOURCES
+Stanford EE 216, Principles and Models of Semiconductor Devices, lecture notes:
+- EE 216, 261117 - MOS capacitors:, sections "Voltage regimes of the MOS capacitor",
+  "Threshold voltage", and "Charge and potential after inversion": gate-induced
+  inversion and Qi approximately -Cox(VG-VT).
+- EE 216, 261119 - Long Channel Mosfets:, PDF pp.10-16: NMOS cross-section, output
+  characteristics, gradual-channel approximation, current equations and pinch-off.
+- EE 216, 261201 - Long channel II:, PDF pp.9-10: channel-length modulation and body
+  effect; PDF p.16: CMOS inverter circuit and voltage-transfer characteristic.
+- EE+216+Interactive+Demo+Extra+Credit.pdf: packaging and README requirements.
+The figures are interactive redrawings based on these concepts, not embedded
+lecture images. Original lecture PDFs are not needed to run and are not included.
+
+AI ASSISTANCE
+OpenAI Codex (ChatGPT) assisted with reading the supplied assignment and lecture
+notes, designing the visualization, drafting code and English explanations,
+documenting equations, and running numerical and browser checks. This README
+does not claim that the student independently verified results; the included
+hand-calculation procedure is provided for the student to reproduce and review.
+
+FILES
+index.html: page structure and explanations
+style.css: responsive layout and figure styles
+model.js: pure device and circuit physics functions
+app.js: controls, SVG plots, circuit inspection, and UI updates
+README.txt: this model description and reproducibility notes
+
+tour.js: English guided experiments, automatic presets and observation highlights
+
+TYPOGRAPHY
+Inter variable font is bundled locally for offline rendering of text, controls
+and SVG labels. Copyright 2020 The Inter Project Authors. Licensed under the
+SIL Open Font License 1.1; the full license is included in fonts/OFL.txt.
+Source: https://github.com/google/fonts/tree/main/ofl/inter
+fonts/Inter-Variable.ttf: original variable font, unmodified
+fonts/OFL.txt: font license and copyright notice
+
+
+MOS CAPACITOR MODULE: MODEL AND VERIFICATION
+The capacitor module is independent of the later square-law transistor model.
+It uses p-type silicon at 300 K, uniform fully ionized acceptors, fixed Si/SiO2
+permittivities, nondegenerate Boltzmann carriers, and a fixed charge sheet at the
+Si/oxide interface. It is a one-dimensional semi-infinite bulk approximation.
+
+Constants (cm-based):
+q = 1.602176634e-19 C; epsilon0 = 8.8541878128e-14 F/cm;
+epsilonSi = 11.7 epsilon0; epsilonOx = 3.9 epsilon0;
+UT = kBT/q = 0.025851999786 V; ni = 1e10 cm^-3.
+p0 = [NA + sqrt(NA^2 + 4ni^2)]/2; n0 = ni^2/p0.
+phiF = UT ln(p0/ni); Cox = epsilonOx/tox (tox converted from nm to cm).
+Qf = q Nf, with UI Nf in units of 1e11 cm^-2.
+VFB = PhiMS - Qf/Cox. PhiMS is held independent of NA in parameter sweeps.
+
+For u = psi/UT, define
+F(u) = p0[exp(-u)+u-1] + n0[exp(u)-u-1].
+Qs(psi) = -sign(psi) sqrt[2 epsilonSi q UT F(u)].
+Solve VG = VFB + psi_s - Qs(psi_s)/Cox by bisection.
+Qgate = -Qs - Qf; Vox = Qgate/Cox;
+VG = PhiMS + psi_s + Vox.
+These equations include the fixed-charge contribution to the actual oxide field.
+At flat band, silicon charge vanishes, but Qgate = -Qf and oxide field need not
+vanish when fixed interface charge is present.
+
+Low frequency: Cs = -dQs/dpsi_s (analytic derivative),
+C = Cox Cs/(Cox+Cs) = dQgate/dVG along equilibrium DC Q-V.
+At psi_s = 0, use the finite limit Cs = sqrt(epsilonSi q(p0+n0)/UT).
+This recovers LD = sqrt(epsilonSi UT/[q(p0+n0)]) and
+C_FB = 1/(1/Cox + LD/epsilonSi).
+
+High frequency: compute the SAME equilibrium DC psi_s, Qs and band profile.
+For the incremental response only, use the majority-only charge derivative
+(n0 term removed) at min(psi_s,2phiF). This is an explicit depletion-envelope
+approximation: minority electrons do not supply incremental AC charge and the
+positive-bias capacitance approaches a finite floor. It is not a full numerical
+solution of the HF AC perturbation equation. The soft majority-charge model
+makes this floor slightly different from the abrupt-depletion estimate
+1/(1/Cox + Wmax/epsilonSi). No numerical frequency in Hz is claimed.
+The local fast-response line on Q-V is not the slope of the DC equilibrium curve.
+
+Deep depletion: suppress the n0 term of F while solving the DC equation and
+computing Cs; the depleted width can exceed its equilibrium estimate. This is
+a limiting branch with frozen bulk minority population, not a timed sweep or a
+recombination/generation simulation. The model does not provide electron
+quasi-Fermi levels, so the band plot labels the bulk EF as an energy reference.
+The charge-free bulk remains neutral in this limiting construction.
+
+Spatial profiles:
+E(psi) = -Qs(psi)/epsilonSi and dx = -dpsi/E.
+Integrate from psi_s to nearly zero with 1500 logarithmically spaced potential
+samples. p = p0 exp(-psi/UT); n = n0 exp(psi/UT), except DD holds n = n0.
+rho = q[(p-p0) - (n-n0)]. Integrate rho over depth to recover Qs.
+The plotted rho/(qNA) uses sign(r) log10(1+abs(r)) spacing with inverse tick labels.
+This keeps both the wide depletion plateau and the narrow surface spike visible.
+Qmajority = integral q(p-p0) dx; Qelectrons = integral -q(n-n0) dx.
+The displayed partition uses Simpson quadrature and sums to Qs numerically.
+The structure icon is schematic; sign counts and depletion width are not scaled.
+In oxide Eox = Qgate/epsilonOx, and potential is linear.
+At x=0: epsilonSi ESi - epsilonOx Eox = Qf.
+Silicon Ec, Ei and Ev shift by -q psi(x). Eg = 1.12 eV with Ei taken at midgap;
+bulk EF is the zero-energy reference, gate EF = -q VG. Oxide band offsets and
+metal bands beyond EF are intentionally not drawn quantitatively.
+
+Threshold estimate:
+VT = VFB + 2phiF + sqrt(4 epsilonSi q NA phiF)/Cox.
+Wmax = sqrt(4 epsilonSi phiF/[q NA]).
+These are the lecture's depletion-approximation estimates. Full equilibrium
+Poisson-Boltzmann band bending increases slowly above threshold rather than
+being clamped exactly at 2phiF. The plot of VT vs NA holds PhiMS and Nf fixed.
+
+Hand/known-result checks at NA=1e16 cm^-3, tox=10 nm, PhiMS=-0.8 V, Nf=0:
+Cox = 0.345313325 microF/cm^2; phiF = 0.357158576 V;
+LD = 40.8845 nm; Wmax = 303.929 nm; VT = 0.055333575 V.
+At VG=VFB=-0.8 V: psi_s=0, Qs=0, C_FB/Cox=0.423223425.
+At VG=1 V:
+  LF/HF DC psi_s = 0.895437720 V; Qs = -0.312357408 microC/cm^2.
+  C_LF/Cox = 0.944422210; C_HF/Cox = 0.091357885.
+  Deep depletion psi_s = 1.591245468 V; C_DD/Cox = 0.062509939.
+Adding Nf=+5e11 cm^-2 shifts VFB by -q*Nf/Cox = -0.23199 V (about -0.232 V).
+Tripling tox divides Cox by three.
+Automated checks cover charge/voltage conservation, Gauss's boundary condition,
+finite-difference dQ/dV, LF/HF identical DC charge, HF<=LF and DD<HF above
+threshold, the flat-band Debye limit, threshold, parameter shifts, monotonic
+spatial coordinates and integrated spatial charge. Profiles resolve the narrow
+inversion spike; numerical integration is checked within a 2.5% tolerance.
+
+Limits: no quantum confinement, carrier degeneracy, oxide leakage/breakdown,
+interface-trap kinetics, mobile ions, or calibrated generation lifetime.
+Strong accumulation/inversion at extreme biases may violate Boltzmann statistics.
+The 5 mV default AC probe is a local linear illustration; the extended dashed
+slope line is drawn over a wider range for visibility, not as a nonlinear prediction.
+
+Capacitor source figures:
+EE 216, 261117 - MOS capacitors: pp. 3-10, electrostatics, voltage regimes,
+band bending, charge distribution, threshold and inversion screening.
+EE 216, 261119 - Long Channel Mosfets: pp. 1-5, charge summary, C-V measurement,
+flat-band screening, LF/HF inversion response and deep depletion.
+
+CORE GUIDED TOUR EXPLANATION UPDATE
+All 33 capacitor/device/inverter steps include a setup explanation, observation
+and deeper physical interpretation. Each preset application snapshots actual
+parameters in all three independent modules and reports changed values, resets
+to defaults, tab/view transitions, and replacement or clearing of pinned curves.
+Hidden-tab resets are explicitly labeled to avoid suggesting a single device
+is carried between capacitor, transistor and circuit examples. The DD-to-HF
+step explicitly restores equilibrium; its sign-only AC comparison is to the
+earlier HF step, not to the immediately preceding deep-depletion state.
+The 33-step guide and its transition rendering were checked in the browser.
+Physical equations and preset values were not changed in this update.
