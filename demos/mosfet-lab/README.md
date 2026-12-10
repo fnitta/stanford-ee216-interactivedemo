@@ -2,7 +2,7 @@
 
 An interactive MOSFET simulator that runs in the browser. You change the device (geometry, doping, gate stack, bias, temperature) and the cross-section, I–V curves, capacitances, mobility, channel potential, body-bias response and small-signal model all recompute from one physics model.
 
-The companion FinFET page was not included in this submission.
+A second page, the FinFET Lab (section 9), applies the same engine to fin-type devices.
 
 Open the page, drag a slider, and watch everything move together. Use **Pin as reference** to freeze the current curves as faint lines, then change a parameter to see exactly what shifted. Percent changes appear on the readouts and on the circuit elements.
 
@@ -459,5 +459,5 @@ The thirty-three questions that run in the simulator use these starting devices:
 
 | File | What it is |
 |---|---|
-| `index.html` | the planar MOSFET simulator (one self-contained page) |
+| `mosfet-lab.html` | the planar MOSFET simulator (one self-contained page) |
 | `README.md` | this document |

@@ -21,12 +21,18 @@
     <section class="lab examples-section" aria-labelledby="examples-title">
       <h2 class="section-title" id="examples-title">Examples</h2>
       <div class="demo-tabs" aria-label="Choose a demo">
-        <button type="button" data-demo="junction" aria-pressed="true" aria-controls="demo-frame"><span class="tab-icon" aria-hidden="true">⊕ | ⊖</span><span><span class="tab-title">pn junction</span><span class="tab-caption">by Frederick U. Nitta</span></span></button>
-        <button type="button" data-demo="diffusion" aria-pressed="false" aria-controls="demo-frame"><span class="tab-icon" aria-hidden="true">∂p</span><span><span class="tab-title">Surface Recombination</span><span class="tab-caption">by Frederick U. Nitta</span></span></button>
+        <button type="button" data-demo="junction" aria-pressed="true" aria-controls="student-demo"><span class="tab-icon" aria-hidden="true">⊕ | ⊖</span><span><span class="tab-title">pn junction</span><span class="tab-caption">by Frederick U. Nitta</span></span></button>
+        <button type="button" data-demo="diffusion" aria-pressed="false" aria-controls="student-demo"><span class="tab-icon" aria-hidden="true">∂p</span><span><span class="tab-title">Surface Recombination</span><span class="tab-caption">by Frederick U. Nitta</span></span></button>
       </div>
-      <iframe class="demo-frame" id="demo-frame" src="./demos/pn-junction/index.html?embed=1" title="pn junction interactive demo" height="680"></iframe>
     </section>
-    <noscript><p class="callout">JavaScript is required to view the student submissions and use the interactive controls. The reviewed examples are available directly: <a href="./demos/pn-junction/index.html">pn junction</a> and <a href="./demos/surface-recombination/index.html">Surface Recombination</a>.</p></noscript>
+    <section class="selected-viewer" id="student-demo" aria-label="Selected interactive demo" tabindex="-1">
+      <header class="student-heading" id="selected-student-heading" hidden>
+        <h2 id="selected-student-title" hidden></h2>
+        <p class="student-author" id="selected-student-author" hidden></p>
+      </header>
+      <iframe class="demo-frame" id="demo-frame" src="./demos/pn-junction/index.html?embed=1" title="pn junction interactive demo" height="680"></iframe>
+      <iframe class="student-frame" id="student-frame" title="Student interactive demo" height="800" sandbox="allow-scripts allow-downloads" referrerpolicy="no-referrer" hidden></iframe>
+    </section>
   </main>
   <footer><span>EE 216 · Interactive demos</span></footer>
 </body>
