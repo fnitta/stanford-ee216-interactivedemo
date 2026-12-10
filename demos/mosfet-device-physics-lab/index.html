@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOSFET Device Physics Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- KaTeX 0.16.11 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #1E3A8A;
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+      transition: transform 0.1s ease, background-color 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #2563EB;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #1E3A8A;
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+    }
+    .katex {
+      font-size: 0.96em;
+    }
+    .katex-display {
+      margin: 0.18em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Custom thin scrollbars for compact panels */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] font-sans antialiased lg:h-screen lg:overflow-hidden flex flex-col selection:bg-blue-500/15">
+  <!-- Slim Single-Row Header -->
+  <header class="shrink-0 bg-white border-b border-[#E2E8F0] px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5">
+      <div class="w-7 h-7 rounded-lg bg-[#1E3A8A] flex items-center justify-center text-white font-mono font-bold text-[11px] tracking-tight">
+        MOS
+      </div>
+      <h1 class="text-sm sm:text-base font-bold tracking-tight text-[#0F172A]">
+        MOSFET Device Physics Lab
+      </h1>
+      <span class="hidden xl:inline-block text-[11px] font-mono text-slate-400 border-l border-slate-200 pl-2.5">
+        n-Channel · 300 K
+      </span>
+    </div>
+
+    <!-- 5 Operating Regime Presets -->
+    <div class="flex items-center gap-1.5 overflow-x-auto">
+      <button data-preset="accumulation" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 border border-[#E2E8F0] transition">
+        Accumulation
+      </button>
+      <button data-preset="subthreshold" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 border border-[#E2E8F0] transition">
+        Subthreshold
+      </button>
+      <button data-preset="linear" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 border border-[#E2E8F0] transition">
+        Linear / Triode
+      </button>
+      <button data-preset="saturation" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-[#1E3A8A] border border-blue-300 transition">
+        Saturation
+      </button>
+      <button data-preset="velsat" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 border border-[#E2E8F0] transition">
+        Velocity Sat
+      </button>
+      <span id="customPresetTag" class="hidden px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-slate-100 text-slate-500 border border-slate-200">
+        Custom
+      </span>
+    </div>
+
+    <!-- Concise Regime Status Badge -->
+    <div class="flex items-center gap-2">
+      <div id="regimeBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold border flex items-center gap-1.5 bg-sky-50 text-[#0284C7] border-sky-200">
+        <span id="regimeDot" class="w-1.5 h-1.5 rounded-full bg-[#0284C7]"></span>
+        <span id="regimeLabel">Saturation</span>
+      </div>
+      <button id="toggleAnimBtn" type="button" class="px-2 py-1 rounded-lg text-xs font-mono text-slate-600 hover:bg-slate-100 border border-[#E2E8F0] transition" title="Toggle electron drift animation">
+        <span id="animIcon">⏸</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 3-Column Desktop Viewport Grid: 270px | 1fr | 340px -->
+  <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[270px_1fr_340px] gap-3 p-3 overflow-y-auto lg:overflow-hidden">
+    
+    <!-- COLUMN 1: STREAMLINED LEFT CONTROL RAIL (270px) -->
+    <aside class="bg-white rounded-xl border border-[#E2E8F0] p-3 flex flex-col justify-between gap-3 lg:overflow-y-auto thin-scroll">
+      <div class="space-y-3">
+        <!-- Terminal Biases -->
+        <div>
+          <div class="flex items-center justify-between mb-2 pb-1 border-b border-slate-100">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#1E3A8A]">Terminal Biases</span>
+            <span class="text-[10px] font-mono text-slate-400">V<sub>S</sub> = 0 V</span>
+          </div>
+          <div class="space-y-2.5">
+            <!-- V_GS -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="vgsSlider" class="font-medium text-slate-700"><span class="katex-inline" data-tex="V_{GS}"></span></label>
+                <span id="vgsVal" class="font-mono text-[11px] font-semibold text-[#1E3A8A]">1.50 V</span>
+              </div>
+              <input id="vgsSlider" type="range" min="-1.0" max="3.0" step="0.01" value="1.50" class="w-full" />
+            </div>
+
+            <!-- V_DS -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="vdsSlider" class="font-medium text-slate-700"><span class="katex-inline" data-tex="V_{DS}"></span></label>
+                <span id="vdsVal" class="font-mono text-[11px] font-semibold text-[#D97706]">1.80 V</span>
+              </div>
+              <input id="vdsSlider" type="range" min="0.0" max="3.0" step="0.01" value="1.80" class="w-full" />
+            </div>
+
+            <!-- V_BS -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="vbsSlider" class="font-medium text-slate-700"><span class="katex-inline" data-tex="V_{BS}"></span></label>
+                <span id="vbsVal" class="font-mono text-[11px] font-semibold text-[#7C3AED]">0.00 V</span>
+              </div>
+              <input id="vbsSlider" type="range" min="-2.0" max="0.0" step="0.05" value="0.00" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Device Parameters -->
+        <div>
+          <div class="flex items-center justify-between mb-2 pb-1 border-b border-slate-100">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#1E3A8A]">Device Parameters</span>
+            <button id="resetParamsBtn" type="button" class="text-[10px] font-medium text-[#2563EB] hover:underline">Reset</button>
+          </div>
+          <div class="space-y-2.5">
+            <!-- N_A -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="naSlider" class="font-medium text-slate-700"><span class="katex-inline" data-tex="N_A"></span></label>
+                <span id="naVal" class="font-mono text-[11px] font-semibold text-slate-800">1.0×10<sup>17</sup> cm<sup>-3</sup></span>
+              </div>
+              <input id="naSlider" type="range" min="15" max="18" step="0.05" value="17" class="w-full" />
+            </div>
+
+            <!-- x_ox -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="xoxSlider" class="font-medium text-slate-700"><span class="katex-inline" data-tex="x_{\text{ox}}"></span></label>
+                <span id="xoxVal" class="font-mono text-[11px] font-semibold text-slate-800">4.0 nm</span>
+              </div>
+              <input id="xoxSlider" type="range" min="1.0" max="20.0" step="0.5" value="4.0" class="w-full" />
+            </div>
+
+            <!-- L -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="lSlider" class="font-medium text-slate-700"><span class="katex-inline" data-tex="L"></span></label>
+                <span id="lVal" class="font-mono text-[11px] font-semibold text-slate-800">1.00 μm</span>
+              </div>
+              <input id="lSlider" type="range" min="0" max="100" step="1" value="84" class="w-full" />
+            </div>
+
+            <!-- W -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="wSlider" class="font-medium text-slate-700"><span class="katex-inline" data-tex="W"></span></label>
+                <span id="wVal" class="font-mono text-[11px] font-semibold text-slate-800">5.0 μm</span>
+              </div>
+              <input id="wSlider" type="range" min="1.0" max="10.0" step="0.5" value="5.0" class="w-full" />
+            </div>
+
+            <!-- V_FB -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="vfbSlider" class="font-medium text-slate-700"><span class="katex-inline" data-tex="V_{FB}"></span></label>
+                <span id="vfbVal" class="font-mono text-[11px] font-semibold text-slate-800">-0.80 V</span>
+              </div>
+              <input id="vfbSlider" type="range" min="-0.90" max="0.50" step="0.02" value="-0.80" class="w-full" />
+            </div>
+
+            <!-- mu_e -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="mueSlider" class="font-medium text-slate-700"><span class="katex-inline" data-tex="\mu_e"></span></label>
+                <span id="mueVal" class="font-mono text-[11px] font-semibold text-slate-800">400 cm<sup>2</sup>/V·s</span>
+              </div>
+              <input id="mueSlider" type="range" min="100" max="800" step="10" value="400" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Model Switches -->
+        <div class="pt-1 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium">
+            <input id="toggleCLM" type="checkbox" checked class="rounded accent-[#1E3A8A]" />
+            <span>CLM (<span class="katex-inline" data-tex="\lambda"></span>)</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium">
+            <input id="toggleVelSat" type="checkbox" class="rounded accent-[#1E3A8A]" />
+            <span>Vel. Sat (<span class="katex-inline" data-tex="v_{\text{sat}}"></span>)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Compact Key Metrics Strip (4 Essential Live Values) -->
+      <div class="pt-2 border-t border-[#E2E8F0]">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Key Metrics</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <div class="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1.5">
+            <div class="text-[10px] text-slate-500"><span class="katex-inline" data-tex="V_T"></span></div>
+            <div id="kpiVt" class="text-xs font-mono font-bold text-[#1E3A8A]">0.205 V</div>
+          </div>
+          <div class="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1.5">
+            <div class="text-[10px] text-slate-500"><span class="katex-inline" data-tex="V_{DS\text{sat}}"></span></div>
+            <div id="kpiVdssat" class="text-xs font-mono font-bold text-[#D97706]">1.295 V</div>
+          </div>
+          <div class="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1.5">
+            <div class="text-[10px] text-slate-500"><span class="katex-inline" data-tex="I_D"></span></div>
+            <div id="kpiId" class="text-xs font-mono font-bold text-[#0284C7]">1.45 mA</div>
+          </div>
+          <div class="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1.5">
+            <div class="text-[10px] text-slate-500"><span class="katex-inline" data-tex="g_m"></span></div>
+            <div id="kpiGm" class="text-xs font-mono font-bold text-[#2563EB]">2.24 mS</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- COLUMN 2: FOCUSED CENTER STAGE (1fr) -->
+    <main class="min-w-0 flex flex-col gap-3 lg:h-full lg:overflow-hidden">
+      <!-- Top: 1-Line Regime Physics Summary Banner -->
+      <div id="regimeSummaryBanner" class="shrink-0 bg-white rounded-xl border border-[#E2E8F0] px-3.5 py-2 text-xs text-slate-700 truncate">
+        Loading regime summary...
+      </div>
+
+      <!-- Middle: 2-Column Visual Stage (2D Cross-Section + Vertical Band Diagram) -->
+      <div class="grid grid-cols-1 md:grid-cols-[1.45fr_1fr] gap-3 h-[240px] lg:h-[46%] shrink-0">
+        <!-- 2D MOSFET Cross-Section Canvas -->
+        <section class="bg-white rounded-xl border border-[#E2E8F0] p-2.5 flex flex-col min-h-0">
+          <div class="flex items-center justify-between gap-2 mb-1.5 shrink-0">
+            <h2 class="text-xs font-bold text-[#0F172A]">2D MOSFET Cross-Section</h2>
+            <div class="flex items-center gap-2.5 text-[10px] font-mono text-slate-500">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#0284C7] inline-block"></span><span class="katex-inline" data-tex="Q_i"></span></span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-[#D97706] inline-block"></span>N<sup>+</sup></span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-violet-100 border border-[#7C3AED] inline-block"></span><span class="katex-inline" data-tex="x_d(y)"></span></span>
+            </div>
+          </div>
+          <div class="relative flex-1 min-h-0 rounded-lg overflow-hidden border border-slate-100 bg-white">
+            <canvas id="mosfetCanvas"></canvas>
+          </div>
+        </section>
+
+        <!-- Vertical Band Diagram Canvas -->
+        <section class="bg-white rounded-xl border border-[#E2E8F0] p-2.5 flex flex-col min-h-0">
+          <div class="flex items-center justify-between gap-2 mb-1.5 shrink-0">
+            <h2 class="text-xs font-bold text-[#0F172A]">Vertical Energy Bands</h2>
+            <span class="text-[11px] font-mono text-slate-500">
+              <span class="katex-inline" data-tex="\phi_s ="></span> <span id="phisReadout" class="font-semibold text-slate-800">0.85 V</span>
+            </span>
+          </div>
+          <div class="relative flex-1 min-h-0 rounded-lg overflow-hidden border border-slate-100 bg-white">
+            <canvas id="bandCanvas"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <!-- Bottom: Tabbed Single Plot Area -->
+      <section class="bg-white rounded-xl border border-[#E2E8F0] p-2.5 flex flex-col flex-1 min-h-[250px] lg:min-h-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
+          <!-- Plot Switcher Tabs -->
+          <div class="inline-flex rounded-lg bg-[#F8FAFC] p-0.5 border border-[#E2E8F0] text-xs">
+            <button data-plot-tab="idvds" class="plot-tab px-2.5 py-1 rounded-md font-semibold bg-white text-[#1E3A8A] border border-[#E2E8F0] shadow-2xs transition">
+              <span class="katex-inline" data-tex="I_D - V_{DS}"></span> Output
+            </button>
+            <button data-plot-tab="idvgs" class="plot-tab px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">
+              <span class="katex-inline" data-tex="I_D - V_{GS}"></span> Transfer
+            </button>
+            <button data-plot-tab="profiles" class="plot-tab px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">
+              Channel Profiles (<span class="katex-inline" data-tex="y \in [0,L]"></span>)
+            </button>
+          </div>
+
+          <!-- Context Sub-Controls for Active Tab -->
+          <div id="plotSubControls" class="flex items-center gap-2 text-xs">
+            <!-- Linear / Semilog toggle shown only on Transfer tab -->
+            <div id="transferScaleToggle" class="hidden inline-flex rounded-lg bg-[#F8FAFC] p-0.5 border border-[#E2E8F0] text-[11px]">
+              <button id="scaleLinearBtn" type="button" class="px-2 py-0.5 rounded-md font-semibold bg-white text-[#1E3A8A] border border-[#E2E8F0]">Linear</button>
+              <button id="scaleLogBtn" type="button" class="px-2 py-0.5 rounded-md font-medium text-slate-500">Log (Subthreshold)</button>
+            </div>
+            <span id="plotContextReadout" class="font-mono text-[11px] text-slate-500">
+              Q = (1.80 V, 1.45 mA)
+            </span>
+          </div>
+        </div>
+
+        <!-- Unified Plot Canvas Container -->
+        <div class="relative flex-1 min-h-0 rounded-lg overflow-hidden border border-slate-100 bg-white">
+          <canvas id="mainPlotCanvas"></canvas>
+          <div id="plotTooltip" class="hidden absolute pointer-events-none px-2.5 py-1 rounded-lg bg-white/95 text-slate-800 border border-slate-300 text-[11px] font-mono shadow-sm"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- COLUMN 3: CLEAN RIGHT EQUATIONS PANEL (340px) -->
+    <aside class="bg-white rounded-xl border border-[#E2E8F0] p-3 flex flex-col gap-2.5 lg:overflow-y-auto thin-scroll">
+      <div class="flex items-center justify-between pb-1.5 border-b border-[#E2E8F0] shrink-0">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">Governing Equations</h2>
+        <span id="eqRegimePill" class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-[#1E3A8A]">
+          Saturation
+        </span>
+      </div>
+
+      <!-- 4 Core Governing Equation Cards -->
+      <div id="equationsContainer" class="space-y-2.5 flex-1"></div>
+    </aside>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * MOSFET DEVICE PHYSICS LABORATORY — STREAMLINED SINGLE-VIEWPORT ENGINE
+     * ============================================================================
+     */
+
+    const PHYS = {
+      q: 1.60217663e-19,
+      kT_q: 0.025852,
+      ni: 1.0e10,
+      eps0: 8.8541878e-14,
+      epsSi: 11.7 * 8.8541878e-14,
+      epsOx: 3.9 * 8.8541878e-14,
+      vsat: 1.0e7,
+      Eg: 1.12,
+    };
+
+    const THEME = {
+      bgCanvas: '#FFFFFF',
+      gridLine: '#F1F5F9',
+      axisLine: '#CBD5E1',
+      textPrimary: '#0F172A',
+      textSecondary: '#475569',
+      navy: '#1E3A8A',
+      blue: '#2563EB',
+      amber: '#D97706',
+      amberLight: '#FEF3C7',
+      cyan: '#0284C7',
+      cyanLight: '#E0F2FE',
+      violet: '#7C3AED',
+      violetLight: '#EDE9FE',
+      rose: '#E11D48',
+    };
+
+    const state = {
+      VGS: 1.50,
+      VDS: 2.10,
+      VBS: 0.00,
+      NA: 1.0e17,
+      xox_nm: 4.0,
+      L_um: 1.00,
+      W_um: 5.0,
+      VFB: -0.80,
+      mue: 400,
+      enableCLM: true,
+      enableVelSat: false,
+      activePlotTab: 'idvds',     // 'idvds' | 'idvgs' | 'profiles'
+      transferLogScale: false,
+      animRunning: true,
+    };
+
+    const PRESETS = {
+      accumulation: { VGS: -0.95, VDS: 0.50, VBS: 0.0, L_um: 1.0, enableVelSat: false },
+      subthreshold: { VGS: 0.12, VDS: 1.20, VBS: 0.0, L_um: 1.0, enableVelSat: false },
+      linear: { VGS: 1.80, VDS: 0.45, VBS: 0.0, L_um: 1.0, enableVelSat: false },
+      saturation: { VGS: 1.50, VDS: 2.10, VBS: 0.0, L_um: 1.0, enableCLM: true, enableVelSat: false },
+      velsat: { VGS: 1.80, VDS: 1.60, VBS: 0.0, L_um: 0.045, enableCLM: true, enableVelSat: true },
+    };
+
+    // Electron particle pool for 2D channel visualization
+    const particles = [];
+    const NUM_PARTICLES = 75;
+    function initParticles() {
+      particles.length = 0;
+      for (let i = 0; i < NUM_PARTICLES; i++) {
+        particles.push({
+          u: Math.random(),
+          lane: Math.random(),
+        });
+      }
+    }
+
+    function sliderToL(val) {
+      const minL = 0.025;
+      const maxL = 2.0;
+      return minL * Math.pow(maxL / minL, val / 100);
+    }
+
+    function LToSlider(L_um) {
+      const minL = 0.025;
+      const maxL = 2.0;
+      return Math.round((100 * Math.log(L_um / minL)) / Math.log(maxL / minL));
+    }
+
+    /**
+     * Explicit KaTeX Helpers
+     */
+    function renderStaticInlineMath() {
+      if (!window.katex) return;
+      document.querySelectorAll('.katex-inline').forEach((el) => {
+        const tex = el.getAttribute('data-tex');
+        if (tex) {
+          window.katex.render(tex, el, { displayMode: false, throwOnError: false });
+        }
+      });
+    }
+
+    function renderMixedMathHTML(container, mixedString) {
+      container.innerHTML = '';
+      const parts = mixedString.split(/(\$[^$]+\$)/g);
+      parts.forEach((part) => {
+        if (part.startsWith('$') && part.endsWith('$') && part.length > 2) {
+          const tex = part.slice(1, -1);
+          const span = document.createElement('span');
+          span.className = 'inline-block align-baseline mx-0.5 text-[#0F172A]';
+          if (window.katex) {
+            window.katex.render(tex, span, { displayMode: false, throwOnError: false });
+          } else {
+            span.textContent = tex;
+          }
+          container.appendChild(span);
+        } else if (part.length > 0) {
+          const textWrapper = document.createElement('span');
+          textWrapper.innerHTML = part;
+          container.appendChild(textWrapper);
+        }
+      });
+    }
+
+    function fmtEng(val, unit, decimals = 2) {
+      if (!isFinite(val)) return `∞ ${unit}`;
+      const abs = Math.abs(val);
+      if (abs === 0) return `0.00 ${unit}`;
+      if (abs >= 1e9) return `${(val / 1e9).toFixed(decimals)} G${unit}`;
+      if (abs >= 1e6) return `${(val / 1e6).toFixed(decimals)} M${unit}`;
+      if (abs >= 1e3) return `${(val / 1e3).toFixed(decimals)} k${unit}`;
+      if (abs >= 1) return `${val.toFixed(decimals)} ${unit}`;
+      if (abs >= 1e-3) return `${(val * 1e3).toFixed(decimals)} m${unit}`;
+      if (abs >= 1e-6) return `${(val * 1e6).toFixed(decimals)} μ${unit}`;
+      if (abs >= 1e-9) return `${(val * 1e9).toFixed(decimals)} n${unit}`;
+      if (abs >= 1e-12) return `${(val * 1e12).toFixed(decimals)} p${unit}`;
+      return `${val.toExponential(1)} ${unit}`;
+    }
+
+    function fmtEngLatex(val, unitLatex, decimals = 2) {
+      if (!isFinite(val)) return `\\infty\\text{ ${unitLatex}}`;
+      const abs = Math.abs(val);
+      if (abs === 0) return `0.00\\text{ ${unitLatex}}`;
+      if (abs >= 1e6) return `${(val / 1e6).toFixed(decimals)}\\text{ M}${unitLatex}`;
+      if (abs >= 1e3) return `${(val / 1e3).toFixed(decimals)}\\text{ k}${unitLatex}`;
+      if (abs >= 1) return `${val.toFixed(decimals)}\\text{ ${unitLatex}}`;
+      if (abs >= 1e-3) return `${(val * 1e3).toFixed(decimals)}\\text{ m}${unitLatex}`;
+      if (abs >= 1e-6) return `${(val * 1e6).toFixed(decimals)}\\,\\mu\\text{${unitLatex}}`;
+      if (abs >= 1e-9) return `${(val * 1e9).toFixed(decimals)}\\text{ n}${unitLatex}`;
+      if (abs >= 1e-12) return `${(val * 1e12).toFixed(decimals)}\\text{ p}${unitLatex}`;
+      return `${val.toExponential(1)}\\text{ ${unitLatex}}`;
+    }
+
+    /**
+     * Core Semiconductor Device Physics Solver
+     */
+    function computeDevicePhysics(overrideVGS = null, overrideVDS = null) {
+      const VGS = overrideVGS !== null ? overrideVGS : state.VGS;
+      const VDS = overrideVDS !== null ? overrideVDS : state.VDS;
+      const VBS = state.VBS;
+      const NA = state.NA;
+      const xox = state.xox_nm * 1e-7; // cm
+      const L = state.L_um * 1e-4;     // cm
+      const W = state.W_um * 1e-4;     // cm
+      const VFB = state.VFB;
+      const mue = state.mue;
+
+      const Cox = PHYS.epsOx / xox;
+      const phif = PHYS.kT_q * Math.log(NA / PHYS.ni);
+      const phisT = 2.0 * phif;
+      const gamma = Math.sqrt(2.0 * PHYS.q * PHYS.epsSi * NA) / Cox;
+
+      const VSB = -VBS;
+      const xd_max = Math.sqrt((2.0 * PHYS.epsSi * (phisT + VSB)) / (PHYS.q * NA));
+      const VT = VFB + phisT + gamma * Math.sqrt(phisT + VSB);
+      const VGB = VGS - VBS;
+
+      // Surface potential phi_s at source end (y = 0)
+      let phis_source = 0.0;
+      if (VGB < VFB) {
+        const vacc = VFB - VGB;
+        phis_source = Math.max(-0.35, -PHYS.kT_q * Math.log(1 + (Cox * vacc) / (PHYS.q * PHYS.ni * 1e-6)));
+      } else if (VGS < VT) {
+        const disc = gamma * gamma + 4.0 * (VGB - VFB);
+        const sqrtPhis = (-gamma + Math.sqrt(Math.max(0, disc))) / 2.0;
+        phis_source = Math.min(phisT + VSB, sqrtPhis * sqrtPhis);
+      } else {
+        const vov = VGS - VT;
+        phis_source = phisT + VSB + PHYS.kT_q * Math.log(1 + vov / PHYS.kT_q);
+      }
+
+      const xd_source = phis_source > 0 ? Math.sqrt((2.0 * PHYS.epsSi * phis_source) / (PHYS.q * NA)) : 0;
+
+      const Cdep = PHYS.epsSi / Math.max(xd_max, 1e-7);
+      const m_body = 1.0 + Cdep / Cox;
+      const S_mV_dec = m_body * PHYS.kT_q * Math.log(10) * 1000;
+
+      const lambda_CLM = state.enableCLM ? 0.045 / state.L_um : 0.0;
+      const E_crit = (2.0 * PHYS.vsat) / mue;
+      const V_crit = E_crit * L;
+
+      const Vov = Math.max(0, VGS - VT);
+      let VDSsat = Vov;
+      if (state.enableVelSat && Vov > 0) {
+        VDSsat = (Vov * V_crit) / (Vov + V_crit);
+      }
+
+      const k_prime = mue * Cox * (W / L);
+      let ID = 0.0;
+      let regime = 'Subthreshold';
+      let deltaL = 0.0;
+
+      const I_sub0 = mue * Cox * (W / L) * (m_body - 1.0) * (PHYS.kT_q * PHYS.kT_q);
+      const V_sub_eff = Math.min(VGS - VT, 0.0);
+      const ID_sub = I_sub0 * Math.exp(V_sub_eff / (m_body * PHYS.kT_q)) * (1.0 - Math.exp(-VDS / PHYS.kT_q));
+
+      if (VGB < VFB) {
+        regime = 'Accumulation';
+        ID = 0.0;
+      } else if (VGS <= VT) {
+        regime = 'Subthreshold';
+        ID = ID_sub;
+      } else {
+        const vds_eff = Math.min(VDS, VDSsat);
+        const clmFactor = state.enableCLM && VDS > VDSsat ? 1.0 + lambda_CLM * (VDS - VDSsat) : 1.0;
+
+        if (state.enableVelSat) {
+          const denom = 1.0 + vds_eff / V_crit;
+          ID = (k_prime / denom) * (Vov * vds_eff - 0.5 * vds_eff * vds_eff) * clmFactor + I_sub0 * (1.0 - Math.exp(-VDS / PHYS.kT_q));
+        } else {
+          ID = k_prime * (Vov * vds_eff - 0.5 * vds_eff * vds_eff) * clmFactor + I_sub0 * (1.0 - Math.exp(-VDS / PHYS.kT_q));
+        }
+
+        if (VDS < VDSsat) {
+          regime = 'Linear / Triode';
+        } else {
+          regime = state.enableVelSat ? 'Velocity Sat' : 'Saturation';
+        }
+
+        if (state.enableCLM && VDS > VDSsat) {
+          const ratio = (lambda_CLM * (VDS - VDSsat)) / (1.0 + lambda_CLM * (VDS - VDSsat));
+          deltaL = Math.min(0.42 * L, L * ratio);
+        }
+      }
+
+      const Leff = Math.max(0.1 * L, L - deltaL);
+
+      // Small-signal gm & go
+      let gm = 0.0;
+      let go = 0.0;
+      if (VGB < VFB) {
+        gm = 0.0;
+        go = 0.0;
+      } else if (VGS <= VT) {
+        gm = ID / (m_body * PHYS.kT_q);
+        go = VDS < 0.1 ? (ID / PHYS.kT_q) * Math.exp(-VDS / PHYS.kT_q) : ID * 0.01;
+      } else if (VDS < VDSsat) {
+        if (state.enableVelSat) {
+          const denom = 1.0 + VDS / V_crit;
+          gm = (k_prime * VDS) / denom;
+          go = (k_prime * (Vov - VDS)) / denom - ID / (V_crit * denom);
+        } else {
+          gm = k_prime * VDS;
+          go = k_prime * (Vov - VDS);
+        }
+      } else {
+        const clmFactor = state.enableCLM ? 1.0 + lambda_CLM * (VDS - VDSsat) : 1.0;
+        if (state.enableVelSat) {
+          const dVDSsat_dVGS = Math.pow(V_crit / (Vov + V_crit), 2);
+          gm = W * Cox * PHYS.vsat * (1.0 - dVDSsat_dVGS) * clmFactor;
+        } else {
+          gm = k_prime * Vov * clmFactor;
+        }
+        go = state.enableCLM ? (ID / clmFactor) * lambda_CLM : 0.0;
+      }
+
+      // Spatial Profiles along y in [0, L]
+      const N_pts = 81;
+      const yNorm = [];
+      const Qi_profile = [];
+      const Vy_profile = [];
+      const Ey_profile = [];
+      const ve_profile = [];
+      const xd_profile = [];
+
+      const vds_ch = Math.min(VDS, VDSsat);
+      const yPinchNorm = Leff / L;
+
+      for (let i = 0; i < N_pts; i++) {
+        const u = i / (N_pts - 1);
+        yNorm.push(u);
+
+        let Vy = 0.0;
+        let Qi_uC = 0.0;
+        let Ey_kVcm = 0.0;
+        let ve_1e6 = 0.0;
+        let xd_nm = xd_source * 1e7;
+
+        if (VGS <= VT) {
+          Vy = VDS * u;
+          const Qsub = Cox * PHYS.kT_q * Math.exp((VGS - VT - m_body * Vy) / (m_body * PHYS.kT_q));
+          Qi_uC = VGB < VFB ? 0.0 : Qsub * 1e6;
+          Ey_kVcm = (VDS / L) * 1e-3;
+          ve_1e6 = Math.min(PHYS.vsat, mue * (VDS / L)) * 1e-6;
+          const phi_local = Math.max(0, phis_source + Vy);
+          xd_nm = Math.sqrt((2.0 * PHYS.epsSi * phi_local) / (PHYS.q * NA)) * 1e7;
+        } else {
+          if (u <= yPinchNorm) {
+            const s = u / Math.max(yPinchNorm, 1e-4);
+            const term = 2.0 * Vov * vds_ch - vds_ch * vds_ch;
+            const underRoot = Math.max(0, Vov * Vov - term * s);
+            Vy = Vov - Math.sqrt(underRoot);
+
+            const localVov = Math.max(0, Vov - Vy);
+            Qi_uC = Cox * localVov * 1e6;
+
+            const denomRoot = Math.max(0.03 * Vov, Math.sqrt(underRoot));
+            const Ey_Vcm = term / (2.0 * Leff * denomRoot);
+            Ey_kVcm = Ey_Vcm * 1e-3;
+
+            if (state.enableVelSat) {
+              ve_1e6 = ((mue * Ey_Vcm) / (1.0 + Ey_Vcm / E_crit)) * 1e-6;
+            } else {
+              ve_1e6 = Math.min(PHYS.vsat * 1.5, mue * Ey_Vcm) * 1e-6;
+            }
+          } else {
+            const sPost = (u - yPinchNorm) / Math.max(1.0 - yPinchNorm, 1e-4);
+            Vy = vds_ch + (VDS - vds_ch) * (sPost * sPost);
+            Qi_uC = 0.0;
+            const Ey_Vcm = ((VDS - vds_ch) / Math.max(deltaL, 1e-6)) * (0.5 + sPost);
+            Ey_kVcm = Ey_Vcm * 1e-3;
+            ve_1e6 = PHYS.vsat * 1e-6;
+          }
+
+          const phi_local = phisT + VSB + Vy;
+          xd_nm = Math.sqrt((2.0 * PHYS.epsSi * phi_local) / (PHYS.q * NA)) * 1e7;
+        }
+
+        Vy_profile.push(Vy);
+        Qi_profile.push(Qi_uC);
+        Ey_profile.push(Ey_kVcm);
+        ve_profile.push(ve_1e6);
+        xd_profile.push(xd_nm);
+      }
+
+      return {
+        VGS, VDS, VBS, VGB, NA, xox, L, W, VFB, mue,
+        Cox, phif, phisT, gamma, VT, Vov, VDSsat,
+        phis_source, xd_source, xd_max, m_body, S_mV_dec,
+        lambda_CLM, E_crit, V_crit,
+        ID, regime, deltaL, Leff,
+        gm, go,
+        profiles: { yNorm, Qi_profile, Vy_profile, Ey_profile, ve_profile, xd_profile },
+      };
+    }
+
+    /**
+     * Updates Key Metrics, 1-Line Regime Summary, and 4 Governing Equation Cards
+     */
+    function updateDashboardAndEquations(res) {
+      // 1. Key Metrics Strip (4 Essential Live Values)
+      document.getElementById('kpiVt').textContent = `${res.VT.toFixed(3)} V`;
+      document.getElementById('kpiVdssat').textContent = res.VGS > res.VT ? `${res.VDSsat.toFixed(3)} V` : '0.000 V';
+      document.getElementById('kpiId').textContent = fmtEng(res.ID, 'A', 2);
+      document.getElementById('kpiGm').textContent = fmtEng(res.gm, 'S', 2);
+      document.getElementById('phisReadout').textContent = `${res.phis_source.toFixed(2)} V`;
+
+      // Update Plot Context Readout
+      const ctxReadout = document.getElementById('plotContextReadout');
+      if (state.activePlotTab === 'idvds') {
+        ctxReadout.textContent = `Q = (${res.VDS.toFixed(2)} V, ${fmtEng(res.ID, 'A', 2)})`;
+      } else if (state.activePlotTab === 'idvgs') {
+        ctxReadout.textContent = `V_DS = ${res.VDS.toFixed(2)} V · S = ${res.S_mV_dec.toFixed(0)} mV/dec`;
+      } else {
+        ctxReadout.textContent = `L = ${state.L_um.toFixed(2)} μm · ΔL = ${(res.deltaL * 1e7).toFixed(0)} nm`;
+      }
+
+      // 2. Regime Badge & 1-Line Summary Banner
+      const badge = document.getElementById('regimeBadge');
+      const dot = document.getElementById('regimeDot');
+      const label = document.getElementById('regimeLabel');
+      const eqPill = document.getElementById('eqRegimePill');
+      const summaryBanner = document.getElementById('regimeSummaryBanner');
+
+      label.textContent = res.regime;
+      eqPill.textContent = res.regime;
+
+      let oneLineSummary = '';
+      let idCardTitle = '3. Drain Current';
+      let idSymbolic = '';
+      let idEvaluated = '';
+
+      if (res.regime === 'Accumulation') {
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border flex items-center gap-1.5 bg-amber-50 text-[#D97706] border-amber-200';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#D97706]';
+        oneLineSummary = `<strong>Accumulation ($V_{GB} < V_{FB}$):</strong> Holes accumulate at the $\\text{Si/SiO}_2$ surface ($\\phi_s = ${res.phis_source.toFixed(2)}\\text{ V} < 0$); channel is off ($I_D = 0$).`;
+        idCardTitle = '3. Drain Current (Cutoff)';
+        idSymbolic = `I_D = 0 \\quad (V_{GB} < V_{FB})`;
+        idEvaluated = `I_D = \\mathbf{0.00\\text{ A}}`;
+      } else if (res.regime === 'Subthreshold') {
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border flex items-center gap-1.5 bg-violet-50 text-[#7C3AED] border-violet-200';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#7C3AED]';
+        oneLineSummary = `<strong>Subthreshold ($V_{GS} < V_T$):</strong> Depletion width $x_d = ${(res.xd_source * 1e7).toFixed(0)}\\text{ nm}$; diffusion current scales exponentially with $S = ${res.S_mV_dec.toFixed(0)}\\text{ mV/dec}$.`;
+        idCardTitle = '3. Drain Current (Subthreshold)';
+        idSymbolic = `I_D = I_{D0}\\,e^{\\frac{V_{GS}-V_T}{m k_B T/q}}\\left(1 - e^{-\\frac{q V_{DS}}{k_B T}}\\right)`;
+        idEvaluated = `I_D = \\mathbf{${fmtEngLatex(res.ID, 'A', 2)}} \\quad (m = ${res.m_body.toFixed(2)})`;
+      } else if (res.regime === 'Linear / Triode') {
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border flex items-center gap-1.5 bg-sky-50 text-[#0284C7] border-sky-200';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#0284C7]';
+        oneLineSummary = `<strong>Linear / Triode ($V_{GS} > V_T,\\; V_{DS} < V_{DS\\text{sat}}$):</strong> Continuous inversion sheet ($|Q_i(L)| = ${res.profiles.Qi_profile[80].toFixed(2)}\\;\\mu\\text{C/cm}^2$) links Source and Drain.`;
+        idCardTitle = '3. Drain Current (Linear)';
+        idSymbolic = state.enableVelSat
+          ? `I_D = \\frac{\\mu_e C_{\\text{ox}} \\frac{W}{L}}{1 + \\frac{V_{DS}}{\\mathcal{E}_{\\text{crit}} L}}\\left[(V_{GS}-V_T)V_{DS} - \\frac{1}{2}V_{DS}^2\\right]`
+          : `I_D = \\mu_e C_{\\text{ox}} \\frac{W}{L}\\left[(V_{GS}-V_T)V_{DS} - \\frac{1}{2}V_{DS}^2\\right]`;
+        idEvaluated = `I_D = \\mathbf{${fmtEngLatex(res.ID, 'A', 2)}}`;
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border flex items-center gap-1.5 bg-blue-50 text-[#1E3A8A] border-blue-200';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#2563EB]';
+        oneLineSummary = `<strong>${res.regime} ($V_{DS} \\ge V_{DS\\text{sat}} = ${res.VDSsat.toFixed(2)}\\text{ V}$):</strong> Channel pinches off at $L_{\\text{eff}}$ ($\\Delta L = ${(res.deltaL * 1e7).toFixed(0)}\\text{ nm}$), saturating $I_D$ at ${fmtEngLatex(res.ID, 'A', 2)}.`;
+        idCardTitle = state.enableVelSat ? '3. Drain Current (Velocity Sat.)' : '3. Drain Current (Saturation)';
+        idSymbolic = state.enableVelSat
+          ? `I_{D\\text{sat}} = W C_{\\text{ox}}(V_{GS}-V_T-V_{DS\\text{sat}})v_{\\text{sat}}(1+\\lambda\\Delta V_{DS})`
+          : `I_{D\\text{sat}} = \\frac{1}{2}\\mu_e C_{\\text{ox}}\\frac{W}{L}(V_{GS}-V_T)^2\\left[1+\\lambda(V_{DS}-V_{DS\\text{sat}})\\right]`;
+        idEvaluated = `I_D = \\mathbf{${fmtEngLatex(res.ID, 'A', 2)}}`;
+      }
+
+      renderMixedMathHTML(summaryBanner, oneLineSummary);
+
+      // 3. Render the 4 Clean Governing Equation Cards
+      const cardsData = [
+        {
+          title: '1. Threshold Voltage & Body Effect',
+          accent: 'border-l-[#1E3A8A]',
+          symbolic: `V_T = V_{FB} + 2\\phi_F + \\gamma\\sqrt{2\\phi_F - V_{BS}}`,
+          evaluated: `V_T = ${res.VFB.toFixed(2)} + ${(2 * res.phif).toFixed(2)} + ${res.gamma.toFixed(2)}\\sqrt{${(2 * res.phif - res.VBS).toFixed(2)}} = \\mathbf{${res.VT.toFixed(3)}\\text{ V}}`,
+        },
+        {
+          title: '2. Inversion Charge & GCA',
+          accent: 'border-l-[#0284C7]',
+          symbolic: `Q_i(y) = -C_{\\text{ox}}\\left[V_{GS} - V_T - V(y)\\right]`,
+          evaluated: `|Q_i(0)| = \\mathbf{${res.profiles.Qi_profile[0].toFixed(2)}\\;\\mu\\text{C/cm}^2}, \\quad |Q_i(L)| = \\mathbf{${res.profiles.Qi_profile[80].toFixed(2)}\\;\\mu\\text{C/cm}^2}`,
+        },
+        {
+          title: idCardTitle,
+          accent: 'border-l-[#2563EB]',
+          symbolic: idSymbolic,
+          evaluated: idEvaluated,
+        },
+        {
+          title: '4. Small-Signal Parameters',
+          accent: 'border-l-[#7C3AED]',
+          symbolic: `g_m = \\left.\\frac{\\partial I_D}{\\partial V_{GS}}\\right|_{V_{DS}}, \\qquad g_o = \\left.\\frac{\\partial I_D}{\\partial V_{DS}}\\right|_{V_{GS}}`,
+          evaluated: `g_m = \\mathbf{${fmtEngLatex(res.gm, 'S', 2)}}, \\qquad g_o = \\mathbf{${fmtEngLatex(res.go, 'S', 2)}}`,
+        },
+      ];
+
+      const container = document.getElementById('equationsContainer');
+      container.innerHTML = '';
+
+      cardsData.forEach((c) => {
+        const card = document.createElement('div');
+        card.className = `rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] border-l-[3px] ${c.accent} px-3 py-2`;
+
+        const header = document.createElement('div');
+        header.className = 'text-[11px] font-semibold text-slate-600 mb-1';
+        header.textContent = c.title;
+        card.appendChild(header);
+
+        const symEl = document.createElement('div');
+        symEl.className = 'text-slate-600 text-xs overflow-x-auto';
+        card.appendChild(symEl);
+
+        const evalEl = document.createElement('div');
+        evalEl.className = 'text-[#0F172A] text-xs mt-1 pt-1 border-t border-slate-200/70 overflow-x-auto';
+        card.appendChild(evalEl);
+
+        if (window.katex) {
+          window.katex.render(c.symbolic, symEl, { displayMode: true, throwOnError: false });
+          window.katex.render(c.evaluated, evalEl, { displayMode: true, throwOnError: false });
+        } else {
+          symEl.textContent = c.symbolic;
+          evalEl.textContent = c.evaluated;
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    /**
+     * High-DPI Canvas Resizer
+     */
+    function prepareCanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(80, Math.floor(rect.width));
+      const h = Math.max(80, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    /**
+     * ============================================================================
+     * CANVAS 1: 2D MOSFET CROSS-SECTION (Clean & Uncluttered)
+     * ============================================================================
+     */
+    function drawMosfetCrossSection(res, dt) {
+      const canvas = document.getElementById('mosfetCanvas');
+      const { ctx, w, h } = prepareCanvas(canvas);
+
+      ctx.fillStyle = THEME.bgCanvas;
+      ctx.fillRect(0, 0, w, h);
+
+      const padX = 24;
+      const bodyTop = 64;
+      const bodyBottom = h - 22;
+      const bodyH = bodyBottom - bodyTop;
+
+      const toxPx = 5 + ((state.xox_nm - 1) / 19) * 12;
+      const oxTop = bodyTop - toxPx;
+      const gateTop = oxTop - 16;
+
+      const wellW = Math.max(46, w * 0.16);
+      const wellH = Math.min(54, bodyH * 0.44);
+      const chLeft = padX + wellW;
+      const chRight = w - padX - wellW;
+      const chW = chRight - chLeft;
+
+      // 1. p-Type Substrate
+      ctx.fillStyle = '#F1F5F9';
+      ctx.fillRect(padX, bodyTop, w - 2 * padX, bodyH);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(padX, bodyTop, w - 2 * padX, bodyH);
+
+      // 2. Depletion Region x_d(y) (Violet)
+      const maxXdRef = 140;
+      const scaleXd = (yd_nm) => Math.min(bodyH - 10, Math.max(8, (yd_nm / maxXdRef) * (bodyH * 0.58)));
+      const pts = res.profiles.xd_profile;
+      const xdS = scaleXd(pts[0]);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(padX, bodyTop + wellH + 10);
+      ctx.quadraticCurveTo(chLeft - 10, bodyTop + wellH + 14, chLeft, bodyTop + xdS);
+      for (let i = 0; i < pts.length; i++) {
+        const u = i / (pts.length - 1);
+        ctx.lineTo(chLeft + u * chW, bodyTop + scaleXd(pts[i]));
+      }
+      const drainSkirt = wellH + 10 + res.VDS * 5.0;
+      ctx.quadraticCurveTo(chRight + 10, bodyTop + drainSkirt, w - padX, bodyTop + drainSkirt);
+      ctx.lineTo(w - padX, bodyTop);
+      ctx.lineTo(padX, bodyTop);
+      ctx.closePath();
+
+      ctx.fillStyle = THEME.violetLight;
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = THEME.violet;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Accumulation Layer or Inversion Channel
+      const maxChThick = 18;
+      const qiMaxRef = 1.6;
+      const qPts = res.profiles.Qi_profile;
+
+      if (res.VGB < res.VFB) {
+        const accH = Math.min(13, 4 + (res.VFB - res.VGB) * 8);
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.55)';
+        ctx.fillRect(chLeft, bodyTop, chW, accH);
+      } else if (res.VGS > res.VT) {
+        ctx.beginPath();
+        ctx.moveTo(chLeft, bodyTop);
+        for (let i = 0; i < qPts.length; i++) {
+          const u = i / (qPts.length - 1);
+          const thick = qPts[i] > 0.005 ? Math.max(2, Math.min(maxChThick, (qPts[i] / qiMaxRef) * maxChThick)) : 0;
+          ctx.lineTo(chLeft + u * chW, bodyTop + thick);
+        }
+        ctx.lineTo(chRight, bodyTop);
+        ctx.closePath();
+
+        const chGrad = ctx.createLinearGradient(0, bodyTop, 0, bodyTop + maxChThick);
+        chGrad.addColorStop(0, 'rgba(2, 132, 199, 0.88)');
+        chGrad.addColorStop(1, 'rgba(2, 132, 199, 0.22)');
+        ctx.fillStyle = chGrad;
+        ctx.fill();
+
+        // Pinch-off marker ΔL
+        if (res.deltaL > 0) {
+          const pinchX = chLeft + (res.Leff / res.L) * chW;
+          ctx.save();
+          ctx.strokeStyle = THEME.rose;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([3, 2]);
+          ctx.beginPath();
+          ctx.moveTo(pinchX, bodyTop - 3);
+          ctx.lineTo(pinchX, bodyTop + 26);
+          ctx.stroke();
+
+          ctx.fillStyle = THEME.rose;
+          ctx.font = '600 9.5px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`ΔL=${(res.deltaL * 1e7).toFixed(0)}nm`, pinchX, bodyTop + 36);
+          ctx.restore();
+        }
+      }
+
+      // 4. n+ Source & Drain (Amber)
+      ctx.fillStyle = THEME.amberLight;
+      ctx.beginPath();
+      ctx.roundRect(padX, bodyTop, wellW, wellH, [0, 0, 10, 0]);
+      ctx.fill();
+      ctx.strokeStyle = THEME.amber;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.fillStyle = THEME.amberLight;
+      ctx.beginPath();
+      ctx.roundRect(chRight, bodyTop, wellW, wellH, [0, 0, 0, 10]);
+      ctx.fill();
+      ctx.strokeStyle = THEME.amber;
+      ctx.stroke();
+
+      ctx.fillStyle = '#92400E';
+      ctx.font = '700 10.5px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('n⁺ Source', padX + wellW / 2, bodyTop + 22);
+      ctx.fillText('n⁺ Drain', chRight + wellW / 2, bodyTop + 22);
+
+      // 5. Oxide (SiO2) & Gate (Navy)
+      ctx.fillStyle = THEME.cyanLight;
+      ctx.fillRect(chLeft - 4, oxTop, chW + 8, toxPx);
+      ctx.strokeStyle = '#7DD3FC';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(chLeft - 4, oxTop, chW + 8, toxPx);
+
+      ctx.fillStyle = THEME.navy;
+      ctx.beginPath();
+      ctx.roundRect(chLeft - 4, gateTop, chW + 8, oxTop - gateTop, [4, 4, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '600 9.5px JetBrains Mono, monospace';
+      ctx.fillText('Gate', w / 2, gateTop + (oxTop - gateTop) / 2 + 3);
+
+      // Top Gate bias label
+      ctx.fillStyle = THEME.textPrimary;
+      ctx.font = '600 10px JetBrains Mono, monospace';
+      ctx.fillText(`V_GS = ${res.VGS.toFixed(2)} V`, w / 2, 13);
+
+      // Bottom substrate label
+      ctx.fillStyle = THEME.textSecondary;
+      ctx.font = '500 10px JetBrains Mono, monospace';
+      ctx.fillText(`p-Si Substrate (V_BS = ${res.VBS.toFixed(2)} V)`, w / 2, bodyBottom - 6);
+
+      // 6. Animated Electron Drift Particles
+      const vPts = res.profiles.ve_profile;
+      if (res.VGS > res.VT) {
+        const visibleRatio = Math.min(1.0, Math.max(0.18, res.Vov / 1.5));
+        const activeCount = Math.floor(NUM_PARTICLES * visibleRatio);
+
+        for (let i = 0; i < activeCount; i++) {
+          const p = particles[i];
+          const idx = Math.min(qPts.length - 1, Math.floor(p.u * (qPts.length - 1)));
+          const localVe = vPts[idx];
+
+          if (state.animRunning && res.VDS > 0.005) {
+            const speedNorm = (localVe / 10.0) * 0.65 + 0.04;
+            p.u += speedNorm * dt;
+            if (p.u > 1.0) {
+              p.u -= 1.0;
+              p.lane = Math.random();
+            }
+          }
+
+          const px = chLeft + p.u * chW;
+          const localQi = qPts[idx];
+          const localThick = localQi > 0.005 ? Math.max(2.5, Math.min(maxChThick, (localQi / qiMaxRef) * maxChThick)) : 2.0;
+          const py = bodyTop + 1.5 + p.lane * (localThick - 2.5);
+
+          ctx.beginPath();
+          ctx.arc(px, py, 2.0, 0, Math.PI * 2);
+          ctx.fillStyle = p.u > res.Leff / res.L ? THEME.rose : '#FFFFFF';
+          ctx.fill();
+          ctx.lineWidth = 0.75;
+          ctx.strokeStyle = p.u > res.Leff / res.L ? '#9F1239' : '#0369A1';
+          ctx.stroke();
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * CANVAS 2: VERTICAL BAND DIAGRAM (E_C, E_i, E_V, E_F vs depth x)
+     * ============================================================================
+     */
+    function drawBandDiagram(res) {
+      const canvas = document.getElementById('bandCanvas');
+      const { ctx, w, h } = prepareCanvas(canvas);
+
+      ctx.fillStyle = THEME.bgCanvas;
+      ctx.fillRect(0, 0, w, h);
+
+      const padL = 20;
+      const padR = 14;
+      const padT = 22;
+      const padB = 18;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const xOxStart = padL + plotW * 0.22;
+      const xSiStart = padL + plotW * 0.38;
+      const xEnd = w - padR;
+
+      ctx.fillStyle = '#EFF6FF';
+      ctx.fillRect(padL, padT, xOxStart - padL, plotH);
+      ctx.fillStyle = THEME.cyanLight;
+      ctx.fillRect(xOxStart, padT, xSiStart - xOxStart, plotH);
+
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(xOxStart, padT);
+      ctx.lineTo(xOxStart, h - padB);
+      ctx.moveTo(xSiStart, padT);
+      ctx.lineTo(xSiStart, h - padB);
+      ctx.stroke();
+
+      ctx.fillStyle = THEME.textSecondary;
+      ctx.font = '600 9.5px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Gate', (padL + xOxStart) / 2, padT - 6);
+      ctx.fillText('SiO₂', (xOxStart + xSiStart) / 2, padT - 6);
+      ctx.fillText('p-Si (Depth x →)', (xSiStart + xEnd) / 2, padT - 6);
+
+      const eToY = (eV) => padT + plotH * 0.52 - eV * (plotH * 0.24);
+
+      const Ei_bulk = 0.0;
+      const Ec_bulk = Ei_bulk + PHYS.Eg / 2;
+      const Ev_bulk = Ei_bulk - PHYS.Eg / 2;
+      const EF_bulk = Ei_bulk - res.phif;
+
+      const phis = res.phis_source;
+      const Ec_surf = Ec_bulk - phis;
+      const Ev_surf = Ev_bulk - phis;
+
+      // Oxide Barrier
+      const Vox = res.VGB - res.VFB - phis;
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(xOxStart, eToY(Ec_surf + 0.72 + Vox * 0.42));
+      ctx.lineTo(xSiStart, eToY(Ec_surf + 0.72));
+      ctx.lineTo(xSiStart, eToY(Ev_surf - 0.72));
+      ctx.lineTo(xOxStart, eToY(Ev_surf - 0.72 + Vox * 0.42));
+      ctx.closePath();
+      ctx.stroke();
+
+      // Metal Fermi Level E_Fm
+      const yEFm = Math.max(padT + 10, Math.min(h - padB - 10, eToY(EF_bulk - res.VGB)));
+      ctx.fillStyle = 'rgba(30, 58, 138, 0.12)';
+      ctx.fillRect(padL, yEFm, xOxStart - padL, h - padB - yEFm);
+      ctx.strokeStyle = THEME.navy;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(padL, yEFm);
+      ctx.lineTo(xOxStart, yEFm);
+      ctx.stroke();
+
+      // Silicon Bands (E_C, E_i, E_V)
+      const siW = xEnd - xSiStart;
+      const xdFrac = phis > 0 ? Math.min(0.75, Math.max(0.24, (res.xd_source * 1e7) / 140)) : 0.30;
+
+      function plotSiBand(E_bulk, color, dash = []) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        for (let i = 0; i <= 45; i++) {
+          const t = i / 45;
+          let phi_x = 0;
+          if (t < xdFrac) {
+            const norm = 1 - t / xdFrac;
+            phi_x = phis * norm * norm;
+          }
+          const py = eToY(E_bulk - phi_x);
+          const px = xSiStart + t * siW;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      plotSiBand(Ec_bulk, THEME.cyan);
+      plotSiBand(Ei_bulk, '#94A3B8', [3, 3]);
+      plotSiBand(Ev_bulk, THEME.violet);
+
+      // Silicon Fermi Level E_F
+      const yEFs = eToY(EF_bulk);
+      ctx.save();
+      ctx.strokeStyle = THEME.amber;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(xSiStart, yEFs);
+      ctx.lineTo(xEnd, yEFs);
+      ctx.stroke();
+      ctx.restore();
+
+      // Clean Band Labels
+      ctx.font = '700 9.5px JetBrains Mono, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = THEME.cyan;
+      ctx.fillText('E_C', xEnd - 3, eToY(Ec_bulk) - 4);
+      ctx.fillStyle = '#64748B';
+      ctx.fillText('E_i', xEnd - 3, eToY(Ei_bulk) - 4);
+      ctx.fillStyle = THEME.amber;
+      ctx.fillText('E_F', xEnd - 3, yEFs - 4);
+      ctx.fillStyle = THEME.violet;
+      ctx.fillText('E_V', xEnd - 3, eToY(Ev_bulk) + 11);
+    }
+
+    /**
+     * ============================================================================
+     * CANVAS 3: UNIFIED TABBED PLOT STAGE (I_D-V_DS | I_D-V_GS | Channel Profiles)
+     * ============================================================================
+     */
+    let plotMeta = null;
+
+    function drawMainPlot(res) {
+      const canvas = document.getElementById('mainPlotCanvas');
+      const { ctx, w, h } = prepareCanvas(canvas);
+
+      ctx.fillStyle = THEME.bgCanvas;
+      ctx.fillRect(0, 0, w, h);
+
+      const padL = 56;
+      const padR = 22;
+      const padT = 18;
+      const padB = 34;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      // Grid
+      ctx.strokeStyle = THEME.gridLine;
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gy = padT + (i / 4) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(w - padR, gy);
+        ctx.stroke();
+      }
+      for (let i = 0; i <= 6; i++) {
+        const gx = padL + (i / 6) * plotW;
+        ctx.beginPath();
+        ctx.moveTo(gx, padT);
+        ctx.lineTo(gx, h - padB);
+        ctx.stroke();
+      }
+
+      // Axes
+      ctx.strokeStyle = THEME.axisLine;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, h - padB);
+      ctx.lineTo(w - padR, h - padB);
+      ctx.stroke();
+
+      if (state.activePlotTab === 'idvds') {
+        drawTabIdVds(ctx, w, h, padL, padR, padT, padB, plotW, plotH, res);
+      } else if (state.activePlotTab === 'idvgs') {
+        drawTabIdVgs(ctx, w, h, padL, padR, padT, padB, plotW, plotH, res);
+      } else {
+        drawTabProfiles(ctx, w, h, padL, padR, padT, padB, plotW, plotH, res);
+      }
+    }
+
+    function drawTabIdVds(ctx, w, h, padL, padR, padT, padB, plotW, plotH, res) {
+      const vdsMax = 3.0;
+      const vgsCurves = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
+      const maxRes = computeDevicePhysics(Math.max(3.0, res.VGS), vdsMax);
+      const idMax = Math.max(1e-5, maxRes.ID * 1.12);
+
+      const xMap = (v) => padL + (v / vdsMax) * plotW;
+      const yMap = (id) => padT + plotH - (id / idMax) * plotH;
+      plotMeta = { type: 'idvds', padL, padT, plotW, plotH, vdsMax, idMax };
+
+      // V_DSsat pinch-off locus (dashed amber)
+      ctx.save();
+      ctx.strokeStyle = THEME.amber;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      let started = false;
+      for (let vg = Math.max(res.VT, 0); vg <= 3.2; vg += 0.05) {
+        const pt = computeDevicePhysics(vg, 0);
+        if (pt.VDSsat <= vdsMax) {
+          const satPt = computeDevicePhysics(vg, pt.VDSsat);
+          const px = xMap(pt.VDSsat);
+          const py = yMap(satPt.ID);
+          if (!started) { ctx.moveTo(px, py); started = true; }
+          else ctx.lineTo(px, py);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Family of V_GS curves
+      vgsCurves.forEach((vg) => {
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const vd = (i / 60) * vdsMax;
+          const pt = computeDevicePhysics(vg, vd);
+          const px = xMap(vd);
+          const py = yMap(pt.ID);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        const endPt = computeDevicePhysics(vg, vdsMax);
+        if (endPt.ID > idMax * 0.04) {
+          ctx.fillStyle = '#64748B';
+          ctx.font = '500 9.5px JetBrains Mono, monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(`V_GS=${vg.toFixed(1)}V`, w - padR - 4, yMap(endPt.ID) - 4);
+        }
+      });
+
+      // Active V_GS curve
+      ctx.strokeStyle = THEME.cyan;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const vd = (i / 80) * vdsMax;
+        const pt = computeDevicePhysics(res.VGS, vd);
+        const px = xMap(vd);
+        const py = yMap(pt.ID);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Operating point Q
+      const qx = xMap(res.VDS);
+      const qy = yMap(res.ID);
+      ctx.beginPath();
+      ctx.arc(qx, qy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = THEME.cyan;
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Labels
+      ctx.fillStyle = THEME.textSecondary;
+      ctx.font = '500 10px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      for (let v = 0; v <= 3.0; v += 0.5) {
+        ctx.fillText(v.toFixed(1), xMap(v), h - padB + 14);
+      }
+      ctx.fillText('Drain-Source Voltage V_DS (V)', padL + plotW / 2, h - 5);
+
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        const val = (idMax * (4 - i)) / 4;
+        ctx.fillText(fmtEng(val, '', 1).trim(), padL - 6, padT + (i / 4) * plotH + 3);
+      }
+      ctx.save();
+      ctx.translate(14, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText('Drain Current I_D (A)', 0, 0);
+      ctx.restore();
+    }
+
+    function drawTabIdVgs(ctx, w, h, padL, padR, padT, padB, plotW, plotH, res) {
+      const vgsMin = -1.0;
+      const vgsMax = 3.0;
+      const isLog = state.transferLogScale;
+
+      const maxPt = computeDevicePhysics(vgsMax, res.VDS);
+      const idMax = Math.max(1e-5, maxPt.ID * 1.1);
+      const logMin = -12;
+      const logMax = Math.ceil(Math.log10(Math.max(1e-3, idMax)));
+
+      const xMap = (v) => padL + ((v - vgsMin) / (vgsMax - vgsMin)) * plotW;
+      const yMap = (id) => {
+        if (!isLog) return padT + plotH - (id / idMax) * plotH;
+        const safeId = Math.max(Math.pow(10, logMin), id);
+        return padT + plotH - ((Math.log10(safeId) - logMin) / (logMax - logMin)) * plotH;
+      };
+      plotMeta = { type: 'idvgs', padL, padT, plotW, plotH, vgsMin, vgsMax };
+
+      // Threshold V_T marker
+      if (res.VT >= vgsMin && res.VT <= vgsMax) {
+        const vtX = xMap(res.VT);
+        ctx.save();
+        ctx.strokeStyle = THEME.amber;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(vtX, padT);
+        ctx.lineTo(vtX, h - padB);
+        ctx.stroke();
+        ctx.fillStyle = '#B45309';
+        ctx.font = '600 10px JetBrains Mono, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`V_T = ${res.VT.toFixed(2)} V`, vtX + 5, padT + 13);
+        ctx.restore();
+      }
+
+      // Curve
+      ctx.strokeStyle = THEME.navy;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const vg = vgsMin + (i / 100) * (vgsMax - vgsMin);
+        const pt = computeDevicePhysics(vg, res.VDS);
+        const px = xMap(vg);
+        const py = yMap(pt.ID);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Operating point Q
+      const qx = xMap(res.VGS);
+      const qy = yMap(res.ID);
+      ctx.beginPath();
+      ctx.arc(qx, qy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = THEME.navy;
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Labels
+      ctx.fillStyle = THEME.textSecondary;
+      ctx.font = '500 10px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      for (let v = -1.0; v <= 3.0; v += 0.5) {
+        ctx.fillText(v.toFixed(1), xMap(v), h - padB + 14);
+      }
+      ctx.fillText('Gate-Source Voltage V_GS (V)', padL + plotW / 2, h - 5);
+
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        if (!isLog) {
+          const val = (idMax * (4 - i)) / 4;
+          ctx.fillText(fmtEng(val, '', 1).trim(), padL - 6, padT + (i / 4) * plotH + 3);
+        } else {
+          const expVal = logMax - ((logMax - logMin) * i) / 4;
+          ctx.fillText(`1e${Math.round(expVal)}`, padL - 6, padT + (i / 4) * plotH + 3);
+        }
+      }
+      ctx.save();
+      ctx.translate(14, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText(isLog ? 'log10(I_D) (A)' : 'Drain Current I_D (A)', 0, 0);
+      ctx.restore();
+    }
+
+    function drawTabProfiles(ctx, w, h, padL, padR, padT, padB, plotW, plotH, res) {
+      plotMeta = { type: 'profiles', padL, padT, plotW, plotH };
+      const { yNorm, Qi_profile, Vy_profile, Ey_profile } = res.profiles;
+
+      const series = [
+        {
+          label: '|Q_i(y)|',
+          unit: 'μC/cm²',
+          color: THEME.cyan,
+          data: Qi_profile,
+          maxVal: Math.max(0.5, Math.max(...Qi_profile) * 1.15),
+        },
+        {
+          label: 'V(y)',
+          unit: 'V',
+          color: THEME.amber,
+          data: Vy_profile,
+          maxVal: Math.max(0.5, Math.max(...Vy_profile) * 1.15),
+        },
+        {
+          label: '|E_y(y)|',
+          unit: 'kV/cm',
+          color: THEME.violet,
+          data: Ey_profile,
+          maxVal: Math.max(5.0, Math.max(...Ey_profile) * 1.15),
+        },
+      ];
+
+      series.forEach((s) => {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i < yNorm.length; i++) {
+          const px = padL + yNorm[i] * plotW;
+          const normVal = Math.min(1.0, Math.max(0.0, s.data[i] / s.maxVal));
+          const py = padT + plotH - normVal * plotH;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      });
+
+      // Top inline legend
+      let lx = padL + 8;
+      ctx.font = '600 10px JetBrains Mono, monospace';
+      ctx.textAlign = 'left';
+      series.forEach((s) => {
+        ctx.fillStyle = s.color;
+        ctx.fillRect(lx, 7, 10, 3);
+        const peak = Math.max(...s.data);
+        const txt = `${s.label} (peak ${peak.toFixed(2)} ${s.unit})`;
+        ctx.fillText(txt, lx + 14, 12);
+        lx += ctx.measureText(txt).width + 22;
+      });
+
+      // Labels
+      ctx.fillStyle = THEME.textSecondary;
+      ctx.font = '500 10px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= 5; i++) {
+        const u = i / 5;
+        ctx.fillText(`${u.toFixed(1)}L`, padL + u * plotW, h - padB + 14);
+      }
+      ctx.fillText('Normalized Position Along Channel y / L', padL + plotW / 2, h - 5);
+
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        ctx.fillText(`${Math.round(((4 - i) / 4) * 100)}%`, padL - 6, padT + (i / 4) * plotH + 3);
+      }
+      ctx.save();
+      ctx.translate(14, padT + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText('Normalized Magnitude', 0, 0);
+      ctx.restore();
+    }
+
+    /**
+     * Interactive Hover Tooltip on Main Tabbed Plot
+     */
+    function attachPlotTooltip() {
+      const canvas = document.getElementById('mainPlotCanvas');
+      const tip = document.getElementById('plotTooltip');
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (!plotMeta || !latestPhysics) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const { padL, padT, plotW, plotH } = plotMeta;
+
+        if (mx < padL || mx > padL + plotW || my < padT || my > padT + plotH) {
+          tip.classList.add('hidden');
+          return;
+        }
+
+        const u = (mx - padL) / plotW;
+        tip.classList.remove('hidden');
+        tip.style.left = `${Math.min(rect.width - 175, mx + 12)}px`;
+        tip.style.top = `${Math.max(8, my - 42)}px`;
+
+        if (plotMeta.type === 'idvds') {
+          const vd = u * plotMeta.vdsMax;
+          const pt = computeDevicePhysics(state.VGS, vd);
+          tip.innerHTML = `V<sub>DS</sub> = ${vd.toFixed(2)} V<br>I<sub>D</sub> = <span class="font-bold text-[#0284C7]">${fmtEng(pt.ID, 'A', 2)}</span>`;
+        } else if (plotMeta.type === 'idvgs') {
+          const vg = plotMeta.vgsMin + u * (plotMeta.vgsMax - plotMeta.vgsMin);
+          const pt = computeDevicePhysics(vg, state.VDS);
+          tip.innerHTML = `V<sub>GS</sub> = ${vg.toFixed(2)} V<br>I<sub>D</sub> = <span class="font-bold text-[#1E3A8A]">${fmtEng(pt.ID, 'A', 2)}</span>`;
+        } else {
+          const idx = Math.min(80, Math.max(0, Math.round(u * 80)));
+          const p = latestPhysics.profiles;
+          tip.innerHTML = `y/L = ${u.toFixed(2)}<br>|Q<sub>i</sub>|=${p.Qi_profile[idx].toFixed(2)} μC/cm² · V=${p.Vy_profile[idx].toFixed(2)} V<br>|E<sub>y</sub>|=${p.Ey_profile[idx].toFixed(1)} kV/cm`;
+        }
+      });
+
+      canvas.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+    }
+
+    /**
+     * ============================================================================
+     * UI EVENT BINDINGS & SYNCHRONIZATION
+     * ============================================================================
+     */
+    let latestPhysics = null;
+
+    function syncSlidersFromState() {
+      document.getElementById('vgsSlider').value = state.VGS;
+      document.getElementById('vgsVal').textContent = `${state.VGS.toFixed(2)} V`;
+
+      document.getElementById('vdsSlider').value = state.VDS;
+      document.getElementById('vdsVal').textContent = `${state.VDS.toFixed(2)} V`;
+
+      document.getElementById('vbsSlider').value = state.VBS;
+      document.getElementById('vbsVal').textContent = `${state.VBS.toFixed(2)} V`;
+
+      const logNa = Math.log10(state.NA);
+      document.getElementById('naSlider').value = logNa;
+      const exp = Math.floor(logNa);
+      const mant = (state.NA / Math.pow(10, exp)).toFixed(1);
+      document.getElementById('naVal').innerHTML = `${mant}×10<sup>${exp}</sup> cm<sup>-3</sup>`;
+
+      document.getElementById('xoxSlider').value = state.xox_nm;
+      document.getElementById('xoxVal').textContent = `${state.xox_nm.toFixed(1)} nm`;
+
+      document.getElementById('lSlider').value = LToSlider(state.L_um);
+      document.getElementById('lVal').textContent =
+        state.L_um < 1.0 ? `${Math.round(state.L_um * 1000)} nm` : `${state.L_um.toFixed(2)} μm`;
+
+      document.getElementById('wSlider').value = state.W_um;
+      document.getElementById('wVal').textContent = `${state.W_um.toFixed(1)} μm`;
+
+      document.getElementById('vfbSlider').value = state.VFB;
+      document.getElementById('vfbVal').textContent = `${state.VFB.toFixed(2)} V`;
+
+      document.getElementById('mueSlider').value = state.mue;
+      document.getElementById('mueVal').innerHTML = `${state.mue} cm<sup>2</sup>/V·s`;
+
+      document.getElementById('toggleCLM').checked = state.enableCLM;
+      document.getElementById('toggleVelSat').checked = state.enableVelSat;
+    }
+
+    function recomputeAndRedraw() {
+      syncPresetButtons();
+      latestPhysics = computeDevicePhysics();
+      updateDashboardAndEquations(latestPhysics);
+      drawBandDiagram(latestPhysics);
+      drawMainPlot(latestPhysics);
+    }
+
+    function syncPresetButtons() {
+      let matchedPreset = null;
+      for (const [key, p] of Object.entries(PRESETS)) {
+        const isMatch =
+          Math.abs(state.VGS - p.VGS) < 1e-3 &&
+          Math.abs(state.VDS - p.VDS) < 1e-3 &&
+          Math.abs(state.VBS - p.VBS) < 1e-3 &&
+          Math.abs(state.L_um - p.L_um) < 1e-3 &&
+          state.enableVelSat === p.enableVelSat &&
+          (p.enableCLM === undefined || state.enableCLM === p.enableCLM);
+        if (isMatch) {
+          matchedPreset = key;
+          break;
+        }
+      }
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        const key = btn.getAttribute('data-preset');
+        if (key === matchedPreset) {
+          btn.className = 'preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-[#1E3A8A] border border-blue-300 transition';
+        } else {
+          btn.className = 'preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 border border-[#E2E8F0] transition';
+        }
+      });
+
+      const customTag = document.getElementById('customPresetTag');
+      if (customTag) {
+        if (matchedPreset) {
+          customTag.classList.add('hidden');
+        } else {
+          customTag.classList.remove('hidden');
+        }
+      }
+    }
+
+    function bindControls() {
+      document.getElementById('vgsSlider').addEventListener('input', (e) => {
+        state.VGS = parseFloat(e.target.value);
+        document.getElementById('vgsVal').textContent = `${state.VGS.toFixed(2)} V`;
+        recomputeAndRedraw();
+      });
+
+      document.getElementById('vdsSlider').addEventListener('input', (e) => {
+        state.VDS = parseFloat(e.target.value);
+        document.getElementById('vdsVal').textContent = `${state.VDS.toFixed(2)} V`;
+        recomputeAndRedraw();
+      });
+
+      document.getElementById('vbsSlider').addEventListener('input', (e) => {
+        state.VBS = parseFloat(e.target.value);
+        document.getElementById('vbsVal').textContent = `${state.VBS.toFixed(2)} V`;
+        recomputeAndRedraw();
+      });
+
+      document.getElementById('naSlider').addEventListener('input', (e) => {
+        const expVal = parseFloat(e.target.value);
+        state.NA = Math.pow(10, expVal);
+        const expInt = Math.floor(expVal);
+        const mant = (state.NA / Math.pow(10, expInt)).toFixed(1);
+        document.getElementById('naVal').innerHTML = `${mant}×10<sup>${expInt}</sup> cm<sup>-3</sup>`;
+        recomputeAndRedraw();
+      });
+
+      document.getElementById('xoxSlider').addEventListener('input', (e) => {
+        state.xox_nm = parseFloat(e.target.value);
+        document.getElementById('xoxVal').textContent = `${state.xox_nm.toFixed(1)} nm`;
+        recomputeAndRedraw();
+      });
+
+      document.getElementById('lSlider').addEventListener('input', (e) => {
+        state.L_um = sliderToL(parseFloat(e.target.value));
+        document.getElementById('lVal').textContent =
+          state.L_um < 1.0 ? `${Math.round(state.L_um * 1000)} nm` : `${state.L_um.toFixed(2)} μm`;
+        recomputeAndRedraw();
+      });
+
+      document.getElementById('wSlider').addEventListener('input', (e) => {
+        state.W_um = parseFloat(e.target.value);
+        document.getElementById('wVal').textContent = `${state.W_um.toFixed(1)} μm`;
+        recomputeAndRedraw();
+      });
+
+      document.getElementById('vfbSlider').addEventListener('input', (e) => {
+        state.VFB = parseFloat(e.target.value);
+        document.getElementById('vfbVal').textContent = `${state.VFB.toFixed(2)} V`;
+        recomputeAndRedraw();
+      });
+
+      document.getElementById('mueSlider').addEventListener('input', (e) => {
+        state.mue = parseInt(e.target.value, 10);
+        document.getElementById('mueVal').innerHTML = `${state.mue} cm<sup>2</sup>/V·s`;
+        recomputeAndRedraw();
+      });
+
+      document.getElementById('toggleCLM').addEventListener('change', (e) => {
+        state.enableCLM = e.target.checked;
+        recomputeAndRedraw();
+      });
+
+      document.getElementById('toggleVelSat').addEventListener('change', (e) => {
+        state.enableVelSat = e.target.checked;
+        recomputeAndRedraw();
+      });
+
+      // Plot Tab Switcher
+      document.querySelectorAll('.plot-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activePlotTab = btn.getAttribute('data-plot-tab');
+          document.querySelectorAll('.plot-tab').forEach((b) => {
+            b.className = 'plot-tab px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition';
+          });
+          btn.className = 'plot-tab px-2.5 py-1 rounded-md font-semibold bg-white text-[#1E3A8A] border border-[#E2E8F0] shadow-2xs transition';
+
+          const scaleToggle = document.getElementById('transferScaleToggle');
+          if (state.activePlotTab === 'idvgs') {
+            scaleToggle.classList.remove('hidden');
+          } else {
+            scaleToggle.classList.add('hidden');
+          }
+
+          updateDashboardAndEquations(latestPhysics);
+          drawMainPlot(latestPhysics);
+        });
+      });
+
+      // Linear / Log Scale Toggle on Transfer Curve
+      const scaleLinearBtn = document.getElementById('scaleLinearBtn');
+      const scaleLogBtn = document.getElementById('scaleLogBtn');
+      scaleLinearBtn.addEventListener('click', () => {
+        state.transferLogScale = false;
+        scaleLinearBtn.className = 'px-2 py-0.5 rounded-md font-semibold bg-white text-[#1E3A8A] border border-[#E2E8F0]';
+        scaleLogBtn.className = 'px-2 py-0.5 rounded-md font-medium text-slate-500';
+        drawMainPlot(latestPhysics);
+      });
+      scaleLogBtn.addEventListener('click', () => {
+        state.transferLogScale = true;
+        scaleLogBtn.className = 'px-2 py-0.5 rounded-md font-semibold bg-white text-[#1E3A8A] border border-[#E2E8F0]';
+        scaleLinearBtn.className = 'px-2 py-0.5 rounded-md font-medium text-slate-500';
+        drawMainPlot(latestPhysics);
+      });
+
+      // 5 Operating Regime Presets
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-preset');
+          const p = PRESETS[key];
+          if (!p) return;
+
+          Object.assign(state, p);
+
+          syncSlidersFromState();
+          recomputeAndRedraw();
+        });
+      });
+
+      // Reset Device Parameters
+      document.getElementById('resetParamsBtn').addEventListener('click', () => {
+        state.NA = 1.0e17;
+        state.xox_nm = 4.0;
+        state.L_um = 1.00;
+        state.W_um = 5.0;
+        state.VFB = -0.80;
+        state.mue = 400;
+        syncSlidersFromState();
+        recomputeAndRedraw();
+      });
+
+      // Pause / Resume Drift Animation
+      document.getElementById('toggleAnimBtn').addEventListener('click', () => {
+        state.animRunning = !state.animRunning;
+        document.getElementById('animIcon').textContent = state.animRunning ? '⏸' : '▶';
+      });
+    }
+
+    let lastTimestamp = 0;
+    function animateLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      if (latestPhysics) {
+        drawMosfetCrossSection(latestPhysics, dt);
+      }
+      requestAnimationFrame(animateLoop);
+    }
+
+    function initApp() {
+      initParticles();
+      bindControls();
+      attachPlotTooltip();
+      syncSlidersFromState();
+      renderStaticInlineMath();
+      recomputeAndRedraw();
+
+      let katexRetries = 0;
+      const katexPoll = setInterval(() => {
+        katexRetries++;
+        if (window.katex) {
+          renderStaticInlineMath();
+          if (latestPhysics) updateDashboardAndEquations(latestPhysics);
+          clearInterval(katexPoll);
+        } else if (katexRetries > 25) {
+          clearInterval(katexPoll);
+        }
+      }, 100);
+
+      window.addEventListener('resize', () => {
+        recomputeAndRedraw();
+      });
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

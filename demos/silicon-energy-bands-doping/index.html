@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Model of Silicon Energy Bands vs. Doping Characteristics</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c1323;
+    --panel: #151f33;
+    --line: #31415c;
+    --text: #e8eef9;
+    --muted: #a7b6ce;
+    --ec: #72baff;
+    --ev: #b79aff;
+    --ef: #ffd166;
+    --ei: #55dfbb;
+    --dop: #ff90b3;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 system-ui, sans-serif;
+  }
+
+  main {
+    max-width: 1380px;
+    margin: auto;
+    padding: 26px;
+  }
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: clamp(23px, 3vw, 34px);
+    line-height: 1.2;
+  }
+
+  h2 { margin: 0 0 16px; font-size: 18px; }
+  p { margin: 8px 0; }
+  header { margin-bottom: 22px; }
+  small, .muted { color: var(--muted); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 20px;
+  }
+
+  .panel {
+    padding: 22px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 15px;
+  }
+
+  .controls { align-self: start; }
+  .control { margin: 22px 0; }
+  .control:first-of-type { margin-top: 8px; }
+
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--ec);
+    cursor: pointer;
+  }
+
+  input[type="number"], input[type="text"], select {
+    max-width: 100%;
+    padding: 8px;
+    background: #0c1527;
+    color: var(--text);
+    border: 1px solid #53617a;
+    border-radius: 7px;
+    font: inherit;
+  }
+
+  input[type="number"], input[type="text"] { width: 155px; }
+  select { width: 100%; }
+
+  .value-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 7px;
+  }
+
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .range-labels span:last-child { text-align: right; }
+
+  button {
+    padding: 9px 14px;
+    color: var(--text);
+    background: #202f49;
+    border: 1px solid #53617a;
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  button:hover { filter: brightness(1.15); }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 3px solid var(--ec);
+    outline-offset: 3px;
+  }
+
+  .segmented { display: flex; gap: 8px; }
+  .segmented button { flex: 1; padding: 9px 8px; }
+
+  button[aria-pressed="true"] {
+    background: #245982;
+    border-color: #87c8ff;
+  }
+
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .right { display: grid; gap: 20px; }
+
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .badge { color: var(--muted); font-size: 13px; }
+  svg { display: block; width: 100%; height: auto; }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+    border-radius: 50%;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .card {
+    padding: 14px;
+    background: #101a2c;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .card .title { color: var(--muted); font-size: 12px; }
+
+  .card .number {
+    margin-top: 3px;
+    font-size: 21px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  .card small { font-size: 11px; }
+
+  .meter {
+    height: 6px;
+    margin-top: 10px;
+    overflow: hidden;
+    background: #30415e;
+    border-radius: 8px;
+  }
+
+  .meter span {
+    display: block;
+    height: 100%;
+    background: var(--dop);
+  }
+
+  .scroll { overflow: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  th, td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+
+  .notice {
+    margin-top: 16px;
+    padding: 10px 13px;
+    background: #292619;
+    border-left: 3px solid var(--ef);
+    border-radius: 0 7px 7px 0;
+    font-size: 13px;
+  }
+
+  footer {
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  @media (max-width: 950px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 560px) {
+    main { padding: 12px; }
+    .panel { padding: 15px; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card .number { font-size: 18px; }
+  }
+</style>
+</head>
+
+<body>
+<main>
+  <header>
+    <h1>Interactive Model of Silicon Energy Bands vs. Doping Characteristics</h1>
+    <p class="muted">
+      Explore temperature, doping, incomplete ionization, and the Fermi level.
+      All energies are referenced to Eᵥ = 0 eV.
+    </p>
+  </header>
+
+  <div class="layout">
+    <section class="panel controls" aria-label="Model controls">
+      <h2>Semiconductor controls</h2>
+
+      <div class="control">
+        <label>Substrate doping</label>
+        <div class="segmented" role="group" aria-label="Dopant type">
+          <button id="nType" type="button" aria-pressed="true">
+            n-type · donors
+          </button>
+          <button id="pType" type="button" aria-pressed="false">
+            p-type · acceptors
+          </button>
+        </div>
+      </div>
+
+      <div class="control">
+        <label for="temperature">Temperature</label>
+        <input id="temperature" type="range"
+               min="1" max="1000" step="1" value="300">
+        <div class="range-labels">
+          <span>1 K</span>
+          <span>1000 K</span>
+        </div>
+        <div class="value-row">
+          <input id="temperatureNumber" type="number"
+                 min="1" max="1000" step="1" value="300"
+                 aria-label="Temperature in kelvin">
+          <span>K</span>
+        </div>
+      </div>
+
+      <div class="control">
+        <label for="doping">
+          Dopant concentration <span id="dopantSymbol">Nᴅ</span>
+        </label>
+        <input id="doping" type="range"
+               min="10.301029995663981" max="20" step="any" value="15">
+        <div class="range-labels">
+          <span>2 × 10¹⁰</span>
+          <span>1 × 10²⁰ cm⁻³</span>
+        </div>
+        <div class="value-row">
+          <input id="dopingNumber" type="text"
+                 value="1.000e+15"
+                 spellcheck="false"
+                 autocomplete="off"
+                 aria-label="Dopant concentration in scientific notation"
+                 title="Enter a concentration such as 1e15 or 2.5e17">
+          <span>cm⁻³</span>
+        </div>
+        <small>Logarithmic slider. Enter exact values using notation such as 1e17.</small>
+      </div>
+
+      <div class="control">
+        <label id="depthLabel" for="depth">Donor depth: E꜀ − Eᴅ</label>
+        <input id="depth" type="range"
+               min="0" max="1124.223" step="any" value="1">
+        <div class="range-labels">
+          <span id="depthStart">0: E꜀</span>
+          <span id="depthEnd">Eᵥ</span>
+        </div>
+        <div class="value-row">
+          <input id="depthNumber" type="number"
+                 min="0" step="any" value="1"
+                 aria-label="Dopant depth in millielectronvolts">
+          <span>meV</span>
+        </div>
+        <small>The maximum depth follows the temperature-dependent bandgap.</small>
+      </div>
+
+      <div class="control">
+        <label for="statistics">Carrier statistics</label>
+        <select id="statistics">
+          <option value="fd">Fermi–Dirac — recommended</option>
+          <option value="mb">Boltzmann — textbook approximation</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button id="reset" type="button">Reset</button>
+        <button id="check" type="button">Load hand-check case</button>
+      </div>
+    </section>
+
+    <div class="right">
+      <section class="panel">
+        <div class="chart-head">
+          <h2>Energy band diagram</h2>
+          <span class="badge">Uniform bulk · thermal equilibrium</span>
+        </div>
+
+        <svg id="diagram" viewBox="0 0 760 510" role="img"
+             aria-label="Silicon energy band diagram"></svg>
+
+        <div class="legend">
+          <span><i class="dot" style="background:var(--ec)"></i>E꜀</span>
+          <span><i class="dot" style="background:var(--ev)"></i>Eᵥ</span>
+          <span><i class="dot" style="background:var(--ef)"></i>Eꜰ</span>
+          <span><i class="dot" style="background:var(--ei)"></i>Eᵢ</span>
+          <span><i class="dot" style="background:var(--dop)"></i>Eᴅ / Eₐ</span>
+        </div>
+
+        <p class="muted" style="font-size:12px; margin-top:14px">
+          Eᵥ stays fixed while E꜀ follows the bandgap.
+          Horizontal position is schematic, not a spatial coordinate.
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>Calculated state</h2>
+
+        <div id="cards" class="cards" aria-live="polite"></div>
+
+        <div id="warning" class="notice"></div>
+
+        <div class="scroll" style="margin-top:18px">
+          <table>
+            <thead>
+              <tr>
+                <th>Energy level</th>
+                <th>E − Eᵥ (eV)</th>
+                <th>E꜀ − E (eV)</th>
+              </tr>
+            </thead>
+            <tbody id="levels"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    Standalone educational model. See README.md for equations, assumptions,
+    limitations, sources, and the hand-calculation check.
+  </footer>
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const K = 8.62e-5;
+const LN10 = Math.log(10);
+
+const state = {
+  T: 300,
+  N: 1e15,
+  type: "n",
+  donorDepth: 0.001,
+  acceptorDepth: 0.001,
+  stats: "fd"
+};
+
+function gap(T) {
+  return 1.17 - 3.83e-4 * T * T / (T + 453);
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function softplus(x) {
+  if (x > 40) return x;
+  if (x < -40) return Math.exp(x);
+  return Math.log1p(Math.exp(x));
+}
+
+function logadd(a, b) {
+  if (a === -Infinity) return b;
+  if (b === -Infinity) return a;
+  const m = Math.max(a, b);
+  return m + Math.log1p(Math.exp(-Math.abs(a - b)));
+}
+
+function root(fn, lo, hi) {
+  for (let i = 0; i < 85; i++) {
+    const mid = (lo + hi) / 2;
+    if (fn(mid) > 0) hi = mid;
+    else lo = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/*
+  Normalized complete Fermi–Dirac integral:
+
+  F_(1/2)(eta) =
+    (2/sqrt(pi)) integral_0^infinity sqrt(x)/(1+exp(x-eta)) dx
+
+  Substitute x=t^2 and use Simpson quadrature.
+  A log-space table accelerates interactive updates.
+*/
+const ETA_MIN = -16;
+const ETA_MAX = 40;
+const ETA_STEP = 0.04;
+const fdTable = [];
+
+function integrateHalf(eta) {
+  const intervals = 240;
+  const upper = Math.sqrt(Math.max(eta, 0) + 40);
+  const h = upper / intervals;
+
+  function integrand(t) {
+    const z = t * t - eta;
+    const occupation = z > 40
+      ? Math.exp(-z)
+      : 1 / (1 + Math.exp(z));
+    return t * t * occupation;
+  }
+
+  let sum = integrand(0) + integrand(upper);
+
+  for (let j = 1; j < intervals; j++) {
+    sum += (j % 2 ? 4 : 2) * integrand(j * h);
+  }
+
+  return 4 / Math.sqrt(Math.PI) * h * sum / 3;
+}
+
+for (
+  let i = 0;
+  i <= Math.round((ETA_MAX - ETA_MIN) / ETA_STEP);
+  i++
+) {
+  fdTable.push(
+    Math.log(integrateHalf(ETA_MIN + i * ETA_STEP))
+  );
+}
+
+function logFhalf(eta) {
+  if (eta < ETA_MIN) return eta;
+
+  if (eta >= ETA_MAX) {
+    const inv2 = 1 / (eta * eta);
+    const correction =
+      1 +
+      Math.PI ** 2 / 8 * inv2 +
+      7 * Math.PI ** 4 / 640 * inv2 * inv2;
+
+    return (
+      Math.log(4 / (3 * Math.sqrt(Math.PI))) +
+      1.5 * Math.log(eta) +
+      Math.log(correction)
+    );
+  }
+
+  const position = (eta - ETA_MIN) / ETA_STEP;
+  const index = Math.floor(position);
+  const fraction = position - index;
+
+  return (
+    fdTable[index] * (1 - fraction) +
+    fdTable[index + 1] * fraction
+  );
+}
+
+function solve() {
+  const { T, N, type, stats } = state;
+
+  const Eg = gap(T);
+  const kT = K * T;
+  const depth = type === "n"
+    ? state.donorDepth
+    : state.acceptorDepth;
+
+  const Ed = Eg - depth;
+  const Ea = depth;
+
+  const logNc = Math.log(5.5e15) + 1.5 * Math.log(T);
+  const logNv = Math.log(5.95e15) + 1.5 * Math.log(T);
+  const logN = Math.log(N);
+
+  const carrierLog = eta =>
+    stats === "fd" ? logFhalf(eta) : eta;
+
+  const logElectrons = E =>
+    logNc + carrierLog((E - Eg) / kT);
+
+  const logHoles = E =>
+    logNv + carrierLog(-E / kT);
+
+  const logDonors = E => type === "n"
+    ? logN - softplus(Math.log(2) + (E - Ed) / kT)
+    : -Infinity;
+
+  const logAcceptors = E => type === "p"
+    ? logN - softplus(Math.log(4) + (Ea - E) / kT)
+    : -Infinity;
+
+  // Charge neutrality: n + NA- = p + ND+.
+  const residual = E =>
+    logadd(logElectrons(E), logAcceptors(E)) -
+    logadd(logHoles(E), logDonors(E));
+
+  let lo = -2;
+  let hi = Eg + 2;
+
+  while (residual(lo) > 0) lo -= 2;
+  while (residual(hi) < 0) hi += 2;
+
+  const Ef = root(residual, lo, hi);
+
+  // Intrinsic Fermi level: n(Ei) = p(Ei).
+  const Ei = root(
+    E => logElectrons(E) - logHoles(E),
+    -2,
+    Eg + 2
+  );
+
+  const logni = (logElectrons(Ei) + logHoles(Ei)) / 2;
+
+  const logIon = type === "n"
+    ? logDonors(Ef)
+    : logAcceptors(Ef);
+
+  const logIonFraction = logIon - logN;
+  const ionFraction = clamp(Math.exp(logIonFraction), 0, 1);
+
+  return {
+    T, N, type, stats, Eg, kT, Ef, Ei, Ed, Ea,
+    logNc, logNv, logN, logni, logIon,
+    logIonFraction, ionFraction,
+    logn: logElectrons(Ef),
+    logp: logHoles(Ef),
+    etaN: (Ef - Eg) / kT,
+    etaP: -Ef / kT
+  };
+}
+
+function scientificLog(logValue, digits = 3) {
+  if (logValue === -Infinity) return "0";
+  if (!Number.isFinite(logValue)) return "—";
+
+  let exponent = Math.floor(logValue / LN10);
+  let mantissa = Number(
+    Math.exp(logValue - exponent * LN10).toPrecision(digits)
+  );
+
+  if (mantissa >= 10) {
+    mantissa /= 10;
+    exponent++;
+  }
+
+  return `${mantissa} × 10<sup>${exponent}</sup>`;
+}
+
+function percentageLog(logRatio) {
+  const logPercent = logRatio + Math.log(100);
+
+  if (logPercent === -Infinity) return "0%";
+
+  if (
+    logPercent > Math.log(1e5) ||
+    logPercent < Math.log(0.001)
+  ) {
+    return scientificLog(logPercent) + "%";
+  }
+
+  return Math.exp(logPercent).toLocaleString(undefined, {
+    maximumFractionDigits: 2
+  }) + "%";
+}
+
+function energy(value) {
+  return (Math.abs(value) < 0.0000005 ? 0 : value).toFixed(6);
+}
+
+function card(title, value, note, extra = "") {
+  return `
+    <div class="card">
+      <div class="title">${title}</div>
+      <div class="number">${value}</div>
+      <small>${note}</small>
+      ${extra}
+    </div>
+  `;
+}
+
+function drawDiagram(s) {
+  const top = 25;
+  const bottom = 462;
+  const left = 105;
+  const right = 505;
+
+  // Fixed energy scale keeps Ev at a fixed graphical position.
+  const emin = -0.25;
+  const emax = 1.5;
+  const y = E =>
+    bottom - (E - emin) / (emax - emin) * (bottom - top);
+
+  const colors = {
+    ec: "#72baff",
+    ev: "#b79aff",
+    ef: "#ffd166",
+    ei: "#55dfbb",
+    dop: "#ff90b3"
+  };
+
+  let out = `
+    <title>Silicon equilibrium energy levels</title>
+    <desc>
+      Temperature ${s.T} kelvin.
+      Bandgap ${s.Eg.toFixed(6)} electronvolts.
+      Fermi level ${s.Ef.toFixed(6)} electronvolts above the valence band.
+    </desc>
+
+    <rect x="${left}" y="${top}"
+      width="${right - left}" height="${y(s.Eg) - top}"
+      fill="${colors.ec}" fill-opacity=".10"/>
+
+    <rect x="${left}" y="${y(0)}"
+      width="${right - left}" height="${bottom - y(0)}"
+      fill="${colors.ev}" fill-opacity=".12"/>
+
+    <text x="23" y="17" fill="#a7b6ce" font-size="12">
+      Energy (eV)
+    </text>
+  `;
+
+  for (let E = -0.25; E <= 1.500001; E += 0.25) {
+    out += `
+      <line x1="80" x2="${right}"
+        y1="${y(E)}" y2="${y(E)}"
+        stroke="#31415c" stroke-dasharray="3 6"/>
+
+      <text x="69" y="${y(E) + 4}" text-anchor="end"
+        fill="#a7b6ce" font-size="12">
+        ${E.toFixed(2)}
+      </text>
+    `;
+  }
+
+  out += `
+    <text x="120" y="${top + 20}" fill="#8da8c8" font-size="12">
+      Conduction band
+    </text>
+    <text x="120" y="${bottom - 12}" fill="#b19dcc" font-size="12">
+      Valence band
+    </text>
+  `;
+
+  const levels = [
+    { E: s.Eg, name: "E꜀", color: colors.ec, dash: "" },
+    { E: 0, name: "Eᵥ", color: colors.ev, dash: "" },
+    { E: s.Ef, name: "Eꜰ", color: colors.ef, dash: "" },
+    { E: s.Ei, name: "Eᵢ", color: colors.ei, dash: "7 5" },
+    {
+      E: s.type === "n" ? s.Ed : s.Ea,
+      name: s.type === "n" ? "Eᴅ" : "Eₐ",
+      color: colors.dop,
+      dash: "3 5"
+    }
+  ];
+
+  // Spread nearby labels so shallow dopants remain readable.
+  const ordered = [...levels].sort((a, b) => b.E - a.E);
+  let last = top - 28;
+
+  for (const item of ordered) {
+    item.labelY = Math.max(y(item.E), last + 28);
+    last = item.labelY;
+  }
+
+  if (last > bottom) {
+    ordered[ordered.length - 1].labelY = bottom;
+
+    for (let i = ordered.length - 2; i >= 0; i--) {
+      ordered[i].labelY = Math.min(
+        ordered[i].labelY,
+        ordered[i + 1].labelY - 28
+      );
+    }
+  }
+
+  for (const item of levels) {
+    const yy = y(item.E);
+    const ly = item.labelY;
+
+    out += `
+      <line x1="${left}" x2="${right}"
+        y1="${yy}" y2="${yy}"
+        stroke="${item.color}"
+        stroke-width="${item.name === "Eꜰ" ? 3 : 2}"
+        stroke-dasharray="${item.dash}"/>
+
+      <path d="M ${right} ${yy} L 535 ${ly} L 546 ${ly}"
+        fill="none" stroke="${item.color}" stroke-opacity=".7"/>
+
+      <text x="554" y="${ly + 4}"
+        fill="${item.color}" font-size="14">
+        ${item.name}  ${item.E.toFixed(4)} eV
+      </text>
+    `;
+  }
+
+  const bx = left + 28;
+
+  out += `
+    <line x1="${bx}" x2="${bx}"
+      y1="${y(s.Eg)}" y2="${y(0)}" stroke="#b7c5da"/>
+
+    <line x1="${bx - 5}" x2="${bx + 5}"
+      y1="${y(s.Eg)}" y2="${y(s.Eg)}" stroke="#b7c5da"/>
+
+    <line x1="${bx - 5}" x2="${bx + 5}"
+      y1="${y(0)}" y2="${y(0)}" stroke="#b7c5da"/>
+
+    <text x="${bx + 12}" y="${y(s.Eg / 2) + 5}"
+      fill="#b7c5da" font-size="13">
+      Eɢ = ${s.Eg.toFixed(4)} eV
+    </text>
+
+    <text x="305" y="500" text-anchor="middle"
+      fill="#a7b6ce" font-size="12">
+      Uniform bulk semiconductor · schematic horizontal axis
+    </text>
+  `;
+
+  $("diagram").innerHTML = out;
+}
+
+function render() {
+  const s = solve();
+  drawDiagram(s);
+
+  const Nsymbol = s.type === "n" ? "Nᴅ" : "Nₐ";
+  const ionSymbol = s.type === "n" ? "Nᴅ⁺" : "Nₐ⁻";
+
+  $("cards").innerHTML =
+    card(
+      "Fermi level Eꜰ",
+      s.Ef.toFixed(4) + " eV",
+      "relative to Eᵥ = 0"
+    ) +
+    card(
+      "Intrinsic level Eᵢ",
+      s.Ei.toFixed(4) + " eV",
+      "undoped equilibrium: n = p"
+    ) +
+    card(
+      "Fermi position in gap",
+      (100 * s.Ef / s.Eg).toFixed(2) + "%",
+      "100 × (Eꜰ − Eᵥ) / Eɢ; not clipped"
+    ) +
+    card(
+      "True dopant ionization",
+      percentageLog(s.logIonFraction),
+      `100 × ${ionSymbol} / ${Nsymbol}`,
+      `<div class="meter">
+        <span style="width:${100 * s.ionFraction}%"></span>
+       </div>`
+    ) +
+    card(
+      "Intrinsic-proximity ratio",
+      percentageLog(s.logni - s.logN),
+      `100 × nᵢ / ${Nsymbol}; may exceed 100%`
+    ) +
+    card(
+      "Bandgap Eɢ",
+      s.Eg.toFixed(4) + " eV",
+      "temperature-dependent"
+    ) +
+    card("Electrons · n", scientificLog(s.logn), "cm⁻³") +
+    card("Holes · p", scientificLog(s.logp), "cm⁻³") +
+    card("Intrinsic carriers · nᵢ", scientificLog(s.logni), "cm⁻³") +
+    card("Ionized dopants", scientificLog(s.logIon), "cm⁻³") +
+    card("Conduction DOS · N꜀", scientificLog(s.logNc), "cm⁻³") +
+    card("Valence DOS · Nᵥ", scientificLog(s.logNv), "cm⁻³");
+
+  const rows = [
+    ["Conduction edge · E꜀", s.Eg],
+    ["Valence edge · Eᵥ", 0],
+    ["Intrinsic level · Eᵢ", s.Ei],
+    ["Fermi level · Eꜰ", s.Ef],
+    [
+      s.type === "n" ? "Donor level · Eᴅ" : "Acceptor level · Eₐ",
+      s.type === "n" ? s.Ed : s.Ea
+    ]
+  ];
+
+  $("levels").innerHTML = rows.map(([name, E]) => `
+    <tr>
+      <td>${name}</td>
+      <td>${energy(E)}</td>
+      <td>${energy(s.Eg - E)}</td>
+    </tr>
+  `).join("");
+
+  const messages = [];
+
+  if (s.ionFraction < 0.1) {
+    messages.push(
+      "Weak ionization: fewer than 10% of dopants are ionized."
+    );
+  }
+
+  if (s.logni > s.logN) {
+    messages.push(
+      "Intrinsic carriers exceed the dopant concentration. " +
+      "The intrinsic-proximity ratio can exceed 100%; true ionization cannot."
+    );
+  }
+
+  const degenerate = Math.max(s.etaN, s.etaP) > -3;
+
+  if (s.stats === "mb" && degenerate) {
+    messages.push(
+      "Boltzmann statistics are unreliable here: Eꜰ is within roughly " +
+      "3kT of, or inside, a band. Switch to Fermi–Dirac."
+    );
+  }
+
+  if (s.stats === "fd" && degenerate) {
+    messages.push(
+      "Degeneracy matters here; Fermi–Dirac band occupations are being used."
+    );
+  }
+
+  if (s.N >= 1e19) {
+    messages.push(
+      "At high doping, real silicon can exhibit impurity bands, " +
+      "bandgap narrowing, and a metal–insulator transition. " +
+      "These effects are not included."
+    );
+  }
+
+  if (s.T < 20) {
+    messages.push(
+      "Very-low-temperature results are idealized and assume " +
+      "thermal equilibrium with isolated dopants."
+    );
+  }
+
+  if (!messages.length) {
+    messages.push(
+      "Equilibrium includes incomplete dopant ionization and both carrier types. " +
+      "At fixed temperature, doping changes Eꜰ but not Eᵢ in this ideal model."
+    );
+  }
+
+  $("warning").textContent = messages.join(" ");
+}
+
+function syncControls() {
+  const Eg = gap(state.T);
+
+  state.donorDepth = clamp(state.donorDepth, 0, Eg);
+  state.acceptorDepth = clamp(state.acceptorDepth, 0, Eg);
+
+  const nType = state.type === "n";
+  const depth = nType ? state.donorDepth : state.acceptorDepth;
+
+  $("temperature").value = state.T;
+  $("temperatureNumber").value = state.T;
+
+  $("doping").value = Math.log10(state.N);
+  $("dopingNumber").value = state.N.toExponential(3);
+
+  $("depth").max = Eg * 1000;
+  $("depthNumber").max = Eg * 1000;
+  $("depth").value = depth * 1000;
+  $("depthNumber").value = Number((depth * 1000).toFixed(6));
+
+  $("nType").setAttribute("aria-pressed", String(nType));
+  $("pType").setAttribute("aria-pressed", String(!nType));
+
+  $("dopantSymbol").textContent = nType ? "Nᴅ" : "Nₐ";
+
+  $("depthLabel").textContent = nType
+    ? "Donor depth: E꜀ − Eᴅ"
+    : "Acceptor depth: Eₐ − Eᵥ";
+
+  $("depthStart").textContent = nType ? "0: E꜀" : "0: Eᵥ";
+
+  $("depthEnd").textContent =
+    `${(Eg * 1000).toFixed(1)} meV: ${nType ? "Eᵥ" : "E꜀"}`;
+
+  $("statistics").value = state.stats;
+}
+
+let pending = false;
+
+function update() {
+  syncControls();
+
+  if (!pending) {
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      render();
+    });
+  }
+}
+
+function readNumber(id, apply) {
+  $(id).addEventListener("change", () => {
+    const value = $(id).valueAsNumber;
+    if (Number.isFinite(value)) apply(value);
+    update();
+  });
+}
+
+$("temperature").addEventListener("input", event => {
+  state.T = Number(event.target.value);
+  update();
+});
+
+readNumber("temperatureNumber", value => {
+  state.T = clamp(value, 1, 1000);
+});
+
+$("doping").addEventListener("input", event => {
+  state.N = clamp(10 ** Number(event.target.value), 2e10, 1e20);
+  update();
+});
+
+$("dopingNumber").addEventListener("change", () => {
+  const text = $("dopingNumber").value.trim();
+  const value = Number(text);
+
+  if (text !== "" && Number.isFinite(value) && value > 0) {
+    state.N = clamp(value, 2e10, 1e20);
+  }
+
+  update();
+});
+
+function setDepth(meV) {
+  const key = state.type === "n" ? "donorDepth" : "acceptorDepth";
+  state[key] = clamp(meV / 1000, 0, gap(state.T));
+}
+
+$("depth").addEventListener("input", event => {
+  setDepth(Number(event.target.value));
+  update();
+});
+
+readNumber("depthNumber", setDepth);
+
+$("nType").addEventListener("click", () => {
+  state.type = "n";
+  update();
+});
+
+$("pType").addEventListener("click", () => {
+  state.type = "p";
+  update();
+});
+
+$("statistics").addEventListener("change", event => {
+  state.stats = event.target.value;
+  update();
+});
+
+$("reset").addEventListener("click", () => {
+  Object.assign(state, {
+    T: 300,
+    N: 1e15,
+    type: "n",
+    donorDepth: 0.001,
+    acceptorDepth: 0.001,
+    stats: "fd"
+  });
+  update();
+});
+
+$("check").addEventListener("click", () => {
+  Object.assign(state, {
+    T: 300,
+    N: 1e17,
+    type: "n",
+    donorDepth: 0.010,
+    stats: "mb"
+  });
+  update();
+});
+
+update();
+</script>
+</body>
+</html>

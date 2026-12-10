@@ -1,0 +1,273 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2870
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 # Interactive Model of Silicon Energy Bands vs. Doping Characteristics\
+\
+## Description, assumptions, and limitations\
+\
+This standalone browser tool shows how temperature, dopant type,\
+concentration, and dopant energy level affect equilibrium silicon energy\
+bands, carrier concentrations, and true dopant ionization. Open index.html\
+directly in a modern browser; no installation, server, or network is required.\
+\
+The model assumes homogeneous, uncompensated bulk silicon in thermal\
+equilibrium, ideal parabolic bands, and isolated dopant levels. The valence\
+band is fixed at zero as the energy reference, while the conduction band\
+follows the temperature-dependent bandgap. Fermi\'96Dirac statistics are the\
+default; a Boltzmann approximation is also available.\
+\
+The model excludes band bending, contacts, applied bias, illumination,\
+impurity bands, bandgap narrowing, and metal\'96insulator transitions. Results\
+near 1 K or 10\'b2\uc0\u8304  cm\u8315 \'b3 are idealized rather than quantitatively predictive.\
+This is an effective-mass equilibrium model, not an ab initio calculation.\
+\
+The specified bandgap equation gives approximately 1.124 eV at 300 K,\
+rather than exactly 1.1 eV. Donor and acceptor depths are stored independently\
+and are clamped to the bandgap if temperature reduces the available range.\
+\
+## Governing equations\
+\
+Energies are in eV, temperature T is in K, and concentrations are in cm\uc0\u8315 \'b3.\
+\
+### Constants and band edges\
+\
+    k = 8.62 \'d7 10\uc0\u8315 \u8309  eV/K\
+\
+    E\uc0\u7525  = 0\
+\
+    E\uc0\u610 (T) = 1.17 \u8722  [(3.83 \'d7 10\u8315 \u8308 ) T\'b2 / (T + 453)]\
+\
+    E\uc0\u42752  = E\u7525  + E\u610 \
+\
+### Effective densities of states\
+\
+    N\uc0\u42752  = 5.5 \'d7 10\'b9\u8309  T^(3/2)\
+\
+    N\uc0\u7525  = 5.95 \'d7 10\'b9\u8309  T^(3/2)\
+\
+### Dopant energy levels\
+\
+For donor depth \uc0\u916 E\u7429  below the conduction band:\
+\
+    E\uc0\u7429  = E\u42752  \u8722  \u916 E\u7429 \
+\
+For acceptor depth \uc0\u916 E\u8336  above the valence band:\
+\
+    E\uc0\u8336  = E\u7525  + \u916 E\u8336 \
+\
+Both depths range from zero to E\uc0\u610 .\
+\
+### Fermi\'96Dirac carrier populations\
+\
+The normalized complete Fermi\'96Dirac integral is:\
+\
+    F\uc0\u8321 /\u8322 (\u951 ) = (2/\u8730 \u960 ) \u8747 \u8320 ^\u8734  [\u8730 x / (1 + exp(x \u8722  \u951 ))] dx\
+\
+Electron and hole concentrations are:\
+\
+    n = N\uc0\u42752  F\u8321 /\u8322 ((E\u42800  \u8722  E\u42752 )/(kT))\
+\
+    p = N\uc0\u7525  F\u8321 /\u8322 ((E\u7525  \u8722  E\u42800 )/(kT))\
+\
+### Boltzmann approximation\
+\
+For nondegenerate carriers:\
+\
+    n = N\uc0\u42752  exp((E\u42800  \u8722  E\u42752 )/(kT))\
+\
+    p = N\uc0\u7525  exp((E\u7525  \u8722  E\u42800 )/(kT))\
+\
+Equivalently:\
+\
+    E\uc0\u42752  \u8722  E\u42800  = kT ln(N\u42752 /n)\
+\
+    E\uc0\u42800  \u8722  E\u7525  = kT ln(N\u7525 /p)\
+\
+### Incomplete ionization and charge neutrality\
+\
+Ionized donor concentration:\
+\
+    N\uc0\u7429 \u8314  = N\u7429  / [1 + 2 exp((E\u42800  \u8722  E\u7429 )/(kT))]\
+\
+Ionized acceptor concentration:\
+\
+    N\uc0\u8336 \u8315  = N\u8336  / [1 + 4 exp((E\u8336  \u8722  E\u42800 )/(kT))]\
+\
+The model solves for E\uc0\u42800  using:\
+\
+    n + N\uc0\u8336 \u8315  = p + N\u7429 \u8314 \
+\
+Only one dopant species is present at a time. Both electron and hole\
+populations are included.\
+\
+### Intrinsic level and concentration\
+\
+The intrinsic level is defined using the selected carrier statistics:\
+\
+    n(E\uc0\u7522 ) = p(E\u7522 ) = n\u7522 \
+\
+In the Boltzmann limit:\
+\
+    E\uc0\u7522  = (E\u42752  + E\u7525 )/2 + (kT/2) ln(N\u7525 /N\u42752 )\
+\
+    n\uc0\u7522  = \u8730 (N\u42752 N\u7525 ) exp(\u8722 E\u610 /(2kT))\
+\
+    np = n\uc0\u7522 \'b2\
+\
+    E\uc0\u42800  \u8722  E\u7522  = kT ln(n/n\u7522 )\
+\
+The last two identities are Boltzmann relations, not general identities\
+for degenerate Fermi\'96Dirac populations.\
+\
+For internal consistency, E\uc0\u7522  and n\u7522  are derived from the supplied N\u42752  and\
+N\uc0\u7525 . Their implied intrinsic-concentration prefactor is approximately\
+5.7206 \'d7 10\'b9\uc0\u8309  T^(3/2).\
+\
+Within this model, E\uc0\u7522  depends on temperature but not dopant concentration\
+at fixed temperature.\
+\
+### Displayed metrics\
+\
+True dopant ionization:\
+\
+    n-type: 100 \'d7 N\uc0\u7429 \u8314 /N\u7429  %\
+\
+    p-type: 100 \'d7 N\uc0\u8336 \u8315 /N\u8336  %\
+\
+This is the fraction of dopants that are ionized and lies between 0% and\
+100%. Carrier-to-dopant ratios n/N\uc0\u7429  and p/N\u8336  are not used as ionization\
+metrics.\
+\
+Fermi position within the gap:\
+\
+    100 \'d7 (E\uc0\u42800  \u8722  E\u7525 )/E\u610  %\
+\
+This value is not clipped; it can fall outside 0\'96100% if E\uc0\u42800  enters a band.\
+\
+Intrinsic-proximity ratio:\
+\
+    n-type: 100 \'d7 n\uc0\u7522 /N\u7429  %\
+\
+    p-type: 100 \'d7 n\uc0\u7522 /N\u8336  %\
+\
+This is a ratio, not a bounded fraction, and may exceed 100%.\
+\
+## Hand-check calculation\
+\
+The \'93Load hand-check case\'94 button selects:\
+\
+    Dopant type: n-type\
+    N\uc0\u7429  = 1 \'d7 10\'b9\u8311  cm\u8315 \'b3\
+    T = 300 K\
+    E\uc0\u42752  \u8722  E\u7429  = 0.010 eV = 10 meV\
+    Statistics: Boltzmann\
+\
+### 1. Thermal energy and band parameters\
+\
+    kT = (8.62 \'d7 10\uc0\u8315 \u8309 )(300)\
+       = 0.02586 eV\
+\
+    E\uc0\u610  = 1.17 \u8722  [(3.83 \'d7 10\u8315 \u8308 )(300\'b2)/(300 + 453)]\
+       = 1.1242231 eV\
+\
+    N\uc0\u42752  = (5.5 \'d7 10\'b9\u8309 )(300^(3/2))\
+       \uc0\u8776  2.85788 \'d7 10\'b9\u8313  cm\u8315 \'b3\
+\
+    N\uc0\u7525  = (5.95 \'d7 10\'b9\u8309 )(300^(3/2))\
+       \uc0\u8776  3.09171 \'d7 10\'b9\u8313  cm\u8315 \'b3\
+\
+### 2. Electron concentration and true ionization\
+\
+For this case, holes are negligible, so:\
+\
+    n \uc0\u8776  N\u7429 \u8314 \
+\
+Substituting:\
+\
+    E\uc0\u42800  = E\u42752  + kT ln(n/N\u42752 )\
+\
+into the donor-ionization equation gives:\
+\
+    A n\'b2 + n \uc0\u8722  N\u7429  = 0\
+\
+where:\
+\
+    A = 2 exp(0.010/kT)/N\uc0\u42752 \
+      \uc0\u8776  1.030 \'d7 10\u8315 \'b9\u8313  cm\'b3\
+\
+The positive solution is:\
+\
+    n = 2N\uc0\u7429  / [1 + \u8730 (1 + 4AN\u7429 )]\
+      \uc0\u8776  9.899 \'d7 10\'b9\u8310  cm\u8315 \'b3\
+\
+Therefore:\
+\
+    True ionization = 100 \'d7 N\uc0\u7429 \u8314 /N\u7429 \
+                    \uc0\u8776  98.99%\
+\
+The approximation N\uc0\u7429 \u8314  \u8776  n is justified here by negligible holes.\
+The interactive solver uses full charge neutrality rather than making\
+this approximation.\
+\
+### 3. Fermi level\
+\
+    E\uc0\u42752  \u8722  E\u42800  = kT ln(N\u42752 /n)\
+             \uc0\u8776  0.1465 eV\
+\
+    E\uc0\u42800  \u8722  E\u7525  = E\u610  \u8722  (E\u42752  \u8722  E\u42800 )\
+             \uc0\u8776  0.9777 eV\
+\
+    Fermi position = 100 \'d7 (E\uc0\u42800  \u8722  E\u7525 )/E\u610 \
+                   \uc0\u8776  86.97%\
+\
+### 4. Intrinsic level and carrier concentration\
+\
+    E\uc0\u7522  \u8722  E\u7525  = E\u610 /2 + (kT/2) ln(N\u7525 /N\u42752 )\
+             \uc0\u8776  0.56313 eV\
+\
+    n\uc0\u7522  = \u8730 (N\u42752 N\u7525 ) exp(\u8722 E\u610 /(2kT))\
+       \uc0\u8776  1.08 \'d7 10\'b9\u8304  cm\u8315 \'b3\
+\
+    p = n\uc0\u7522 \'b2/n\
+      \uc0\u8776  1.2 \'d7 10\'b3 cm\u8315 \'b3\
+\
+Thus, holes are negligible relative to the electron concentration.\
+\
+    Intrinsic-proximity ratio = 100 \'d7 n\uc0\u7522 /N\u7429 \
+                              \uc0\u8776  1.08 \'d7 10\u8315 \u8309  %\
+\
+The model in Boltzmann mode should reproduce these rounded results.\
+Fermi\'96Dirac mode produces a small correction.\
+\
+## Sources\
+\
+1. User-provided specification: parameter ranges, material constants,\
+   density-of-states coefficients, dopant degeneracy factors, and\
+   temperature-dependent bandgap coefficients.\
+\
+2. S. M. Sze and K. K. Ng, Physics of Semiconductor Devices,\
+   3rd edition, Wiley, 2007.\
+   Reference for equilibrium carrier statistics, charge neutrality,\
+   and incomplete dopant ionization.\
+\
+3. J. S. Blakemore, Semiconductor Statistics, Pergamon Press, 1962.\
+   Reference for semiconductor carrier statistics and Fermi\'96Dirac integrals.\
+\
+4. Y. P. Varshni, \'93Temperature dependence of the energy gap in\
+   semiconductors,\'94 Physica 34, 149\'96154, 1967.\
+   https://doi.org/10.1016/0031-8914(67)90062-6\
+   Reference for the bandgap equation's functional form. Numerical\
+   coefficients used here are those supplied in the project specification.\
+\
+## AI assistance citation\
+\
+OpenAI, ChatGPT, conversational assistance for this project.\
+\
+ChatGPT assisted with the HTML/CSS/JavaScript interface, equilibrium\
+solver, scientific-notation input, true-ionization metric, documentation,\
+and hand-calculation derivation. It is an implementation aid, not an\
+independent scientific source.}
