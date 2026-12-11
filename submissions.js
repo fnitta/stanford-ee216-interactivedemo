@@ -6,6 +6,7 @@ const submissions = [
   { slug: "recombination-generation-explorer", title: "Recombination & Generation Explorer", author: "Justin Berish" },
   { slug: "metal-semiconductor-contacts", title: "Metal–semiconductor contacts", author: "Guilherme Suranyi" },
   { slug: "silicon-light-lab", title: "Silicon Light Lab", author: "Joseph Chen" },
+  { slug: "mosfet-iv-explorer", title: "MOSFET I–V Explorer: Long vs Short Channel", author: "Andy Durham" },
   { slug: 'mos-capacitor-explorer', title: 'MOS capacitor explorer', author: 'Ziyu Feng' },
   { slug: "nmosfet-pinch-off-characteristics", title: "Long-Channel NMOSFET: ID–VDS Characteristics & Pinch-Off", author: "Zora Gao" },
   { slug: 'mosfet-lab', title: 'MOSFET Lab', author: 'Lisha Goel' },

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOSFET I–V Explorer: Long vs Short Channel</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f1e1c;--mut:#5f5e5a;--line:#d3d1c7;--card:#f1efe8;--blue:#185fa5;--coral:#d85a30;--teal:#0f6e56;--gray:#888780}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI",system-ui,sans-serif;line-height:1.5}
+main{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:20px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.ctrl{margin:0 0 12px}
+.ctrl label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.ctrl label b{font-weight:600}
+.ctrl label span{font-weight:400;color:var(--blue);font-variant-numeric:tabular-nums}
+.ctrl input{width:100%}
+.ctrl small{color:var(--mut);font-size:12px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+button{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:5px 9px;font-size:13px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:860px){.plots{grid-template-columns:1fr}}
+canvas{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:8px}
+.cap{font-size:13px;color:var(--mut);margin:4px 2px 0}
+table.out{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
+table.out td{padding:3px 4px;border-bottom:1px solid #eee}
+table.out td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-weight:700;font-size:13px;color:#fff}
+.explain{margin-top:18px}
+.explain h2{font-size:18px;margin:18px 0 6px}
+.eq{background:var(--card);border-radius:6px;padding:8px 12px;font-family:ui-monospace,Menlo,monospace;font-size:14px;line-height:1.8;overflow-x:auto}
+.look{border-left:3px solid var(--teal);background:#e6f4ef;padding:8px 12px;border-radius:0 6px 6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>MOSFET I–V explorer: long vs short channel</h1>
+<p class="sub">EE 216 interactive demo · n-channel MOSFET with velocity saturation · drag the sliders and compare the two plots.</p>
+
+<div class="grid">
+<div class="panel">
+  <div class="btns">
+    <button data-preset="long">Long channel (L = 5 µm)</button>
+    <button data-preset="short">Short channel (L = 0.1 µm)</button>
+  </div>
+  <div class="ctrl"><label><b>Gate voltage V<sub>GS</sub></b> <span id="vgsV"></span></label><input id="vgs" type="range" min="0" max="2" step="0.01"></div>
+  <div class="ctrl"><label><b>Drain voltage V<sub>DS</sub></b> <span id="vdsV"></span></label><input id="vds" type="range" min="0" max="2" step="0.01"></div>
+  <div class="ctrl"><label><b>Channel length L</b> <span id="LV"></span></label><input id="L" type="range" min="-1.5" max="1" step="0.01"><small>log scale, 0.03 µm to 10 µm</small></div>
+  <div class="ctrl"><label><b>Width W</b> <span id="WV"></span></label><input id="W" type="range" min="0.1" max="20" step="0.1"></div>
+  <div class="ctrl"><label><b>Oxide thickness x<sub>ox</sub> (SiO₂ equiv.)</b> <span id="toxV"></span></label><input id="tox" type="range" min="1" max="20" step="0.05"></div>
+  <div class="ctrl"><label><b>Threshold V<sub>T</sub></b> <span id="vtV"></span></label><input id="vt" type="range" min="0.1" max="1" step="0.01"></div>
+  <div class="ctrl"><label><b>Channel mobility μ<sub>n</sub></b> <span id="muV"></span></label><input id="mu" type="range" min="100" max="800" step="10"></div>
+  <div class="ctrl"><label><b>CLM λ</b> <span id="lamV"></span></label><input id="lam" type="range" min="0" max="0.3" step="0.01"><small>channel-length modulation tilt in saturation</small></div>
+  <table class="out">
+    <tr><td>Regime</td><td><span id="reg" class="badge"></span></td></tr>
+    <tr><td>Overdrive V<sub>ov</sub> = V<sub>GS</sub> − V<sub>T</sub></td><td id="o_vov"></td></tr>
+    <tr><td>C<sub>ox</sub></td><td id="o_cox"></td></tr>
+    <tr><td>ℰ<sub>c</sub>·L (critical voltage)</td><td id="o_esl"></td></tr>
+    <tr><td>V<sub>DSsat</sub> (with v<sub>sat</sub>)</td><td id="o_vdsat"></td></tr>
+    <tr><td>V<sub>DSsat</sub> (long-channel: V<sub>ov</sub>)</td><td id="o_vdsatl"></td></tr>
+    <tr><td>Drain current I<sub>D</sub></td><td id="o_id"></td></tr>
+    <tr><td>Long-channel model would give</td><td id="o_idl"></td></tr>
+    <tr><td>Transconductance g<sub>m</sub></td><td id="o_gm"></td></tr>
+    <tr><td>Output conductance g<sub>0</sub></td><td id="o_g0"></td></tr>
+    <tr><td>Average lateral field V<sub>DS</sub>/L</td><td id="o_field"></td></tr>
+  </table>
+</div>
+
+<div>
+  <div class="plots">
+    <div><canvas id="c1" width="560" height="420"></canvas><p class="cap">I<sub>D</sub> vs V<sub>DS</sub> for V<sub>GS</sub> in equal steps. Thick: your V<sub>GS</sub>. Gray dashed: long-channel (no v<sub>sat</sub>) for your V<sub>GS</sub>. Orange dashed: V<sub>DSsat</sub> locus. Dot: your bias point.</p></div>
+    <div><canvas id="c2" width="560" height="420"></canvas><p class="cap">I<sub>D</sub> vs V<sub>GS</sub> at your V<sub>DS</sub>. Shading: off / saturation / linear. Gray dashed: long-channel model. Dot: your bias point.</p></div>
+  </div>
+  <div class="look explain"><b>What to look for.</b> Start with <b>Long channel</b>: the I<sub>D</sub>–V<sub>DS</sub> curves are spaced quadratically (I<sub>D</sub> ∝ V<sub>ov</sub>²), each saturates at V<sub>DS</sub> = V<sub>GS</sub> − V<sub>T</sub>, and I<sub>D</sub>–V<sub>GS</sub> curves upward. Now press <b>Short channel</b>: the curves become nearly evenly spaced, saturate at much smaller V<sub>DS</sub>, and I<sub>D</sub>–V<sub>GS</sub> turns into a straight line. The current falls well below the long-channel prediction (gray). Sweep L slowly and watch the transition happen once the lateral field V<sub>DS</sub>/L approaches ℰ<sub>c</sub> (once ℰ<sub>c</sub>·L becomes comparable to V<sub>ov</sub>).</div>
+</div>
+</div>
+
+<section class="explain">
+<h2>Physics</h2>
+<p>The gate induces an inversion charge |Q<sub>i</sub>(y)| = C<sub>ox</sub>[V<sub>GS</sub> − V<sub>T</sub> − V(y)] along the channel (gradual channel approximation), and the drain current is that charge times the carrier velocity, I<sub>D</sub> = W·|Q<sub>i</sub>|·v. In a long channel the lateral field is small, v = μℰ, and the current saturates only when the channel pinches off at the drain (V<sub>DS</sub> = V<sub>ov</sub>), giving the square law. In a short channel the lateral field approaches the critical field ℰ<sub>c</sub> = v<sub>sat</sub>/μ (≈ 2 V/µm for electrons), the drift velocity caps at v<sub>sat</sub> ≈ 10⁷ cm/s (optical-phonon emission), and the current saturates earlier, at V<sub>DSsat</sub> &lt; V<sub>ov</sub>. In the fully velocity-saturated limit I<sub>D</sub> ≈ W·C<sub>ox</sub>·V<sub>ov</sub>·v<sub>sat</sub>: linear in V<sub>GS</sub>, independent of L, with g<sub>m</sub> = W·C<sub>ox</sub>·v<sub>sat</sub>.</p>
+<h2>Model used</h2>
+<div class="eq">
+C<sub>ox</sub> = 3.9 ε₀ / x<sub>ox</sub>,  V<sub>ov</sub> = V<sub>GS</sub> − V<sub>T</sub>,  ℰ<sub>c</sub> = v<sub>sat</sub>/μ,   v(ℰ) = μℰ / (1 + ℰ/ℰ<sub>c</sub>)<br>
+V<sub>DSsat</sub> = ℰ<sub>c</sub>L·[√(1 + 2V<sub>ov</sub>/ℰ<sub>c</sub>L) − 1]   (where dI<sub>D</sub>/dV<sub>DS</sub> = 0)<br>
+Linear (V<sub>DS</sub> &lt; V<sub>DSsat</sub>):  I<sub>D</sub> = (W/L)·μC<sub>ox</sub>·(V<sub>ov</sub> − V<sub>DS</sub>/2)·V<sub>DS</sub> / (1 + V<sub>DS</sub>/ℰ<sub>c</sub>L)<br>
+Saturation:  I<sub>D</sub> = W·C<sub>ox</sub>·v<sub>sat</sub>·(V<sub>ov</sub> − V<sub>DSsat</sub>)·[1 + λ(V<sub>DS</sub> − V<sub>DSsat</sub>)]  (equals the linear formula at V<sub>DSsat</sub>)<br>
+Long-channel limit (ℰ<sub>c</sub>L ≫ V<sub>ov</sub>):  I<sub>Dsat</sub> → (W/2L)·μC<sub>ox</sub>·V<sub>ov</sub>²
+</div>
+<p class="cap">Assumptions: n-channel, 300 K, v<sub>sat</sub> = 10⁷ cm/s, constant effective mobility, no series resistance, no body effect, I<sub>D</sub> = 0 below threshold (subthreshold diffusion current and DIBL/V<sub>T</sub> roll-off are not modeled). The two branches join continuously at V<sub>DSsat</sub>.</p>
+</section>
+</main>
+
+<script>
+(function(){
+const eps0=8.854e-14, vsat=1e7;
+const $=id=>document.getElementById(id);
+const S={vgs:1.4,vds:1.5,L:0.1,W:1,tox:2,vt:0.4,mu:500,lam:0.05};
+const presets={
+  long:{vgs:1.4,vds:1.5,L:5,W:10,tox:10,vt:0.4,mu:500,lam:0.02},
+  short:{vgs:1.4,vds:1.5,L:0.1,W:1,tox:2,vt:0.4,mu:500,lam:0.05}
+};
+function model(p,vgs,vds){
+  const cox=3.9*eps0/(p.tox*1e-7), W=p.W*1e-4, L=p.L*1e-4;
+  const vov=vgs-p.vt; if(vov<=0||vds<=0) return {id:0,vdsat:Math.max(vov,0),cox};
+  const EsL=(vsat/p.mu)*L;
+  const vdsat=EsL*(Math.sqrt(1+2*vov/EsL)-1);
+  let id;
+  if(vds<vdsat) id=(W/L)*p.mu*cox*(vov-vds/2)*vds/(1+vds/EsL);
+  else id=W*cox*vsat*(vov-vdsat)*(1+p.lam*(vds-vdsat));
+  return {id,vdsat,cox,EsL};
+}
+function longModel(p,vgs,vds){
+  const cox=3.9*eps0/(p.tox*1e-7), W=p.W*1e-4, L=p.L*1e-4;
+  const vov=vgs-p.vt; if(vov<=0||vds<=0) return 0;
+  if(vds<vov) return (W/L)*p.mu*cox*(vov-vds/2)*vds;
+  return (W/(2*L))*p.mu*cox*vov*vov*(1+p.lam*(vds-vov));
+}
+function fmtI(a){a=Math.abs(a); if(a>=1e-3) return (a*1e3).toPrecision(3)+' mA'; if(a>=1e-6) return (a*1e6).toPrecision(3)+' µA'; return (a*1e9).toPrecision(3)+' nA';}
+function fmtG(g){if(g>=1e-3) return (g*1e3).toPrecision(3)+' mS'; return (g*1e6).toPrecision(3)+' µS';}
+function niceMax(v){if(v<=0) return 1; const e=Math.pow(10,Math.floor(Math.log10(v))); const m=v/e; const n=m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10; return n*e;}
+function axes(ctx,w,h,pad,xmax,ymax,xl,yl,yunit){
+  ctx.clearRect(0,0,w,h); ctx.strokeStyle='#999'; ctx.lineWidth=1; ctx.fillStyle='#333'; ctx.font='13px sans-serif';
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,h-pad.b); ctx.lineTo(w-pad.r,h-pad.b); ctx.stroke();
+  for(let i=0;i<=4;i++){const x=pad.l+(w-pad.l-pad.r)*i/4; ctx.fillText((xmax*i/4).toFixed(1),x-8,h-pad.b+16);
+    const y=h-pad.b-(h-pad.t-pad.b)*i/4; const val=ymax*i/4; ctx.fillText(yunit(val),4,y+4);
+    ctx.strokeStyle='#eee'; ctx.beginPath(); ctx.moveTo(pad.l+1,y); ctx.lineTo(w-pad.r,y); ctx.stroke(); ctx.strokeStyle='#999';}
+  ctx.fillText(xl,w-pad.r-70,h-6); ctx.save(); ctx.fillText(yl,pad.l+6,pad.t-6); ctx.restore();
+}
+function yUnitFactory(ymax){ if(ymax>=1e-3) return v=>(v*1e3).toFixed(ymax*1e3<10?2:1)+''; return v=>(v*1e6).toFixed(ymax*1e6<2?2:0)+'';}
+function yLabel(ymax){return ymax>=1e-3?'I_D (mA)':'I_D (µA)';}
+function draw(){
+  const p=S;
+  // readouts
+  ['vgs','vds','vt'].forEach(k=>$(k+'V').textContent=p[k].toFixed(2)+' V');
+  $('LV').textContent=(p.L<1?(p.L*1000).toFixed(0)+' nm':p.L.toFixed(2)+' µm');
+  $('WV').textContent=p.W.toFixed(1)+' µm'; $('toxV').textContent=p.tox.toFixed(2)+' nm';
+  $('muV').textContent=p.mu+' cm²/V·s'; $('lamV').textContent=p.lam.toFixed(2)+' V⁻¹';
+  const r=model(p,p.vgs,p.vds), il=longModel(p,p.vgs,p.vds);
+  const vov=p.vgs-p.vt, cox=3.9*eps0/(p.tox*1e-7), EsL=(vsat/p.mu)*p.L*1e-4;
+  let reg,col; if(vov<=0){reg='Off (V_GS < V_T)';col='#888780';} else if(p.vds<r.vdsat){reg='Linear';col='#0f6e56';} else {reg='Saturation';col='#d85a30';}
+  $('reg').textContent=reg; $('reg').style.background=col;
+  $('o_vov').textContent=vov.toFixed(2)+' V'; $('o_cox').textContent=(cox*1e6).toFixed(2)+' µF/cm²';
+  $('o_esl').textContent=EsL.toFixed(2)+' V'; $('o_vdsat').textContent=Math.max(r.vdsat,0).toFixed(3)+' V';
+  $('o_vdsatl').textContent=Math.max(vov,0).toFixed(3)+' V';
+  $('o_id').textContent=fmtI(r.id); $('o_idl').textContent=fmtI(il)+(il>0?'  ('+(100*r.id/il).toFixed(0)+'% of it)':'');
+  const d=1e-3; const gm=(model(p,p.vgs+d,p.vds).id-model(p,p.vgs-d,p.vds).id)/(2*d);
+  const g0=(model(p,p.vgs,p.vds+d).id-model(p,p.vgs,Math.max(p.vds-d,1e-6)).id)/(2*d);
+  $('o_gm').textContent=fmtG(Math.max(gm,0)); $('o_g0').textContent=fmtG(Math.max(g0,0));
+  $('o_field').textContent=(p.vds/(p.L*1e-4)).toExponential(2)+' V/cm  (ℰ_c = '+(vsat/p.mu).toExponential(1)+')';
+  // plot 1
+  const c1=$('c1'), x1=c1.getContext('2d'), w=c1.width, h=c1.height, pad={l:54,r:16,t:26,b:30};
+  const vmax=2, steps=[0.5,0.75,1.0,1.25,1.5].map(f=>p.vt+f*(2-p.vt)/1.5);
+  let ymax=0; const fam=steps.concat([p.vgs]);
+  fam.forEach(v=>{ymax=Math.max(ymax,model(p,v,vmax).id, longModel(p,p.vgs,vmax));});
+  ymax=niceMax(ymax*1.05);
+  const X=v=>pad.l+(w-pad.l-pad.r)*v/vmax, Y=i=>h-pad.b-(h-pad.t-pad.b)*Math.min(i/ymax,1.02);
+  axes(x1,w,h,pad,vmax,ymax,'V_DS (V)',yLabel(ymax),yUnitFactory(ymax));
+  steps.forEach(v=>{x1.strokeStyle='#85b7eb';x1.lineWidth=1.4;x1.beginPath();for(let k=0;k<=200;k++){const vd=vmax*k/200;const yy=Y(model(p,v,vd).id);k?x1.lineTo(X(vd),yy):x1.moveTo(X(vd),yy);}x1.stroke();});
+  // long-channel comparison
+  x1.setLineDash([5,4]);x1.strokeStyle='#888';x1.lineWidth=1.4;x1.beginPath();for(let k=0;k<=200;k++){const vd=vmax*k/200;const yy=Y(longModel(p,p.vgs,vd));k?x1.lineTo(X(vd),yy):x1.moveTo(X(vd),yy);}x1.stroke();
+  // vdsat locus
+  x1.strokeStyle='#d85a30';x1.beginPath();let first=true;for(let k=0;k<=100;k++){const v=p.vt+0.001+(2-p.vt)*k/100;const m=model(p,v,0.5);const vs=m.vdsat;if(vs>vmax)break;const yy=Y(model(p,v,vs).id);first?x1.moveTo(X(vs),yy):x1.lineTo(X(vs),yy);first=false;}x1.stroke();x1.setLineDash([]);
+  x1.strokeStyle='#185fa5';x1.lineWidth=3;x1.beginPath();for(let k=0;k<=200;k++){const vd=vmax*k/200;const yy=Y(model(p,p.vgs,vd).id);k?x1.lineTo(X(vd),yy):x1.moveTo(X(vd),yy);}x1.stroke();
+  x1.fillStyle='#d85a30';x1.beginPath();x1.arc(X(p.vds),Y(r.id),5,0,7);x1.fill();
+  // plot 2
+  const c2=$('c2'), x2=c2.getContext('2d');
+  let ymax2=niceMax(model(p,2,p.vds).id*1.3||1e-6);
+  const Y2=i=>h-pad.b-(h-pad.t-pad.b)*Math.min(i/ymax2,1.02);
+  axes(x2,w,h,pad,2,ymax2,'V_GS (V)',yLabel(ymax2),yUnitFactory(ymax2));
+  // shading regions: off <vt; sat while vds>=vdsat(vgs); linear after
+  let vb=null; for(let k=0;k<=400;k++){const v=p.vt+ (2-p.vt)*k/400; if(p.vds<model(p,v,p.vds).vdsat){vb=v;break;}}
+  x2.globalAlpha=0.12; x2.fillStyle='#888'; x2.fillRect(X(0),pad.t,X(p.vt)-X(0),h-pad.t-pad.b);
+  x2.fillStyle='#d85a30'; x2.fillRect(X(p.vt),pad.t,(vb?X(vb):X(2))-X(p.vt),h-pad.t-pad.b);
+  if(vb){x2.fillStyle='#0f6e56'; x2.fillRect(X(vb),pad.t,X(2)-X(vb),h-pad.t-pad.b);} x2.globalAlpha=1;
+  x2.fillStyle='#333'; x2.font='12px sans-serif'; x2.fillText('off',X(p.vt/2)-8,pad.t+14); x2.fillText('saturation',X(p.vt)+6,pad.t+14); if(vb) x2.fillText('linear',X(vb)+6,pad.t+14);
+  x2.setLineDash([5,4]);x2.strokeStyle='#888';x2.lineWidth=1.4;x2.beginPath();for(let k=0;k<=200;k++){const v=2*k/200;const yy=Y2(longModel(p,v,p.vds));k?x2.lineTo(X(v),yy):x2.moveTo(X(v),yy);}x2.stroke();x2.setLineDash([]);
+  x2.strokeStyle='#185fa5';x2.lineWidth=3;x2.beginPath();for(let k=0;k<=200;k++){const v=2*k/200;const yy=Y2(model(p,v,p.vds).id);k?x2.lineTo(X(v),yy):x2.moveTo(X(v),yy);}x2.stroke();
+  x2.fillStyle='#d85a30';x2.beginPath();x2.arc(X(p.vgs),Y2(r.id),5,0,7);x2.fill();
+}
+function sync(){ $('vgs').value=S.vgs; $('vds').value=S.vds; $('L').value=Math.log10(S.L); $('W').value=S.W; $('tox').value=S.tox; $('vt').value=S.vt; $('mu').value=S.mu; $('lam').value=S.lam; draw(); }
+['vgs','vds','W','tox','vt','mu','lam'].forEach(k=>$(k).addEventListener('input',e=>{S[k]=parseFloat(e.target.value);draw();}));
+$('L').addEventListener('input',e=>{S.L=Math.pow(10,parseFloat(e.target.value));draw();});
+document.querySelectorAll('button[data-preset]').forEach(b=>b.addEventListener('click',()=>{Object.assign(S,presets[b.dataset.preset]);sync();}));
+sync();
+})();
+</script>
+</body>
+</html>
